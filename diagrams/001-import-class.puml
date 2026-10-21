@@ -1,0 +1,128 @@
+@startuml 001-import-class
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam classAttributeIconSize 0
+hide empty members
+title 001 Guided Notes 匯入：類別圖（領域概念）
+
+interface "學習單來源\nGuidedNotesSource" as GuidedNotesSource {
+  +列出工作表() : 工作表摘要[]
+  +讀取工作表(工作表名稱) : 儲存格網格
+}
+class "Google 試算表來源\nGoogleSheetsSource" as GoogleSheetsSource {
+  -試算表ID
+}
+class "xlsx 來源\nXlsxSource" as XlsxSource {
+  -原始檔案
+}
+GuidedNotesSource <|.. GoogleSheetsSource
+GuidedNotesSource <|.. XlsxSource
+
+class "儲存格網格\nCellGrid" as CellGrid {
+  工作表名稱
+  列數
+  欄數
+  +取值(列, 欄) : 文字或數值
+  +所屬合併範圍(列, 欄) : 合併範圍
+}
+class "合併範圍\nMergedRange" as MergedRange {
+  左上角 : 儲存格位置
+  右下角 : 儲存格位置
+}
+CellGrid "1" *-- "0..*" MergedRange
+
+class "儲存格位置\nCellRef" as CellRef {
+  工作表名稱
+  列
+  欄
+  +A1表示法() : 文字
+}
+
+class "匯入服務\nImportService" as ImportService {
+  +預覽(來源, 工作表名稱) : 解析結果
+  +建立題目集(預覽) : 題目集
+}
+class "Guided Notes 解析器\nGuidedNotesParser" as GuidedNotesParser {
+  +解析(儲存格網格, 解析設定) : 解析結果
+  -尋找表頭()
+  -偵測標記()
+  -逐列掃描()
+}
+class "解析設定\nParseOptions" as ParseOptions {
+  表頭關鍵字
+  表頭搜尋列數 = 20
+  標記文字 = "{{答}}"
+}
+class "題號正規化\nQuestionNumberNormalizer" as QuestionNumberNormalizer {
+  +正規化(原始值) : 整數或無法辨識
+}
+class "表頭定位\nHeaderLayout" as HeaderLayout {
+  表頭列
+  題號欄
+  題目欄（可無）
+  作答欄
+  標記模式 : 是／否
+}
+class "解析結果\nParseResult" as ParseResult {
+  +是否成功() : 是／否
+}
+class "解析訊息\nParseIssue" as ParseIssue {
+  種類
+  等級 : 警告／錯誤
+  訊息
+}
+class "題目\nQuestion" as Question {
+  題號 : 整數
+  類型 : 題型
+  敘述
+}
+class "小題\nSubQuestion" as SubQuestion {
+  順序
+  標籤（例如「（1）」，可無）
+  匯入時原值
+  敘述（可無）
+}
+enum "題型\nQuestionType" as QuestionType {
+  單題
+  題組
+}
+class "題目集\nQuestionSet" as QuestionSet {
+  編號
+  名稱
+  匯入時間
+}
+class "來源資訊\nSourceInfo" as SourceInfo {
+  類型 : Google 試算表／xlsx
+  試算表ID或檔名
+  工作表名稱
+}
+interface "題目集儲存庫\nQuestionSetRepository" as QuestionSetRepository {
+  +儲存(題目集)
+  +列出() : 題目集摘要[]
+  +取得(編號) : 題目集
+}
+
+ImportService --> GuidedNotesSource
+ImportService --> GuidedNotesParser
+ImportService --> QuestionSetRepository
+GuidedNotesSource ..> CellGrid : 產生
+GuidedNotesParser ..> CellGrid : 讀取
+GuidedNotesParser --> ParseOptions
+GuidedNotesParser --> QuestionNumberNormalizer
+GuidedNotesParser ..> ParseResult : 產生
+ParseResult *-- "0..1" HeaderLayout
+ParseResult *-- "0..*" Question
+ParseResult *-- "0..*" ParseIssue
+ParseIssue --> "0..*" CellRef : 相關位置
+Question "1" *-- "1..*" SubQuestion
+Question --> QuestionType
+SubQuestion --> "1" CellRef : 作答格
+QuestionSet *-- "1" SourceInfo
+QuestionSet *-- "1" HeaderLayout
+QuestionSet "1" *-- "1..*" Question
+QuestionSetRepository o-- "0..*" QuestionSet
+
+note right of SubQuestion
+  單題 = 只有一個小題；題組 = 兩個以上（Q6）。
+  作答格是合併儲存格時記錄左上角（Q5）。
+end note
+@enduml

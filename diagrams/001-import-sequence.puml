@@ -1,0 +1,62 @@
+@startuml 001-import-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+autonumber
+title 001 Guided Notes 匯入：時序圖（Google 試算表；.xlsx 只差在來源）
+
+actor "老師" as Teacher
+participant "匯入畫面" as Page
+participant "匯入服務" as Service
+participant "Google 試算表來源" as Source
+participant "Guided Notes 解析器" as Parser
+participant "題目集儲存庫" as Repo
+participant "Google 試算表服務" as Google
+
+Teacher -> Page : 貼上試算表網址
+Page -> Service : 預覽(網址)
+Service -> Service : 檢查網址，取出試算表ID與工作表代碼
+alt 網址格式不正確
+  Service --> Page : 錯誤：網址格式不正確（附正確範例）
+  Page --> Teacher : 顯示錯誤，不建立題目集
+else 網址正確
+  Service -> Source : 列出工作表()
+  Source -> Google : 讀取試算表資訊（唯讀）
+  alt 沒有權限或試算表不存在
+    Google --> Source : 拒絕存取
+    Source --> Service : 錯誤：無法存取
+    Service --> Page : 錯誤：請把試算表共享給服務帳號 email
+    Page --> Teacher : 顯示錯誤與共享步驟
+  else 可以存取
+    Google --> Source : 工作表清單
+    Source --> Service : 工作表清單
+    Service -> Source : 讀取工作表(預選的工作表)
+    Source -> Google : 讀取儲存格值與合併範圍（唯讀）
+    Google --> Source : 儲存格資料
+    Source --> Service : 儲存格網格
+    Service -> Parser : 解析(儲存格網格, 解析設定)
+    Parser -> Parser : 有 {{答}} 標記？→ 標記模式
+    Parser -> Parser : 否則在前 20 列尋找表頭
+    Parser -> Parser : 逐列掃描：新題目／小題／空白列\n正規化題號、記錄作答格與標籤
+    Parser --> Service : 解析結果（題目與警告，或錯誤）
+    Service --> Page : 預覽
+    Page --> Teacher : 顯示題數、題型、作答格、題目摘要與警告
+    alt 解析失敗（找不到表頭、0 題、題號重複）
+      Teacher -> Page : 回到試算表修改後重新讀取
+    else 老師按「建立題目集」
+      Teacher -> Page : 建立題目集
+      Page -> Service : 建立題目集(預覽)
+      Service -> Repo : 儲存(題目集)
+      Repo --> Service : 完成
+      Service --> Page : 成功
+      Page --> Teacher : 顯示成功，題目集出現在清單
+    else 老師按「取消」
+      Teacher -> Page : 取消
+      Page --> Teacher : 回到匯入頁，不留下任何資料
+    end
+  end
+end
+
+note over Source, Google
+  .xlsx 匯入時，「xlsx 來源」直接讀上傳的檔案，取代第 6～17 步，
+  之後交給同一個解析器，所以結果與 Google 試算表完全相同。
+end note
+@enduml
