@@ -66,7 +66,7 @@ winget install -e --id EclipseAdoptium.Temurin.21.JRE
 # 裝完重開 PowerShell
 java -version
 ```
-選 Java 21 的原因：PlantUML 最低建議 Java 11；Java 18 以後預設用 UTF-8，中文 .puml 比較不會出編碼問題。
+電腦上已經有 Java 17 以上就不必另裝（PlantUML 最低建議 Java 11）。Java 17 在中文版 Windows 的預設編碼不是 UTF-8（簡體中文版是 GBK、繁體中文版是 Big5），目前測試 UTF-8 的 .puml 中文顯示正常；萬一 PNG 出現亂碼，改用 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"`。
 
 ### 3.3 下載 PlantUML
 到 PlantUML 的 GitHub Releases 頁面（github.com/plantuml/plantuml/releases）下載最新版 `plantuml-1.2026.x.jar`，改名為 `plantuml.jar`，放在 repo 根目錄（會被 .gitignore 排除，每個組員各自下載）。
@@ -103,8 +103,8 @@ Get-ChildItem .claude\skills -Directory | Select-Object Name
 
 **儲存庫擁有者要在 GitHub 網頁上做的設定**：
 1. Settings → Collaborators：邀請組員（至少 SpecKit 組的另一位）。
-2. Settings → General：確認儲存庫是 **Public**（免費方案只有公開儲存庫能設分支保護，助教也要能看）。
-3. Settings → Rules → Rulesets（或 Branches）：為 `main` 設規則，合併前必須開 PR、至少 1 人核准。**設了之後，所有人（包括你）都不能直接推送到 main**，一律走 PR。
+2. 儲存庫目前維持**私有**（2026-10-21 決定）。免費方案的私有儲存庫不能設分支保護，所以「main 一律經 PR、組員核准後才合併」是組內約定，靠大家自律。
+3. 繳交前要讓助教看得到：改成公開，或把助教加為 Collaborator（之後再決定）。
 
 ### 3.7 先測一次 PlantUML
 在 repo 根目錄建 `diagrams\test.puml`，內容：
