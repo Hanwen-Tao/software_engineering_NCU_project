@@ -157,7 +157,7 @@ java -jar plantuml.jar "./diagrams/*.puml"
 1. 001 的 plan 定下全專案的技術架構。A 先把 001 跑到 plan，文件 PR 儘快合併（目標 10/29）。
 2. B 同時跑 002 的 specify 與 clarify（不涉及技術棧），等 001 的 plan 合併後再跑 002 的 plan，提示詞寫明「沿用 001 的架構」。
 3. A 實作 001 的 Setup 與 Foundational 兩個階段（專案骨架）後先合併一次（目標 11/01），B 再開始實作 002，避免兩人各自建一套骨架。
-4. **編號不要撞**：兩人不要同時執行 `/speckit-specify`。開新子功能前先 `git pull` main，執行完馬上把分支推上去。必要時用 `SPECIFY_FEATURE_DIRECTORY` 指定 `specs/00N-xxx`。
+4. **編號不要撞**：每次執行 `/speckit-specify`，提示詞開頭都寫上 `GIT_BRANCH_NAME` 與 `SPECIFY_FEATURE_DIRECTORY`，名稱照[開發路線圖](./開發路線圖.md)的固定名稱表。原因：分支編號會參考遠端分支，specs 目錄編號卻只看本機的 `specs/`，兩人平行開發時兩者會對不上。
 
 ---
 
@@ -248,7 +248,7 @@ software_engineering_NCU_project/
 
 - **分支**：每個子功能一個分支（`001-guided-notes-import`……），constitution 用 `000-constitution`。
 - **PR**：每個子功能一個 PR，先開 Draft 放文件，實作完成再改 Ready；PR 說明用提示詞草稿第 8 節的範本。
-- **Review**：另一位組員核准才能合併（分支保護強制）。review 時留真實意見，修改紀錄本身就是「人工檢查 AI 文件」的證據。
+- **Review**：另一位組員核准才能合併（私有儲存庫無法設分支保護，靠組內約定）。合併時選「Create a merge commit」，不要用 Squash。review 時留真實意見，修改紀錄本身就是「人工檢查 AI 文件」的證據。
 - **CI**：001 的 Setup 階段加 GitHub Actions，在每個 PR 上跑安裝與單元測試；設為合併前必須通過。
 - **Issue**（選用）：每個子功能開一個 Issue，PR 用 `Closes #n` 關聯。
 - **commit 訊息**：`docs(001): ...`、`feat(001): ...`、`test(001): ...`、`fix(003): ...`。
@@ -284,17 +284,7 @@ software_engineering_NCU_project/
 
 ## 12. SpecKit 組時程（兩人平行）
 
-| 週 | 日期 | A（試算表進出） | B（即時互動） |
-|---|---|---|---|
-| W0 | 10/21–10/25 | 環境、GCP、測試表 | 環境、repo、init |
-| | | 一起：共同需求基準 v1.0、constitution 合併 | |
-| W1 | 10/26–11/01 | 001：specify→analyze（plan 10/29 前合併）；實作骨架階段並合併 | 002：specify、clarify；10/29 後 plan→analyze |
-| W2 | 11/02–11/08 | 001：實作剩餘階段、converge、人工測試、合併 | 002：實作、converge、人工測試、合併 |
-| W3 | 11/09–11/15 | 004：specify→analyze；回寫與 CSV 先做 | 003：完整一輪並合併（目標 11/13） |
-| | | 004：003 合併後補完結果頁、converge、合併 | 11/15 第一次跨組對照 |
-| W4 | 11/16–11/22 | 006：完整一輪 | 005：完整一輪 |
-| | | 一起：端對端測試、人工驗證、**11/20 檢查點** | |
-| W5 | 11/23–11/29 | 方案三項目（若通過檢查點）→ **11/25 凍結** → 錄影、README、追溯表、對話紀錄、心得、分工表 → **11/28 前送出表單** | |
+已移到[開發路線圖](./開發路線圖.md)，日期、關卡與分工以路線圖為準。
 
 ---
 
@@ -319,12 +309,7 @@ software_engineering_NCU_project/
 
 ## 14. 你現在要做的事
 
-1. 和組員確認：SpecKit 組的另一位是誰、TypeScript 技術棧、[共同需求基準草稿](../共同需求基準.md)（大組 4 人一起看，改成 v1.0）。
-2. 按第 3 節裝 Java、下載 plantuml.jar、建 GCP 服務帳號、做 T1～T5 測試表。
-3. ~~建 GitHub repo、specify init、裝 Java 與 PlantUML~~（已完成，見 3.6）。在 GitHub 網頁上完成 3.6 裡「儲存庫擁有者要做的設定」。
-4. 用提示詞草稿第 1 節跑 `/speckit-constitution`。
-
-做完第 4 步把 `.specify/memory/constitution.md` 給我看，我幫你審，然後開始 001。
+照[開發路線圖](./開發路線圖.md)第 2 節「階段 0：開工準備」逐項完成。
 
 ---
 

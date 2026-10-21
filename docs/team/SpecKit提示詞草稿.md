@@ -51,10 +51,12 @@
 
 ## 2. 001 specify：Guided Notes 匯入
 
-> 執行前：`git switch main` → `git pull`。儲存庫已裝 git 擴充，執行 specify 時會自動建 `001-...` 分支；若沒有建，先 `git switch -c 001-guided-notes-import`。
+> 執行前：`git switch main` → `git pull`。提示詞開頭的兩行指定分支名與 specs 目錄名，git 擴充會照這個名稱建分支（原因見[開發路線圖](./開發路線圖.md)第 1 節）。
 
 ```text
 /speckit-specify
+GIT_BRANCH_NAME=001-guided-notes-import
+SPECIFY_FEATURE_DIRECTORY=specs/001-guided-notes-import
 建立子功能「001 Guided Notes 匯入」，對應 docs/共同需求基準.md 的 R2、E1、E4-4、Q1～Q10。
 
 背景：老師用 Google 試算表製作填空式學習單 (Guided Notes)，在課堂搶答活動前要把題目匯入系統。系統只需要題號與每個填空格的位置，題目敘述可以順便擷取給老師參考。助教會用另一份版型不同的學習單測試，所以不能假設題目在固定的儲存格。
@@ -163,6 +165,8 @@
 ---
 
 ## 7. 後續子功能的要點（到時再寫成完整提示詞）
+
+> 每個子功能的 specify 提示詞開頭都要寫上 `GIT_BRANCH_NAME=<名稱>` 與 `SPECIFY_FEATURE_DIRECTORY=specs/<名稱>`，名稱見[開發路線圖](./開發路線圖.md)的固定名稱表。
 
 **後續子功能的 plan 共用開頭：**
 ```text

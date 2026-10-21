@@ -8,6 +8,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 
 | 文件 | 位置 |
 |---|---|
+| **開發路線圖（時程、關卡、分工）** | [docs/team/開發路線圖.md](docs/team/開發路線圖.md) |
 | 共同需求基準（與 OpenSpec 組共用的需求編號） | [docs/共同需求基準.md](docs/共同需求基準.md) |
 | SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
 | 各步驟提示詞草稿 | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
@@ -60,7 +61,8 @@ java -jar plantuml.jar "./diagrams/*.puml"
 
 ## 協作規則
 
-- `main` 一律經 Pull Request、另一位組員核准後才合併
+- `main` 一律經 Pull Request、另一位組員核准後才合併；合併時選「Create a merge commit」
+- 執行 `/speckit-specify` 時，提示詞開頭寫上分支名與 specs 目錄名（見[開發路線圖](docs/team/開發路線圖.md)第 1 節）
 - commit 訊息標明子功能編號，例如 `docs(001): …`、`feat(001): …`、`fix(003): …`
 - Google 服務帳號金鑰等機敏資料不得進入儲存庫，也不要貼進 AI 對話
 - 推到 GitHub 的內容使用繁體中文
