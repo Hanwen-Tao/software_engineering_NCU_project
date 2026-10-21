@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+*.xlsx binary
+*.jar binary
+*.sh text eol=lf

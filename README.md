@@ -1,41 +1,76 @@
-# 午餐小投票
+# Vibe Coding 課堂搶答系統（SpecKit 組）
 
-一個以 Python Flask 提供服務、HTML/CSS 呈現頁面的簡易午餐投票器。投票與自訂選項只保存在單一服務程序記憶體；重新啟動服務會回到初始狀態。
+NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的系統與文件，以 **SpecKit + Claude Code** 進行規格驅動開發，並依課程要求導入 Diagram First（PlantUML）。
 
-## 環境需求
+> 目前狀態：已完成 SpecKit 初始化，尚未建立 constitution 與任何子功能。
 
-- Python 3.10 或更新版本
-- 單一服務程序（不支援多 worker 間同步）
+## 文件導覽
 
-## 安裝與啟動
+| 文件 | 位置 |
+|---|---|
+| 共同需求基準（與 OpenSpec 組共用的需求編號） | [docs/共同需求基準.md](docs/共同需求基準.md) |
+| SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
+| 各步驟提示詞草稿 | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
+| 期末專題研究與方案建議 | [docs/team/期末專題研究與方案建議.md](docs/team/期末專題研究與方案建議.md) |
+| 憲章 | `.specify/memory/constitution.md`（待建立） |
+| 子功能規格（spec、plan、tasks…） | `specs/` |
+| 圖表（.puml 與 PNG） | [diagrams/](diagrams/) |
+| 人工測試紀錄 | [docs/manual-tests/](docs/manual-tests/) |
+| AI 對話紀錄 | [docs/ai-logs/](docs/ai-logs/) |
+| Guided Notes 測試資料 | [tests/fixtures/guided-notes/](tests/fixtures/guided-notes/) |
 
-在 Windows PowerShell 開啟專案目錄並執行：
+## 子功能規劃
+
+| 編號 | 子功能 | 負責 |
+|---|---|---|
+| 001 | Guided Notes 匯入 | A |
+| 002 | 活動與即時同步 | B |
+| 003 | 搶答作答與判定 | B |
+| 004 | 結果與匯出 | A |
+| 005 | 公平機制 | B |
+| 006 | 判錯遞補與倒數計時 | A |
+
+## 開發環境（Windows）
+
+| 工具 | 安裝或確認方式 |
+|---|---|
+| Git | `git --version` |
+| Node.js 22 與 npm | `node --version` |
+| Python 3.11 以上與 uv | `uv --version` |
+| specify-cli 1.2.1 | `uv tool install specify-cli==1.2.1`，確認：`specify version` |
+| Claude Code | `claude --version` |
+| Java 21（PlantUML 用） | `winget install -e --id EclipseAdoptium.Temurin.21.JRE`，確認：`java -version` |
+| plantuml.jar | 從 PlantUML 的 GitHub Releases 下載，改名為 `plantuml.jar` 放在儲存庫根目錄（不進版控） |
+
+產生圖表：
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+java -jar plantuml.jar "./diagrams/*.puml"
 ```
 
-若 Python 發行環境沒有 `ensurepip`，可用系統的 pip 建立虛擬環境並安裝依賴：
+## 每個子功能的開發流程
 
-```powershell
-py -m venv --without-pip .venv
-py -m pip --python .venv install -r requirements.txt
-```
+1. `git switch main`、`git pull`
+2. 在 Claude Code 依序執行 `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze`
+3. 推上分支、開 Draft PR，請組員審查文件
+4. `/speckit-implement`（一次一個 Phase）→ 圖表一致性驗證 → `/speckit-converge`，直到 Converged
+5. 組員完成人工測試、存好 AI 對話紀錄後，PR 改為 Ready，審查通過再合併
 
-服務啟動後開啟 <http://127.0.0.1:5000/>。此啟動方式使用 Flask 的單程序、多執行緒伺服器；部署時請維持單一 worker，以符合記憶體狀態及 SSE 廣播的範圍。
+詳細步驟與提示詞見 [開發手冊](docs/team/SpecKit開發手冊.md)。
 
-## 使用方式
+## 協作規則
 
-- 在「便當」、「麵」、「沙拉」或後續新增的選項中單選並送出投票。
-- 同一瀏覽器的 Cookie 預設有效一年；重送相同選項不會增加票數，改選會移動該瀏覽器的有效票。
-- 所有人都能新增選項。名稱會去除前後空白；空白或忽略英文字母大小寫後重複的名稱會被拒絕。
-- 其他已開啟頁面會透過 SSE 即時更新選項與票數。介面不顯示百分比，也不提供刪除或改名。
-- 停止或重啟服務會清除所有投票及新增選項，並恢復三個初始選項與零票。
+- `main` 一律經 Pull Request、另一位組員核准後才合併
+- commit 訊息標明子功能編號，例如 `docs(001): …`、`feat(001): …`、`fix(003): …`
+- Google 服務帳號金鑰等機敏資料不得進入儲存庫，也不要貼進 AI 對話
+- 推到 GitHub 的內容使用繁體中文
+- 需求有任何變更，先更新共同需求基準並通知 OpenSpec 組
 
-## 執行測試
+## 組員
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+| 小組 | 姓名 | GitHub | 負責子功能 |
+|---|---|---|---|
+| SpecKit | | | |
+| SpecKit | | | |
+| OpenSpec | | | |
+| OpenSpec | | | |

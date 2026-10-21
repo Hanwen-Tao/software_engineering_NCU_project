@@ -1,4 +1,41 @@
-.venv/
-__pycache__/
-.pytest_cache/
-*.py[cod]
+# 相依套件與建置產物
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# 測試報告
+test-results/
+playwright-report/
+blob-report/
+
+# 環境變數與機敏資料（絕不提交）
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*service-account*.json
+*-sa.json
+credentials*.json
+
+# 執行期資料
+data/
+logs/
+*.log
+
+# PlantUML 執行檔（每位組員各自下載，放在儲存庫根目錄）
+plantuml*.jar
+
+# Claude Code：只分享 SpecKit 技能，其餘為個人設定
+.claude/*
+!.claude/skills/
+
+# 作業系統與編輯器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
