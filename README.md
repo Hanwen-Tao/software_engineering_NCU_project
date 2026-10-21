@@ -39,7 +39,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | Python 3.11 以上與 uv | `uv --version` |
 | specify-cli 1.2.1 | `uv tool install specify-cli==1.2.1`，確認：`specify version` |
 | Claude Code | `claude --version` |
-| Java 21（PlantUML 用） | `winget install -e --id EclipseAdoptium.Temurin.21.JRE`，確認：`java -version` |
+| Java 17 以上（PlantUML 用） | 確認：`java -version`；沒有的話 `winget install -e --id EclipseAdoptium.Temurin.21.JRE` |
 | plantuml.jar | 從 PlantUML 的 GitHub Releases 下載，改名為 `plantuml.jar` 放在儲存庫根目錄（不進版控） |
 
 產生圖表：
