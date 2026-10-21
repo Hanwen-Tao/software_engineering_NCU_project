@@ -131,7 +131,7 @@ interface "題目集儲存庫\nQuestionSetRepository" as QuestionSetRepository {
   +列出() : 題目集摘要[]
   +取得(編號) : 題目集
   +取得原始檔案(編號) : 檔案
-  +刪除(編號)
+  +刪除(編號)（待決策單 2-12）
 }
 class "JSON 檔案儲存庫\nJsonFileQuestionSetRepository" as JsonFileQuestionSetRepository {
   -資料目錄

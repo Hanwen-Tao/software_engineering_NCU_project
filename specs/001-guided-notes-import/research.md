@@ -150,7 +150,8 @@
 - **Decision**：`parseGuidedNotes(grid, options)` 是純函式，輸入儲存格網格與解析設定，輸出解析結果；
   不讀檔、不連網、不讀時間，所以能用合成的網格逐條測試 Q1～Q10。演算法：
   1. **找表頭**（Q1、Q2）：在第 1～20 列（不超過最後一列有內容的列）中，找第一個同時有「題號」與「作答」關鍵字的列。
-     題號欄、作答欄、題目欄各取第一個符合的欄；表頭格是合併儲存格時取左上角的欄。題目欄可以沒有。
+     題號欄、作答欄、題目欄各取第一個符合的欄，三者必須是不同的欄（同一格不會同時算成兩欄，所以「請依題號作答」這種
+     標題格不會被當成表頭）；表頭格是合併儲存格時取左上角的欄。題目欄可以沒有。
   2. **偵測標記**（Q8）：表頭以下有任何格子含 `{{答}}`，就進入標記模式（見 R-12）。
   3. **逐列掃描**（Q3）：從表頭下一列掃到最後一列有內容的列，每列先找出題號格、題目格、作答格各自所屬的
      合併範圍左上角：
@@ -286,8 +287,9 @@
 ## R-21 機敏資料檢查
 
 - **Decision**：`scripts/check-secrets.mjs`，以 `git ls-files` 列出要檢查的檔案（含已暫存的新檔），搜尋私鑰開頭
-  （`-----BEGIN ... PRIVATE KEY-----`）、`"private_key"`、GitHub 權杖（`ghp_`、`github_pat_`）、Anthropic 金鑰
-  （`sk-ant-`）、Google API 金鑰（`AIza` 開頭）等樣式；找到就列出檔名與行號並以非 0 結束。
+  （`-----BEGIN ... PRIVATE KEY-----`）、`"private_key":`、GitHub 權杖（`ghp_`、`github_pat_`）、Anthropic 金鑰
+  （`sk-ant-`）、Google API 金鑰（`AIza` 開頭）等樣式，而且前綴後面必須接著足夠長度的金鑰字元，避免 AI 對話紀錄中
+  出現的檢查指令本身被誤判；找到就列出檔名與行號並以非 0 結束。
   `npm run check:secrets` 在 Windows、macOS、Linux 都能執行。
 - **Rationale**：憲章原則五要求提交 AI 對話紀錄前先檢查；組員用 Windows，沒有 grep，需要跨平台的指令。
 - **Alternatives considered**：gitleaks（要另外安裝執行檔）；GitHub secret scanning（私有儲存庫需要付費方案）。

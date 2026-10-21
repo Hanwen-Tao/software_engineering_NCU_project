@@ -33,7 +33,7 @@ package "後續子功能（本子功能不實作）" #EEEEEE {
 }
 
 Teacher --> ImportPage : 貼網址／上傳檔案\n切換工作表、確認或取消
-Teacher --> SetListPage : 檢視、刪除題目集
+Teacher --> SetListPage : 檢視題目集\n（刪除待決策單 2-12）
 ImportPage --> TeacherApi : 預覽、建立題目集
 SetListPage --> TeacherApi : 列出、刪除
 TeacherApi --> ImportService

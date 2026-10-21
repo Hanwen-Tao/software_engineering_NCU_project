@@ -35,6 +35,12 @@
 | `PREVIEW_HAS_ERRORS` | 409 | 預覽的解析結果有錯誤，不能建立題目集 | FR-017 |
 | `SHEET_NOT_FOUND` | 404 | 預覽中沒有這個工作表 | FR-002 |
 | `QUESTION_SET_NOT_FOUND` | 404 | 題目集不存在 | FR-023 |
+| `NOT_FOUND` | 404 | 沒有這個 API 路徑 | — |
+| `INTERNAL_ERROR` | 500 | 未預期的錯誤；訊息只說「系統發生錯誤，請重新整理後再試」，細節只寫在伺服器 log | — |
+
+## GET /api/health
+
+基礎設施端點，不在 `/api/teacher` 之下，也不需要 PIN：回傳 `200 { "ok": true }`。供端對端測試與 CI 確認伺服器已啟動。
 
 ## GET /api/teacher/imports/capabilities
 

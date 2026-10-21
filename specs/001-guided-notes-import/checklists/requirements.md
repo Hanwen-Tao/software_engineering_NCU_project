@@ -33,5 +33,6 @@
 
 - 第一次驗證（2026-10-21）：除了「No [NEEDS CLARIFICATION] markers remain」以外全部通過。
 - 第二次驗證（2026-10-21，clarify 後）：老師已回答 FR-019、FR-020，16/16 全部通過。
+- 第三次驗證（2026-10-21，analyze 後）：依 analyze 的結果補充 FR-002、FR-007～FR-010、FR-013、FR-014、FR-016、FR-018、FR-021、User Story 4 與邊界情況，FR-024、FR-025 移到「憲章約束與待確認的提案」；16/16 仍全部通過。
 - 「服務帳號」「A1 表示法」「.xlsx」屬於共同需求基準中的領域用語（D9、Q5、E4-4），不視為實作細節。
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
