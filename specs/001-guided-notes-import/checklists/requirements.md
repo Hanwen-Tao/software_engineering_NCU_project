@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,6 +32,6 @@
 ## Notes
 
 - 第一次驗證（2026-10-21）：除了「No [NEEDS CLARIFICATION] markers remain」以外全部通過。
-- 尚待老師（組員）回答的問題：FR-019（無法辨識的題號）、FR-020（預覽中能否手動修正）。回答後更新 spec 並重新驗證。
+- 第二次驗證（2026-10-21，clarify 後）：老師已回答 FR-019、FR-020，16/16 全部通過。
 - 「服務帳號」「A1 表示法」「.xlsx」屬於共同需求基準中的領域用語（D9、Q5、E4-4），不視為實作細節。
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
