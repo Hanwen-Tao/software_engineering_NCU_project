@@ -1,0 +1,28 @@
+{
+  "name": "@buzzer/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "課堂搶答系統的伺服器（Express + Socket.IO）",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@buzzer/shared": "*",
+    "@googleapis/sheets": "^18.1.1",
+    "exceljs": "4.4.0",
+    "express": "^5.3.0",
+    "google-auth-library": "^11.3.1",
+    "pino": "^10.4.0",
+    "socket.io": "^4.8.4",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.1"
+  }
+}

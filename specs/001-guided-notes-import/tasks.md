@@ -30,25 +30,32 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 **Purpose**：建立全專案共用的 npm workspaces、TypeScript、前後端骨架、測試工具與 CI（plan「全專案共用約定」）
 
-- [ ] T001 建立根目錄 `package.json`：`"private": true`、`"type": "module"`、`workspaces: ["shared", "server", "web"]`、`engines.node: ">=22.22"`；scripts：`dev`（concurrently 同時執行 server 與 web 的 dev）、`build`（`npm run typecheck` 後 `npm run build -w web`）、`start`（`npm run start -w server`）、`test`（`vitest run`）、`test:e2e`（`playwright test`）、`typecheck`（三個套件各自 `tsc --noEmit`）、`check:secrets`（`node scripts/check-secrets.mjs`）；devDependencies：typescript `~6.0.3`、vitest `^5`、@playwright/test `^1.64`、concurrently `^10`、@types/node `^22`
-- [ ] T002 建立 `tsconfig.base.json`：`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`verbatimModuleSyntax`、`erasableSyntaxOnly`、`module: "ESNext"`、`moduleResolution: "bundler"`、`target: "ES2023"`、`skipLibCheck`、`noEmit`（research R-01）
-- [ ] T003 [P] 建立 `shared/package.json`（名稱 `@buzzer/shared`，`exports: { ".": "./src/index.ts" }`，dependencies：zod `^4`）、`shared/tsconfig.json`（繼承 base）、`shared/src/index.ts`
-- [ ] T004 [P] 建立 `server/package.json`（名稱 `@buzzer/server`；dependencies：@buzzer/shared、express `^5.3`、socket.io `^4.8`、@googleapis/sheets `^18`、google-auth-library `^11`、exceljs `4.4.0`、zod `^4`、pino `^10`、tsx `^4`；devDependencies：@types/express `^5`、supertest `^7`、@types/supertest；scripts：`dev` 為 `tsx watch src/index.ts`、`start` 為 `tsx src/index.ts`）與 `server/tsconfig.json`
-- [ ] T005 [P] 建立 `web/package.json`（名稱 `@buzzer/web`；dependencies：@buzzer/shared、react `^19.3`、react-dom `^19.3`、react-router `^8`；devDependencies：vite `^8`、@vitejs/plugin-react `^6`、tailwindcss `^4.3`、@tailwindcss/vite `^4.3`、@types/react、@types/react-dom、@testing-library/react `^16`、jsdom；scripts：`dev`、`build`）、`web/tsconfig.json`、`web/index.html`（`lang="zh-Hant-TW"`，標題「課堂搶答系統」）
-- [ ] T006 [P] 建立 `web/vite.config.ts`：React 與 Tailwind 外掛；開發伺服器 5173，把 `/api` 與 `/socket.io`（`ws: true`）代理到 `http://127.0.0.1:3000`（research R-19）
-- [ ] T007 [P] 建立 `web/src/main.tsx`、`web/src/App.tsx`（React Router：`/` 首頁連結、`/teacher/import`、`/teacher/question-sets` 先放佔位頁）、`web/src/styles.css`（`@import "tailwindcss"`，基本字級 18px 以上、高對比配色，憲章原則八）
-- [ ] T008 [P] 建立 `vitest.config.ts`：`projects` 包含 shared、server（node 環境）、web（jsdom 環境，setup 檔 `web/tests/setup.ts`）
-- [ ] T009 [P] 建立 `playwright.config.ts`：只用 Chromium；測試目錄 `e2e/`；`webServer` 執行 `npm run build` 後 `npm start`，`env` 設定 `DATA_DIR=.e2e-data`、`PORT=3100`，以 `http://127.0.0.1:3100/api/health` 判斷啟動完成
-- [ ] T010 [P] 建立 `.env.example`：`PORT=3000`、`HOST=127.0.0.1`、`DATA_DIR=data`、`LOG_LEVEL=info`、`GOOGLE_APPLICATION_CREDENTIALS=`（留空，註解說明金鑰檔放在 repo 以外並舉 `C:\Users\<你>\.secrets\buzzer-sa.json` 為例）、`GN_NUMBER_KEYWORDS=題號`、`GN_QUESTION_KEYWORDS=題目`、`GN_ANSWER_KEYWORDS=作答`，每項附繁體中文註解；不得含任何真實值
-- [ ] T011 [P] 建立 `scripts/check-secrets.mjs`：以 `git ls-files --cached --others --exclude-standard` 取得檔案，略過二進位檔與 `node_modules`，搜尋 `-----BEGIN [A-Z ]*PRIVATE KEY-----`、`"private_key"\s*:`、`ghp_[A-Za-z0-9]{36}`、`github_pat_[A-Za-z0-9_]{22,}`、`sk-ant-[A-Za-z0-9_-]{20,}`、`AIza[0-9A-Za-z_-]{35}`（樣式要求後面接著真正的金鑰字元，避免 AI 對話紀錄中出現的檢查指令本身被誤判）；找到就印出檔名、行號與樣式名稱（不印出內容）並以代碼 1 結束，否則印出「沒有發現機敏資料」（research R-21）
-- [ ] T012 [P] 建立 `.github/workflows/ci.yml`：在 `pull_request` 與推送到 `main` 時執行；`actions/setup-node` Node 22 並啟用 npm 快取；`npm ci` → `npm run check:secrets` → `npm run typecheck` → `npm test` → `npm run build` → `npx playwright install --with-deps chromium` → `npm run test:e2e`；不設定任何 Google 憑證（research R-20）
-- [ ] T013 檢查並更新 `.gitignore`：確認已排除 `node_modules/`、`dist/`（含 `web/dist/`）、`coverage/`、`test-results/`、`playwright-report/`、`.env`、金鑰檔、`data/`、`plantuml*.jar`，新增 `.e2e-data/`；確認沒有排除 `specs/`、`diagrams/`、`tests/fixtures/`
-- [ ] T014 [P] 建立 `shared/src/realtime.ts`：空的 `ServerToClientEvents`、`ClientToServerEvents` 介面，註解說明 002 起加入事件（research R-05）
-- [ ] T015 建立伺服器骨架：`server/src/app.ts`（`createApp(deps)` 組裝 Express、JSON 本文上限 100 KB、`GET /api/health` 回傳 `{ ok: true }`、未知的 `/api` 路徑回傳 `NOT_FOUND` 錯誤格式）、`server/src/http/static-web.ts`（`web/dist` 存在時提供靜態檔，非 `/api`、`/socket.io` 的路徑回傳 `index.html`）、`server/src/realtime/socket.ts`（以 shared 的事件型別建立 Socket.IO 伺服器，連線與斷線只寫 log）、`server/src/index.ts`（讀設定、組裝、在 `HOST:PORT` 啟動並印出網址）
-- [ ] T016 寫 `server/tests/integration/app.test.ts`：`/api/health` 回傳 200；未知 `/api/xxx` 回傳 404 與 `{ error: { code: "NOT_FOUND" } }`；有 `web/dist` 時 `/teacher/import` 回傳 `index.html`
-- [ ] T017 執行 `npm install`、`npm run typecheck`、`npm test`、`npm run dev`，確認 <http://localhost:5173> 顯示首頁、`/api/health` 經代理可以存取；提交 `package-lock.json`
+- [X] T001 建立根目錄 `package.json`：`"private": true`、`"type": "module"`、`workspaces: ["shared", "server", "web"]`、`engines.node: ">=22.22"`；scripts：`dev`（concurrently 同時執行 server 與 web 的 dev）、`build`（`npm run typecheck` 後 `npm run build -w web`）、`start`（`npm run start -w server`）、`test`（`vitest run`）、`test:e2e`（`playwright test`）、`typecheck`（三個套件各自 `tsc --noEmit`）、`check:secrets`（`node scripts/check-secrets.mjs`）；devDependencies：typescript `~6.0.3`、vitest `^5`、@playwright/test `^1.64`、concurrently `^10`、@types/node `^22`
+- [X] T002 建立 `tsconfig.base.json`：`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`verbatimModuleSyntax`、`erasableSyntaxOnly`、`module: "ESNext"`、`moduleResolution: "bundler"`、`target: "ES2023"`、`skipLibCheck`、`noEmit`（research R-01）
+- [X] T003 [P] 建立 `shared/package.json`（名稱 `@buzzer/shared`，`exports: { ".": "./src/index.ts" }`，dependencies：zod `^4`）、`shared/tsconfig.json`（繼承 base）、`shared/src/index.ts`
+- [X] T004 [P] 建立 `server/package.json`（名稱 `@buzzer/server`；dependencies：@buzzer/shared、express `^5.3`、socket.io `^4.8`、@googleapis/sheets `^18`、google-auth-library `^11`、exceljs `4.4.0`、zod `^4`、pino `^10`、tsx `^4`；devDependencies：@types/express `^5`、supertest `^7`、@types/supertest；scripts：`dev` 為 `tsx watch src/index.ts`、`start` 為 `tsx src/index.ts`）與 `server/tsconfig.json`
+- [X] T005 [P] 建立 `web/package.json`（名稱 `@buzzer/web`；dependencies：@buzzer/shared、react `^19.3`、react-dom `^19.3`、react-router `^8`；devDependencies：vite `^8`、@vitejs/plugin-react `^6`、tailwindcss `^4.3`、@tailwindcss/vite `^4.3`、@types/react、@types/react-dom、@testing-library/react `^16`、jsdom；scripts：`dev`、`build`）、`web/tsconfig.json`、`web/index.html`（`lang="zh-Hant-TW"`，標題「課堂搶答系統」）
+- [X] T006 [P] 建立 `web/vite.config.ts`：React 與 Tailwind 外掛；開發伺服器 5173，把 `/api` 與 `/socket.io`（`ws: true`）代理到 `http://127.0.0.1:3000`（research R-19）
+- [X] T007 [P] 建立 `web/src/main.tsx`、`web/src/App.tsx`（React Router：`/` 首頁連結、`/teacher/import`、`/teacher/question-sets` 先放佔位頁）、`web/src/styles.css`（`@import "tailwindcss"`，基本字級 18px 以上、高對比配色，憲章原則八）
+- [X] T008 [P] 建立 `vitest.config.ts`：`projects` 包含 shared、server（node 環境）、web（jsdom 環境，setup 檔 `web/tests/setup.ts`）
+- [X] T009 [P] 建立 `playwright.config.ts`：只用 Chromium；測試目錄 `e2e/`；`webServer` 執行 `npm run build` 後 `npm start`，`env` 設定 `DATA_DIR=.e2e-data`、`PORT=3100`，以 `http://127.0.0.1:3100/api/health` 判斷啟動完成
+- [X] T010 [P] 建立 `.env.example`：`PORT=3000`、`HOST=127.0.0.1`、`DATA_DIR=data`、`LOG_LEVEL=info`、`GOOGLE_APPLICATION_CREDENTIALS=`（留空，註解說明金鑰檔放在 repo 以外並舉 `C:\Users\<你>\.secrets\buzzer-sa.json` 為例）、`GN_NUMBER_KEYWORDS=題號`、`GN_QUESTION_KEYWORDS=題目`、`GN_ANSWER_KEYWORDS=作答`，每項附繁體中文註解；不得含任何真實值
+- [X] T011 [P] 建立 `scripts/check-secrets.mjs`：以 `git ls-files --cached --others --exclude-standard` 取得檔案，略過二進位檔與 `node_modules`，搜尋 `-----BEGIN [A-Z ]*PRIVATE KEY-----`、`"private_key"\s*:`、`ghp_[A-Za-z0-9]{36}`、`github_pat_[A-Za-z0-9_]{22,}`、`sk-ant-[A-Za-z0-9_-]{20,}`、`AIza[0-9A-Za-z_-]{35}`（樣式要求後面接著真正的金鑰字元，避免 AI 對話紀錄中出現的檢查指令本身被誤判）；找到就印出檔名、行號與樣式名稱（不印出內容）並以代碼 1 結束，否則印出「沒有發現機敏資料」（research R-21）
+- [X] T012 [P] 建立 `.github/workflows/ci.yml`：在 `pull_request` 與推送到 `main` 時執行；`actions/setup-node` Node 22 並啟用 npm 快取；`npm ci` → `npm run check:secrets` → `npm run typecheck` → `npm test` → `npm run build` → `npx playwright install --with-deps chromium` → `npm run test:e2e`；不設定任何 Google 憑證（research R-20）
+- [X] T013 檢查並更新 `.gitignore`：確認已排除 `node_modules/`、`dist/`（含 `web/dist/`）、`coverage/`、`test-results/`、`playwright-report/`、`.env`、金鑰檔、`data/`、`plantuml*.jar`，新增 `.e2e-data/`；確認沒有排除 `specs/`、`diagrams/`、`tests/fixtures/`
+- [X] T014 [P] 建立 `shared/src/realtime.ts`：空的 `ServerToClientEvents`、`ClientToServerEvents` 介面，註解說明 002 起加入事件（research R-05）
+- [X] T015 建立伺服器骨架：`server/src/app.ts`（`createApp(deps)` 組裝 Express、JSON 本文上限 100 KB、`GET /api/health` 回傳 `{ ok: true }`、未知的 `/api` 路徑回傳 `NOT_FOUND` 錯誤格式）、`server/src/http/static-web.ts`（`web/dist` 存在時提供靜態檔，非 `/api`、`/socket.io` 的路徑回傳 `index.html`）、`server/src/realtime/socket.ts`（以 shared 的事件型別建立 Socket.IO 伺服器，連線與斷線只寫 log）、`server/src/index.ts`（讀設定、組裝、在 `HOST:PORT` 啟動並印出網址）
+- [X] T016 寫 `server/tests/integration/app.test.ts`：`/api/health` 回傳 200；未知 `/api/xxx` 回傳 404 與 `{ error: { code: "NOT_FOUND" } }`；有 `web/dist` 時 `/teacher/import` 回傳 `index.html`
+- [X] T017 執行 `npm install`、`npm run typecheck`、`npm test`、`npm run dev`，確認 <http://localhost:5173> 顯示首頁、`/api/health` 經代理可以存取；提交 `package-lock.json`
 
 **Checkpoint**：骨架完成，CI 在 PR 上綠燈（G2）
+
+**Phase 1 實作備註（2026-10-22）**：
+
+- jsdom 使用 29 版：30 版要求 Node 22.22.2 以上，比專案下限 22.22 高（research R-18）。
+- 另加兩個冒煙測試，確認測試工具本身可用：`web/tests/app.test.tsx`（jsdom 與路由）、`e2e/smoke.spec.ts`（單一連接埠提供前端與 API；Playwright 沒有任何測試時會以失敗結束，CI 需要至少一個情境）。
+- 根目錄另有 `tsconfig.json`，讓 `vitest.config.ts`、`playwright.config.ts`、`e2e/` 也納入 `npm run typecheck`。
+- `.gitignore` 的 `data/` 改為 `/data/`，只排除根目錄的資料夾。
 
 ---
 

@@ -1,0 +1,64 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../../src/app';
+
+describe('伺服器骨架', () => {
+  const api = createApp({ webDistDir: null });
+
+  it('GET /api/health 回傳 200 與 { ok: true }', async () => {
+    const res = await request(api).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+  });
+
+  it('未知的 /api 路徑回傳 404 與 NOT_FOUND 錯誤格式', async () => {
+    const res = await request(api).get('/api/xxx');
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    expect(typeof res.body.error.message).toBe('string');
+  });
+
+  it('沒有建置前端時，頁面路徑說明要先建置', async () => {
+    const res = await request(api).get('/teacher/import');
+    expect(res.status).toBe(404);
+    expect(res.text).toContain('npm run build');
+  });
+
+  describe('有 web/dist 時', () => {
+    let distDir: string;
+    let app: ReturnType<typeof createApp>;
+
+    beforeAll(async () => {
+      distDir = await mkdtemp(join(tmpdir(), 'buzzer-web-dist-'));
+      await writeFile(join(distDir, 'index.html'), '<!doctype html><title>課堂搶答系統</title><div id="root"></div>');
+      await writeFile(join(distDir, 'app.js'), 'console.log("ok");');
+      app = createApp({ webDistDir: distDir });
+    });
+
+    afterAll(async () => {
+      await rm(distDir, { recursive: true, force: true });
+    });
+
+    it('/teacher/import 回傳 index.html，交給前端路由', async () => {
+      const res = await request(app).get('/teacher/import');
+      expect(res.status).toBe(200);
+      expect(res.type).toBe('text/html');
+      expect(res.text).toContain('<div id="root"></div>');
+    });
+
+    it('靜態檔案直接提供', async () => {
+      const res = await request(app).get('/app.js');
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('console.log');
+    });
+
+    it('/api 路徑不會被當成頁面', async () => {
+      const res = await request(app).get('/api/xxx');
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+  });
+});
