@@ -1,0 +1,48 @@
+@startuml 006-judge-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 006 判錯遞補與倒數計時：時序圖
+
+actor "老師" as Teacher
+participant "老師畫面" as UI
+participant "判錯服務" as JudgeService
+participant "事件紀錄" as Log
+participant "判定器\n（本次排名規則）" as Judge
+participant "計時器" as Timer
+participant "活動服務\n（階段）" as Activity
+participant "即時通道" as Channel
+participant "學生與大螢幕" as Others
+
+== 判錯遞補（已結束後） ==
+Teacher -> UI : 第 1 題第 2 組按「判錯」並確認
+UI -> JudgeService : 判錯（第 1 題、第 2 組）
+JudgeService -> Activity : 是否已結束、是否為老師
+Activity --> JudgeService : 是
+JudgeService -> Log : 附加判錯紀錄
+JudgeService -> Judge : 重新計算
+Judge -> Log : 讀取提交與判錯
+Judge --> JudgeService : 第 1 題：第 2 組判錯，第 1 組遞補成功
+JudgeService -> Channel : 新結果
+par 1 秒內送達
+  Channel -> UI : 結果更新（第 2 組標示「判錯」）
+  Channel -> Others : 結果更新
+end
+JudgeService --> UI : 已匯出過 → 提醒「結果已變更，請重新匯出」
+
+== 倒數歸零自動結束 ==
+Teacher -> UI : 按「開始」，設定時限 1 分鐘
+UI -> Activity : 開始（時限 1 分鐘）
+Activity -> Timer : 結束時間點 = 開始時間 + 1 分鐘
+Activity -> Channel : 搶答中、結束時間點、伺服器時間
+Channel -> Others : 顯示倒數（依伺服器時間計算）
+...1 分鐘後...
+Timer -> Timer : 到達結束時間點
+Timer -> Activity : 自動結束（時間到）
+Activity -> Channel : 已結束
+par 1 秒內送達
+  Channel -> UI : 已結束，顯示結果
+  Channel -> Others : 已結束，切換到結果畫面
+end
+Others -> Channel : 晚到的提交
+Channel -> Activity : 提交（收到時間晚於結束時間點）
+Activity --> Others : 拒收：時間到，搶答已結束
+@enduml

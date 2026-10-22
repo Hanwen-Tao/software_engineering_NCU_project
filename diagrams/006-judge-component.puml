@@ -1,0 +1,59 @@
+@startuml 006-judge-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 006 判錯遞補與倒數計時：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+
+package "老師畫面" {
+  [結果頁\n（判錯、取消判錯、重新匯出提醒）] as ResultPage
+  [開始確認對話框\n（不限時／設定時限）] as StartDialog
+}
+
+package "各頁面（002、004）" #EEF5FF {
+  [老師、學生、大螢幕\n倒數與結果] as Views
+}
+
+package "伺服器" {
+  [判錯服務\n（只限已結束、只限老師）] as JudgeService
+  [計時器\n（結束時間點、自動結束）] as Timer
+  [時鐘（002）\n伺服器時間] as Clock
+  [活動服務與階段規則（002）] as ActivityService
+  [提交管線（003）\n晚於結束時間點的拒收] as Pipeline
+  [判定器（003）] as Judge
+  interface "排名規則（003、005）" as RankingRule
+  [事件紀錄（003）\n提交、判錯、取消判錯] as EventLog
+  [匯出紀錄（004）] as ExportRecord
+  [即時通道與快照（002）] as Channel
+}
+
+database "本機資料\n（活動、計時設定、事件紀錄）" as LocalData
+
+Teacher --> ResultPage
+Teacher --> StartDialog
+
+ResultPage --> JudgeService : 判錯、取消判錯
+JudgeService --> ActivityService : 是否已結束
+JudgeService --> EventLog : 附加判錯紀錄
+JudgeService --> Judge : 重新計算該活動結果
+Judge --> EventLog : 讀取提交與判錯
+Judge --> RankingRule : 排除被判錯的提交後\n依規則找下一個符合資格的組
+JudgeService --> ExportRecord : 是否已匯出過
+JudgeService --> Channel : 新結果
+Channel --> Views
+
+StartDialog --> ActivityService : 開始（時限）
+ActivityService --> Timer : 設定結束時間點
+Timer --> Clock
+Timer --> ActivityService : 到點自動結束
+Pipeline --> Timer : 收到時間是否晚於結束時間點
+Timer --> Channel : 結束時間點與伺服器時間
+EventLog --> LocalData
+Timer --> LocalData
+
+note right of Timer
+  剩餘時間 = 結束時間點 − 伺服器目前時間；
+  頁面不用自己的時鐘決定（憲章原則三）。
+  重新啟動後依原本的結束時間點繼續（D12）。
+end note
+@enduml
