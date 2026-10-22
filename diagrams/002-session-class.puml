@@ -85,7 +85,7 @@ class "題目集（001）\nQuestionSet" as QuestionSet #EEF5FF
 Activity "1" *-- "1" ActivityCode
 Activity "1" *-- "1..*" Round : 本次只有 1 個
 Round "1" *-- "1..*" RoundQuestion
-Activity "1" *-- "1..*" Group
+Activity "1" *-- "2..10" Group
 Activity --> Phase
 Activity "1" *-- "0..2" PhaseTransition
 Activity ..> QuestionSet : 建立時複製題目

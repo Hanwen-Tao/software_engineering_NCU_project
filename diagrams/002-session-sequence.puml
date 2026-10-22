@@ -20,7 +20,7 @@ Auth --> TeacherUI : 通過（錯誤時只回「PIN 不正確」）
 Teacher -> TeacherUI : 選擇題目集、設定組別
 TeacherUI -> Service : 建立活動
 Service -> Auth : 確認老師身分
-Service -> Service : 檢查組名（不可空白、不可重複）\n複製題目集內容，建立 1 個回合
+Service -> Service : 檢查組數（2～10 組）與組名（不可空白、不可重複）\n複製題目集內容，建立 1 個回合
 Service -> Repo : 保存活動（階段：準備中）
 Service --> TeacherUI : 活動代碼
 
@@ -72,8 +72,19 @@ Channel -> Service : 取得目前狀態
 Service --> Channel : 學生版快照（已結束、第 1 組）
 Channel --> StudentUI : 自動切換到結果畫面（內容由 004 補上）
 
+== 伺服器重新啟動（D12） ==
+StudentUI -x Channel : 伺服器停止，連線中斷
+StudentUI -> StudentUI : 顯示「連線中斷，正在重新連線」
+Service -> Repo : 啟動時讀取所有活動
+Repo --> Service : 活動、組別、階段與切換時間
+StudentUI -> Channel : 重新連線（分頁保存的身分：代碼、第 1 組）
+Channel -> Service : 取得目前狀態
+Service --> Channel : 學生版快照（重新啟動前的階段、第 1 組）
+Channel --> StudentUI : 回到原本的階段與組別，不需要重新加入
+
 note over Service, Rules
   階段只能依序前進，不能跳過或倒退（D2）；
-  時間一律用伺服器時間（憲章原則三）。
+  時間一律用伺服器時間（憲章原則三）；
+  先保存再廣播，重新啟動後不會遺失已通知的切換（D12）。
 end note
 @enduml

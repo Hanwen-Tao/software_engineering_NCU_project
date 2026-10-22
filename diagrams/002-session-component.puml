@@ -86,6 +86,11 @@ note bottom of Snapshot
   學生版不含其他組的任何作答資料（R9、憲章原則三）。
 end note
 
+note bottom of LocalData
+  活動保存在本機檔案；伺服器重新啟動後
+  恢復所有活動，回到原本的階段（D12）。
+end note
+
 note right of TeacherAuth
   伺服器端檢查老師身分；
   畫面只是不顯示按鈕，不能取代這一步（R1）。
