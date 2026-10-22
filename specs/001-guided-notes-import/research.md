@@ -295,9 +295,10 @@
 ## R-21 機敏資料檢查
 
 - **Decision**：`scripts/check-secrets.mjs`，以 `git ls-files` 列出要檢查的檔案（含已暫存的新檔），搜尋私鑰開頭
-  （`-----BEGIN ... PRIVATE KEY-----`）、金鑰檔的 private_key 欄位、GitHub 權杖（`ghp_`、`github_pat_`）、Anthropic 金鑰
-  （`sk-ant-`）、Google API 金鑰（`AIza` 開頭）等樣式，而且前綴後面必須接著足夠長度的金鑰字元，避免 AI 對話紀錄中
-  出現的檢查指令本身被誤判；找到就列出檔名與行號並以非 0 結束。
+  （`-----BEGIN ... PRIVATE KEY-----`）、金鑰檔的 private_key 欄位（值必須是 PEM 私鑰，測試用的假金鑰檔不會被誤判）、
+  GitHub 權杖（`ghp_`、`github_pat_`）、Anthropic 金鑰（`sk-ant-`）、Google API 金鑰（`AIza` 開頭）等樣式。權杖類樣式的
+  前綴後面必須接著足夠長度的金鑰字元，避免 AI 對話紀錄中出現的檢查指令本身被誤判；PEM 的本體在標記的下一行，
+  所以標記本身就算命中，文件需要提到時改寫成文字說明。找到就列出檔名與行號並以非 0 結束。
   `npm run check:secrets` 在 Windows、macOS、Linux 都能執行。
 - **Rationale**：憲章原則五要求提交 AI 對話紀錄前先檢查；組員用 Windows，沒有 grep，需要跨平台的指令。
 - **Alternatives considered**：gitleaks（要另外安裝執行檔）；GitHub secret scanning（私有儲存庫需要付費方案）。

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// 端對端測試：先建置前端，再以正式模式在 3100 啟動，資料放在 .e2e-data（不進版控）。
+// 端對端測試：先清空 .e2e-data，再建置前端，以正式模式在 3100 啟動；資料放在 .e2e-data（不進版控）。
 const port = 3100;
 const baseURL = `http://127.0.0.1:${port}`;
 const isCi = Boolean(process.env.CI);
@@ -19,7 +19,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run build && npm start',
+    command: 'node scripts/clean-e2e-data.mjs && npm run build && npm start',
     url: `${baseURL}/api/health`,
     reuseExistingServer: !isCi,
     timeout: 180_000,

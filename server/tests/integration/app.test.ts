@@ -55,6 +55,12 @@ describe('伺服器骨架', () => {
       expect(res.text).toContain('console.log');
     });
 
+    it('有副檔名但找不到的檔案回傳 404，不回傳 index.html', async () => {
+      const res = await request(app).get('/assets/missing.js');
+      expect(res.status).toBe(404);
+      expect(res.text).not.toContain('<div id="root"></div>');
+    });
+
     it('/api 路徑不會被當成頁面', async () => {
       const res = await request(app).get('/api/xxx');
       expect(res.status).toBe(404);

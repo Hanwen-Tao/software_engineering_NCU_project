@@ -2,7 +2,9 @@
 // 提交前檢查機敏資料（憲章原則五、research R-21）。用法：npm run check:secrets
 //
 // 檢查範圍是 Git 會追蹤的檔案：已提交、已暫存，以及還沒加入但沒有被 .gitignore 排除的新檔。
-// 每個樣式都要求前綴後面接著真正的金鑰字元，避免文件或 AI 對話紀錄裡出現的檢查指令本身被誤判。
+// 權杖類樣式要求前綴後面接著真正的金鑰字元，避免文件或 AI 對話紀錄裡出現的檢查指令本身被誤判。
+// PEM 私鑰的本體在標記的下一行，逐行檢查看不到，所以標記本身就算命中；文件需要提到時請改寫成文字說明。
+// private_key 欄位要求值是 PEM 私鑰，測試用的假金鑰檔（值不是私鑰）不會被誤判。
 // 找到時只印出檔名、行號與樣式名稱，不印出內容，避免金鑰再被複製到終端機或 CI 紀錄。
 
 import { execFileSync } from 'node:child_process';
@@ -10,7 +12,7 @@ import { readFileSync } from 'node:fs';
 
 const PATTERNS = [
   { name: '私鑰（PEM）', regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
-  { name: '服務帳號金鑰檔的 private_key 欄位', regex: /"private_key"\s*:/ },
+  { name: '服務帳號金鑰檔的 private_key 欄位', regex: /"private_key"\s*:\s*"-----BEGIN/ },
   { name: 'GitHub 權杖（ghp_）', regex: /ghp_[A-Za-z0-9]{36}/ },
   { name: 'GitHub 權杖（github_pat_）', regex: /github_pat_[A-Za-z0-9_]{22,}/ },
   { name: 'Anthropic API 金鑰', regex: /sk-ant-[A-Za-z0-9_-]{20,}/ },

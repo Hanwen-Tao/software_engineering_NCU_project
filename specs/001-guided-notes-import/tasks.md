@@ -40,7 +40,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T008 [P] 建立 `vitest.config.ts`：`projects` 包含 shared、server（node 環境）、web（jsdom 環境，setup 檔 `web/tests/setup.ts`）
 - [X] T009 [P] 建立 `playwright.config.ts`：只用 Chromium；測試目錄 `e2e/`；`webServer` 執行 `npm run build` 後 `npm start`，`env` 設定 `DATA_DIR=.e2e-data`、`PORT=3100`，以 `http://127.0.0.1:3100/api/health` 判斷啟動完成
 - [X] T010 [P] 建立 `.env.example`：`PORT=3000`、`HOST=127.0.0.1`、`DATA_DIR=data`、`LOG_LEVEL=info`、`GOOGLE_APPLICATION_CREDENTIALS=`（留空，註解說明金鑰檔放在 repo 以外並舉 `C:\Users\<你>\.secrets\buzzer-sa.json` 為例）、`GN_NUMBER_KEYWORDS=題號`、`GN_QUESTION_KEYWORDS=題目`、`GN_ANSWER_KEYWORDS=作答`，每項附繁體中文註解；不得含任何真實值
-- [X] T011 [P] 建立 `scripts/check-secrets.mjs`：以 `git ls-files --cached --others --exclude-standard` 取得檔案，略過二進位檔與 `node_modules`，搜尋 `-----BEGIN [A-Z ]*PRIVATE KEY-----`、`"private_key"\s*:`、`ghp_[A-Za-z0-9]{36}`、`github_pat_[A-Za-z0-9_]{22,}`、`sk-ant-[A-Za-z0-9_-]{20,}`、`AIza[0-9A-Za-z_-]{35}`（樣式要求後面接著真正的金鑰字元，避免 AI 對話紀錄中出現的檢查指令本身被誤判）；找到就印出檔名、行號與樣式名稱（不印出內容）並以代碼 1 結束，否則印出「沒有發現機敏資料」（research R-21）
+- [X] T011 [P] 建立 `scripts/check-secrets.mjs`：以 `git ls-files --cached --others --exclude-standard` 取得檔案，略過二進位檔與 `node_modules`，搜尋 `-----BEGIN [A-Z ]*PRIVATE KEY-----`、`"private_key"\s*:\s*"-----BEGIN`、`ghp_[A-Za-z0-9]{36}`、`github_pat_[A-Za-z0-9_]{22,}`、`sk-ant-[A-Za-z0-9_-]{20,}`、`AIza[0-9A-Za-z_-]{35}`（樣式要求後面接著真正的金鑰字元，避免 AI 對話紀錄中出現的檢查指令本身被誤判）；找到就印出檔名、行號與樣式名稱（不印出內容）並以代碼 1 結束，否則印出「沒有發現機敏資料」（research R-21）
 - [X] T012 [P] 建立 `.github/workflows/ci.yml`：在 `pull_request` 與推送到 `main` 時執行；`actions/setup-node` Node 22 並啟用 npm 快取；`npm ci` → `npm run check:secrets` → `npm run typecheck` → `npm test` → `npm run build` → `npx playwright install --with-deps chromium` → `npm run test:e2e`；不設定任何 Google 憑證（research R-20）
 - [X] T013 檢查並更新 `.gitignore`：確認已排除 `node_modules/`、`dist/`（含 `web/dist/`）、`coverage/`、`test-results/`、`playwright-report/`、`.env`、金鑰檔、`data/`、`plantuml*.jar`，新增 `.e2e-data/`；確認沒有排除 `specs/`、`diagrams/`、`tests/fixtures/`
 - [X] T014 [P] 建立 `shared/src/realtime.ts`：空的 `ServerToClientEvents`、`ClientToServerEvents` 介面，註解說明 002 起加入事件（research R-05）
@@ -56,6 +56,11 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - 另加兩個冒煙測試，確認測試工具本身可用：`web/tests/app.test.tsx`（jsdom 與路由）、`e2e/smoke.spec.ts`（單一連接埠提供前端與 API；Playwright 沒有任何測試時會以失敗結束，CI 需要至少一個情境）。
 - 根目錄另有 `tsconfig.json`，讓 `vitest.config.ts`、`playwright.config.ts`、`e2e/` 也納入 `npm run typecheck`。
 - `.gitignore` 的 `data/` 改為 `/data/`，只排除根目錄的資料夾。
+- 交叉審查後的修正（2026-10-22）：
+  - 根目錄 `package.json` 加上 `overrides`，把 exceljs 帶進來的 uuid 升到 11.1.1，`npm audit --omit=dev` 為 0 個弱點（GHSA-w5hq-g745-h8pq）。
+  - `check-secrets.mjs` 的 private_key 樣式改成值必須是 PEM 私鑰，測試用的假金鑰檔不會被誤判。
+  - e2e 啟動伺服器前先執行 `scripts/clean-e2e-data.mjs` 清空 `.e2e-data`，本機重跑結果不受上一次留下的資料影響。
+  - 有副檔名但找不到的檔案回傳 404，不再回傳 index.html。
 
 ---
 
