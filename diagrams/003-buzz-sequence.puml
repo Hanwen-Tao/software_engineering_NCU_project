@@ -1,0 +1,64 @@
+@startuml 003-buzz-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 003 搶答作答與判定：時序圖
+
+participant "第 1 組畫面\n（分頁 A）" as G1A
+participant "第 1 組畫面\n（分頁 B）" as G1B
+participant "第 2 組畫面" as G2
+participant "即時通道" as Channel
+participant "提交管線" as Pipeline
+participant "事件紀錄" as Log
+participant "判定器\n（純速度規則）" as Judge
+participant "可見性過濾" as Visibility
+participant "老師畫面\n（作答矩陣）" as Teacher
+
+== 兩組幾乎同時送出第 1 題 ==
+G2 -> Channel : 送出第 1 題
+G1A -> Channel : 送出第 1 題
+Channel -> Pipeline : 第 2 組的提交（先到）
+Pipeline -> Pipeline : 驗證：搶答中、學生頁面、題號、\n不空白、200 字以內、題組都填了
+Pipeline -> Pipeline : 給序號 41
+Pipeline -> Log : 附加 #41（第 2 組，接受）
+Pipeline -> Judge : 重新判定第 1 題
+Judge -> Log : 讀取第 1 題的提交
+Judge --> Pipeline : 第 1 題：第 2 組順位 1，成功
+Pipeline -> Visibility : 狀態改變
+par 1 秒內送達
+  Visibility -> Teacher : 矩陣：第 1 題 × 第 2 組（已送出、順位 1、答案、成功）
+  Visibility -> G2 : 本組第 1 題已送出（本組答案）
+end
+note over G1A, G1B
+  第 1 組收不到任何第 2 組的資料（R9）
+end note
+
+Channel -> Pipeline : 第 1 組的提交（後到）
+Pipeline -> Pipeline : 驗證通過，給序號 42
+Pipeline -> Log : 附加 #42（第 1 組，接受）
+Pipeline -> Judge : 重新判定第 1 題
+Judge --> Pipeline : 第 1 題：第 2 組順位 1，第 1 組順位 2
+Pipeline -> Visibility : 狀態改變
+par 1 秒內送達
+  Visibility -> Teacher : 矩陣：第 1 題 × 第 1 組（已送出、順位 2、答案）
+  Visibility -> G1A : 本組第 1 題已送出（本組答案，不含順位）
+  Visibility -> G1B : 本組第 1 題已送出（本組答案，不含順位）
+end
+
+== 同組另一個分頁再送同一題 ==
+G1B -> Channel : 送出第 1 題（不同答案）
+Channel -> Pipeline : 第 1 組的提交
+Pipeline -> Pipeline : 給序號 43；本組已送出
+Pipeline -> Log : 附加 #43（第 1 組，拒收：本組已送出）
+Pipeline --> G1B : 拒收，顯示本組被接受的答案
+
+== 結束後送出 ==
+G2 -> Channel : 送出第 2 題
+Channel -> Pipeline : 第 2 組的提交
+Pipeline -> Pipeline : 活動已結束（老師已按「結束」）
+Pipeline -> Log : 附加 #44（拒收：搶答已結束）
+Pipeline --> G2 : 拒收：搶答已結束，不能再送出
+
+note over Pipeline, Judge
+  先後只看伺服器給的序號（R10、D4）；
+  同一份事件紀錄重算，結果永遠相同（D11）。
+end note
+@enduml
