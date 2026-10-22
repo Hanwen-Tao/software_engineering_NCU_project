@@ -1,18 +1,34 @@
 import { createServer } from 'node:http';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { createApp } from './app';
+import { type Config, ConfigError, REPO_ROOT, loadConfig } from './config';
+import { createLogger } from './logger';
 import { attachRealtime } from './realtime/socket';
 
-// Phase 2 會改由 config.ts 讀取 .env 與全部設定（research R-16）；骨架先只讀連接埠與綁定位址。
-const port = Number(process.env.PORT ?? '3000');
-const host = process.env.HOST ?? '127.0.0.1';
-const webDistDir = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+const config = loadConfigOrExit();
 
-const httpServer = createServer(createApp({ webDistDir }));
+const logger = createLogger(config.logLevel);
+const webDistDir = join(REPO_ROOT, 'web', 'dist');
+
+const httpServer = createServer(createApp({ webDistDir, logger }));
 attachRealtime(httpServer, (message) => {
-  console.log(message);
+  logger.info(message);
 });
 
-httpServer.listen(port, host, () => {
-  console.log(`課堂搶答系統已啟動：http://${host}:${port}`);
+httpServer.listen(config.port, config.host, () => {
+  logger.info({ dataDir: config.dataDir, googleImport: config.googleCredentialsPath !== null }, '設定已載入');
+  console.log(`課堂搶答系統已啟動：http://${config.host}:${config.port}`);
 });
+
+/** 設定有誤時只印出說明並結束，不印出堆疊。 */
+function loadConfigOrExit(): Config {
+  try {
+    return loadConfig();
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      console.error(`設定錯誤：${error.message}`);
+      process.exit(1);
+    }
+    throw error;
+  }
+}

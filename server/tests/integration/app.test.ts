@@ -4,9 +4,12 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
+import { createLogger } from '../../src/logger';
+
+const logger = createLogger('silent');
 
 describe('伺服器骨架', () => {
-  const api = createApp({ webDistDir: null });
+  const api = createApp({ webDistDir: null, logger });
 
   it('GET /api/health 回傳 200 與 { ok: true }', async () => {
     const res = await request(api).get('/api/health');
@@ -19,6 +22,13 @@ describe('伺服器骨架', () => {
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
     expect(typeof res.body.error.message).toBe('string');
+    expect(typeof res.body.error.hint).toBe('string');
+  });
+
+  it('請求本文不是 JSON 時回傳 400 VALIDATION_ERROR', async () => {
+    const res = await request(api).post('/api/xxx').set('Content-Type', 'application/json').send('{');
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
   });
 
   it('沒有建置前端時，頁面路徑說明要先建置', async () => {
@@ -35,7 +45,7 @@ describe('伺服器骨架', () => {
       distDir = await mkdtemp(join(tmpdir(), 'buzzer-web-dist-'));
       await writeFile(join(distDir, 'index.html'), '<!doctype html><title>課堂搶答系統</title><div id="root"></div>');
       await writeFile(join(distDir, 'app.js'), 'console.log("ok");');
-      app = createApp({ webDistDir: distDir });
+      app = createApp({ webDistDir: distDir, logger });
     });
 
     afterAll(async () => {

@@ -9,8 +9,8 @@
 |---|---|---|---|
 | 學習單來源 | 學習單來源 GuidedNotesSource | `GuidedNotesSource` | `server/src/guided-notes/source.ts` |
 | （來源的讀取結果） | 活頁簿快照 WorkbookSnapshot、工作表快照 SheetSnapshot | `WorkbookSnapshot`、`SheetSnapshot` | `server/src/guided-notes/source.ts` |
-| 工作表內容（儲存格網格） | 儲存格網格 CellGrid、合併範圍 MergedRange | `CellGrid`、`MergedRange`、`CellValue` | `server/src/guided-notes/cell-grid.ts` |
-| 儲存格位置 | 儲存格位置 CellRef | `CellRef` | `shared/src/guided-notes.ts` |
+| 工作表內容（儲存格網格） | 儲存格網格 CellGrid、合併範圍 MergedRange | `CellGrid`、`MergedRange`；`CellValue` | `server/src/guided-notes/cell-grid.ts`；`CellValue` 在 `shared/src/guided-notes.ts` |
+| 儲存格位置 | 儲存格位置 CellRef | `CellRef` | `shared/src/cell-ref.ts`（tasks T018） |
 | 表頭定位 | 表頭定位 HeaderLayout | `HeaderLayout` | `shared/src/guided-notes.ts` |
 | 題目 | 題目 Question | `Question` | `shared/src/guided-notes.ts` |
 | 小題 | 小題 SubQuestion | `SubQuestion` | `shared/src/guided-notes.ts` |

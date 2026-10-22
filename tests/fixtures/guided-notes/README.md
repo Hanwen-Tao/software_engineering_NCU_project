@@ -80,6 +80,15 @@
 | `T5-errors-no-header.xlsx` | 找不到表頭（前 20 列沒有同時包含「題號」與「作答」的列） |
 | `T5-errors-duplicate.xlsx` | 題號重複：第 3 題出現在 B9 與 B11 |
 
+### 機器可讀版：expected.json
+
+`expected.json` 是上面預期結果的機器可讀版，兩組都以這個檔案做自動比對，不要各自另寫一份：
+
+- 每份測試資料一筆：表頭定位（表頭列、題號欄、題目欄、作答範圍的第一欄與最後一欄，欄用欄字母）、統計數字，以及每題的題號、題號格原本的值、題號格、類型、每個小題的標籤、標籤格與作答格（A1 表示法）。
+- T5 兩份只列錯誤代碼與相關儲存格（`HEADER_NOT_FOUND`；`DUPLICATE_NUMBER` 的 B9、B11），代碼與 SpecKit 組 `specs/001-guided-notes-import/data-model.md` 的解析訊息表相同。
+- 警告目前不比對。
+- 修改測試資料或這裡的預期結果時，兩邊要一起改。SpecKit 組的 `server/tests/unit/guided-notes/fixtures-expected.test.ts` 會直接讀 .xlsx，檢查 `expected.json` 的題號格、標籤格與表頭位置和檔案一致。
+
 ## 兩份官方範本的結構差異
 
 寫解析器時要注意，兩份官方範本的合併方式並不相同：
