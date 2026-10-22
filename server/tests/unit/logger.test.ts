@@ -42,6 +42,16 @@ describe('logger 遮蔽機敏資料（research R-17）', () => {
     expect(text).toContain('localhost');
   });
 
+  it('老師 PIN 與老師憑證被遮蔽（002 research R-01）', () => {
+    const { logger, lines } = captureLogger();
+    logger.info({ pin: 'not-a-real-pin-1', body: { pin: 'not-a-real-pin-2' } }, '測試');
+    logger.info({ teacherToken: 'not-a-real-token-1', auth: { teacherToken: 'not-a-real-token-2' } }, '測試');
+    const text = JSON.stringify(lines);
+    for (const secret of ['not-a-real-pin-1', 'not-a-real-pin-2', 'not-a-real-token-1', 'not-a-real-token-2']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
   it('依記錄等級過濾', () => {
     const lines: string[] = [];
     const logger = createLogger('warn', { write: (chunk: string) => void lines.push(chunk) });

@@ -33,13 +33,13 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 **Purpose**：加入唯一的新套件、老師 PIN 設定，以及端對端測試與人工測試共用的題目集測試資料
 
-- [ ] T001 在 `web/package.json` 的 dependencies 與 `server/package.json` 的 devDependencies 加入 `socket.io-client` `4.8.4`（與伺服器的 `socket.io` 同版本，R-12）；執行 `npm install`，提交 `package-lock.json`；`npm audit --omit=dev` 不得新增弱點
-- [ ] T002 修改 `server/src/config.ts`：`Config` 新增 `teacherPin: string | null`，讀取 `TEACHER_PIN`；空值或沒有設定時為 `null`；有設定時「去除前後空白後必須是 4～32 個字元、不含空白，否則啟動失敗並說明原因」（R-01），錯誤訊息不得包含設定的值；在 `server/tests/unit/config.test.ts` 加入沒有設定、空字串、前後空白、3 個字元、33 個字元、中間有空白的案例
-- [ ] T003 [P] 修改 `.env.example`：新增 `TEACHER_PIN=`（留空），繁體中文註解說明「留空時每次啟動會產生新的 6 位數 PIN 並顯示在終端機；要固定 PIN 時填 4～32 個字元」；不得含任何真實值
-- [ ] T004 [P] 修改 `server/src/logger.ts` 的遮蔽規則，加上 `pin`、`*.pin`、`teacherToken`、`*.teacherToken`（R-01）；在 `server/tests/unit/logger.test.ts` 驗證這四種路徑的值不會出現在輸出中
-- [ ] T005 [P] 建立 `tests/fixtures/question-sets/T2-group.json`：以 001 的匯入服務讀取 `tests/fixtures/guided-notes/T2-group.xlsx` 產生、依 001 data-model 的 `QuestionSet` 格式（`schemaVersion: 1`、固定的 `id` 與 `importedAt`、`source.kind: 'xlsx'`、`source.storedFile` 為 `<id>.source.xlsx`），並建立 `tests/fixtures/question-sets/README.md` 說明用途與重新產生的方法；在 `server/tests/unit/question-sets/question-set-fixture.test.ts` 以 `QuestionSetSchema` 驗證，並確認題目與重新解析 T2 的結果相同（001 的格式改變時會立刻失敗，R-11）
-- [ ] T006 建立 `scripts/seed-question-set.mjs <資料目錄>`：把 `tests/fixtures/question-sets/T2-group.json` 複製成 `<資料目錄>/question-sets/<id>.json`，`tests/fixtures/guided-notes/T2-group.xlsx` 複製成 `<資料目錄>/question-sets/<id>.source.xlsx`；目錄不存在時建立；已存在同名檔案時覆蓋；完成後印出「已放入題目集：<名稱>」；沒有給資料目錄時印出用法並以代碼 1 結束
-- [ ] T007 修改 `playwright.config.ts`：在設定檔頂端 `process.env.E2E_TEACHER_PIN ??= <以 crypto.randomInt 產生的 8 位數字>`（測試程序與伺服器共用同一個值，repo 不寫任何 PIN，R-13）；`webServer.command` 改為清空 `.e2e-data` → `node scripts/seed-question-set.mjs .e2e-data` → 建置與啟動；`webServer.env` 加上 `TEACHER_PIN: process.env.E2E_TEACHER_PIN`
+- [X] T001 在 `web/package.json` 的 dependencies 與 `server/package.json` 的 devDependencies 加入 `socket.io-client` `4.8.4`（與伺服器的 `socket.io` 同版本，R-12）；執行 `npm install`，提交 `package-lock.json`；`npm audit --omit=dev` 不得新增弱點
+- [X] T002 修改 `server/src/config.ts`：`Config` 新增 `teacherPin: string | null`，讀取 `TEACHER_PIN`；空值或沒有設定時為 `null`；有設定時「去除前後空白後必須是 4～32 個字元、不含空白，否則啟動失敗並說明原因」（R-01），錯誤訊息不得包含設定的值；在 `server/tests/unit/config.test.ts` 加入沒有設定、空字串、前後空白、3 個字元、33 個字元、中間有空白的案例
+- [X] T003 [P] 修改 `.env.example`：新增 `TEACHER_PIN=`（留空），繁體中文註解說明「留空時每次啟動會產生新的 6 位數 PIN 並顯示在終端機；要固定 PIN 時填 4～32 個字元」；不得含任何真實值
+- [X] T004 [P] 修改 `server/src/logger.ts` 的遮蔽規則，加上 `pin`、`*.pin`、`teacherToken`、`*.teacherToken`（R-01）；在 `server/tests/unit/logger.test.ts` 驗證這四種路徑的值不會出現在輸出中
+- [X] T005 [P] 建立 `tests/fixtures/question-sets/T2-group.json`：以 001 的匯入服務讀取 `tests/fixtures/guided-notes/T2-group.xlsx` 產生、依 001 data-model 的 `QuestionSet` 格式（`schemaVersion: 1`、固定的 `id` 與 `importedAt`、`source.kind: 'xlsx'`、`source.storedFile` 為 `<id>.source.xlsx`），並建立 `tests/fixtures/question-sets/README.md` 說明用途與重新產生的方法；在 `server/tests/unit/question-sets/question-set-fixture.test.ts` 以 `QuestionSetSchema` 驗證，並確認題目與重新解析 T2 的結果相同（001 的格式改變時會立刻失敗，R-11）
+- [X] T006 建立 `scripts/seed-question-set.mjs <資料目錄>`：把 `tests/fixtures/question-sets/T2-group.json` 複製成 `<資料目錄>/question-sets/<id>.json`，`tests/fixtures/guided-notes/T2-group.xlsx` 複製成 `<資料目錄>/question-sets/<id>.source.xlsx`；目錄不存在時建立；已存在同名檔案時覆蓋；完成後印出「已放入題目集：<名稱>」；沒有給資料目錄時印出用法並以代碼 1 結束
+- [X] T007 修改 `playwright.config.ts`：在設定檔頂端 `process.env.E2E_TEACHER_PIN ??= <以 crypto.randomInt 產生的 8 位數字>`（測試程序與伺服器共用同一個值，repo 不寫任何 PIN，R-13）；`webServer.command` 改為清空 `.e2e-data` → `node scripts/seed-question-set.mjs .e2e-data` → 建置與啟動；`webServer.env` 加上 `TEACHER_PIN: process.env.E2E_TEACHER_PIN`
 
 **Checkpoint**：`npm run typecheck`、`npm test` 通過；`node scripts/seed-question-set.mjs data` 可以放入 T2 題目集
 

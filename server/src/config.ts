@@ -27,6 +27,8 @@ export interface Config {
   googleCredentialsPath: string | null;
   /** 辨識學習單表頭的關鍵字（FR-007）。 */
   headerKeywords: HeaderKeywords;
+  /** 老師 PIN（002 research R-01）；沒有設定時為 `null`，啟動時自動產生。這個值不得寫進 log。 */
+  teacherPin: string | null;
 }
 
 export const DEFAULT_HEADER_KEYWORDS: Readonly<HeaderKeywords> = Object.freeze({
@@ -73,6 +75,7 @@ export function parseConfig(env: Readonly<Record<string, string | undefined>>, r
       question: parseKeywords(read('GN_QUESTION_KEYWORDS'), DEFAULT_HEADER_KEYWORDS.question),
       answer: parseKeywords(read('GN_ANSWER_KEYWORDS'), DEFAULT_HEADER_KEYWORDS.answer),
     },
+    teacherPin: parseTeacherPin(read('TEACHER_PIN')),
   };
 }
 
@@ -96,6 +99,18 @@ function parseLogLevel(value: string | null): LevelWithSilent {
     throw new ConfigError(`LOG_LEVEL 必須是 ${LOG_LEVELS.join('、')} 其中之一，目前是「${value}」。`);
   }
   return level;
+}
+
+/** 4～32 個字元、不含空白。錯誤訊息不得包含設定的值，避免 PIN 出現在終端機或截圖中。 */
+function parseTeacherPin(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+  const length = Array.from(value).length;
+  if (length < 4 || length > 32 || /\s/u.test(value)) {
+    throw new ConfigError('TEACHER_PIN 必須是 4～32 個字元，而且不能有空白。請修改 .env 的 TEACHER_PIN，或刪掉這一行改用啟動時自動產生的 PIN。');
+  }
+  return value;
 }
 
 /** 以半形或全形逗號分隔，去除空白並略過空項目；全部是空的時候使用預設值。 */
