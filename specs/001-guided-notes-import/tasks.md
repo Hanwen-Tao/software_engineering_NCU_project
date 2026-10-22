@@ -204,13 +204,13 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 - [X] T075 [P] 寫 `e2e/import-xlsx.spec.ts`：開啟 `/teacher/import` → 上傳 `tests/fixtures/guided-notes/T2-group.xlsx` → 預覽顯示 4 題、2 題題組 → 按「建立題目集」→ 題目集清單出現該項目
 - [ ] T076 ⚠️ **待大組會議決策單 2-12 同意並寫進共同需求基準 v1.0 後才執行**：刪除題目集（FR-025）：儲存庫加上 `delete(id)`（同時刪除 `.json` 與 `.source.xlsx`）、`DELETE /api/teacher/question-sets/{id}`、`web/src/components/ConfirmDialog.tsx`、題目集清單的刪除按鈕（刪除前再次確認），並在 `server/tests/integration/question-sets-api.test.ts` 加入刪除成功與 `QUESTION_SET_NOT_FOUND` 的案例；完成後把 spec 的 FR-025 移回功能需求並改標基準的正式編號；大組不同意則刪除 FR-025 與本任務
-- [ ] T077 [P] 更新 `README.md`「開發環境」：`npm install`、`Copy-Item .env.example .env`、`npm run dev`、`npm run build` 與 `npm start`、`npm test`、`npm run check:secrets`，以及 Google 服務帳號設定的連結（手冊 3.4）；說明新增的環境變數
-- [ ] T078 [P] 在 `docs/traceability.md` 加入 001 的對應列：R2、E1、E4-4、Q1～Q10 → FR 編號 → 程式位置 → 測試檔
-- [ ] T079 [P] 建立 `docs/manual-tests/001-guided-notes-import.md`：依 docs/manual-tests/README.md 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，留給非負責人的組員填寫實際結果與截圖
+- [X] T077 [P] 更新 `README.md`「開發環境」：`npm install`、`Copy-Item .env.example .env`、`npm run dev`、`npm run build` 與 `npm start`、`npm test`、`npm run check:secrets`，以及 Google 服務帳號設定的連結（手冊 3.4）；說明新增的環境變數
+- [X] T078 [P] 在 `docs/traceability.md` 加入 001 的對應列：R2、E1、E4-4、Q1～Q10 → FR 編號 → 程式位置 → 測試檔
+- [X] T079 [P] 建立 `docs/manual-tests/001-guided-notes-import.md`：依 docs/manual-tests/README.md 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，留給非負責人的組員填寫實際結果與截圖
 - [ ] T080 [P] （服務帳號建立後）建立 `scripts/capture-sheets-fixture.mjs`：以真實的 `spreadsheets.get` 回應（只含 fields 遮罩內的欄位）取代 `tests/fixtures/google-sheets/T2-group.sheets.json`；執行 `npm run check:secrets` 後才提交
-- [ ] T081 檢查 `server/src/guided-notes/` 中沒有任何寫死的儲存格座標或欄位字母（憲章原則四）；T3 測試資料通過即為證明
-- [ ] T082 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，把指令與結果寫進 PR 說明（憲章原則六）
-- [ ] T083 converge 時比對三張圖與程式，寫成 `specs/001-guided-notes-import/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再執行 `java -jar plantuml.jar "./diagrams/*.puml"`
+- [X] T081 檢查 `server/src/guided-notes/` 中沒有任何寫死的儲存格座標或欄位字母（憲章原則四）；T3 測試資料通過即為證明
+- [X] T082 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，把指令與結果寫進 PR 說明（憲章原則六）
+- [X] T083 converge 時比對三張圖與程式，寫成 `specs/001-guided-notes-import/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再執行 `java -jar plantuml.jar "./diagrams/*.puml"`
 - [ ] T084 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/001/`（檔名含日期與步驟，例如 `2026-11-01-claude-implement-phase1.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
 
 ---

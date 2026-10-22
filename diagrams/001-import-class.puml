@@ -50,10 +50,11 @@ class "儲存格位置\nCellRef" as CellRef {
 }
 
 class "匯入服務\nImportService" as ImportService {
+  +匯入能力() : Google 是否可用、.xlsx 上限
   +預覽Google(網址) : 匯入預覽
   +預覽xlsx(檔名, 檔案) : 匯入預覽
   +切換工作表(預覽編號, 工作表名稱) : 匯入預覽
-  +建立題目集(預覽編號, 名稱) : 題目集
+  +建立題目集(預覽編號, 名稱) : 題目集摘要
   +取消(預覽編號)
 }
 class "匯入預覽\nImportPreview" as ImportPreview {
@@ -65,6 +66,8 @@ class "匯入預覽\nImportPreview" as ImportPreview {
 class "預覽暫存\nPreviewStore" as PreviewStore {
   +保存(預覽)
   +取得(預覽編號) : 匯入預覽
+  +更新(預覽編號, 選定工作表與結果)
+  +取出(預覽編號) : 匯入預覽（同時移除）
   +移除(預覽編號)
 }
 class "Guided Notes 解析器\nGuidedNotesParser" as GuidedNotesParser {

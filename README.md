@@ -2,7 +2,7 @@
 
 NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的系統與文件，以 **SpecKit + Claude Code** 進行規格驅動開發，並依課程要求導入 Diagram First（PlantUML）。
 
-> 目前狀態：已完成 SpecKit 初始化，尚未建立 constitution 與任何子功能。
+> 目前狀態：憲章已建立（PR #4）；001 Guided Notes 匯入已完成實作（PR #6，Google 試算表與 .xlsx 匯入、預覽、題目集清單），002～006 的 spec 與 plan 進行中。
 
 ## 文件導覽
 
@@ -17,7 +17,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
 | 各步驟提示詞草稿（含 001～006 的 specify 提示詞） | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
 | 期末專題研究與方案建議 | [docs/team/期末專題研究與方案建議.md](docs/team/期末專題研究與方案建議.md) |
-| 憲章 | `.specify/memory/constitution.md`（待建立） |
+| 憲章 | [.specify/memory/constitution.md](.specify/memory/constitution.md) |
 | 子功能規格（spec、plan、tasks…） | `specs/` |
 | 圖表（.puml 與 PNG） | [diagrams/](diagrams/) |
 | 人工測試紀錄 | [docs/manual-tests/](docs/manual-tests/) |
@@ -52,6 +52,38 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 ```powershell
 java -jar plantuml.jar "./diagrams/*.puml"
 ```
+
+### 執行系統
+
+第一次使用：
+
+```powershell
+npm install
+Copy-Item .env.example .env   # 依需要修改；只用 .xlsx 匯入時可以不改
+```
+
+| 用途 | 指令 | 說明 |
+|---|---|---|
+| 開發 | `npm run dev` | 前端 http://127.0.0.1:5173 （修改後自動重新整理），API 轉給 3000 的伺服器 |
+| 正式執行 | `npm run build`，再 `npm start` | 只用一個連接埠：http://127.0.0.1:3000 （老師匯入頁 `/teacher/import`） |
+| 自動測試 | `npm test` | shared、server、web 三個套件，不連線到 Google |
+| 型別檢查 | `npm run typecheck` | |
+| 端對端測試 | `npm run test:e2e` | 第一次先執行 `npx playwright install chromium`；會自動建置並在 3100 啟動 |
+| 機敏資料檢查 | `npm run check:secrets` | 提交前執行，確認沒有金鑰或密碼進入儲存庫 |
+
+`.env` 的設定（範本見 [.env.example](.env.example)）：
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `PORT`、`HOST` | `3000`、`127.0.0.1` | 伺服器位址；要讓同一網路的其他電腦連線時 `HOST` 改成 `0.0.0.0` |
+| `DATA_DIR` | `data` | 題目集等資料的資料夾（相對於 repo 根目錄，不進版控） |
+| `LOG_LEVEL` | `info` | 記錄等級 |
+| `GOOGLE_APPLICATION_CREDENTIALS` | （空白） | Google 服務帳號金鑰檔的**完整路徑**；空白時 Google 匯入停用，仍可上傳 .xlsx |
+| `GN_NUMBER_KEYWORDS`、`GN_QUESTION_KEYWORDS`、`GN_ANSWER_KEYWORDS` | `題號`、`題目`、`作答` | 辨識學習單表頭的關鍵字，多個用逗號分隔 |
+
+Google 試算表匯入需要服務帳號：依[開發手冊](docs/team/SpecKit開發手冊.md) 3.4 建立，金鑰檔放在 repo **以外**（例如 `C:\Users\<你的帳號>\.secrets\buzzer-sa.json`），
+把學習單試算表「共用」給服務帳號的 email（權限設為編輯者），再設定 `GOOGLE_APPLICATION_CREDENTIALS` 並重新啟動。啟動時終端機會顯示 Google 匯入是否啟用。
+金鑰檔與金鑰內容不得進入儲存庫，也不要貼進 AI 對話。
 
 ## 每個子功能的開發流程
 
