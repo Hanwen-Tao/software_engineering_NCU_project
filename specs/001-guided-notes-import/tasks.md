@@ -299,3 +299,8 @@ Task: "parser/messages.ts（T041）"
 - 先確認測試失敗再實作
 - 每個任務或一組相關任務完成後提交
 - 發現 spec、plan 或圖表需要修改時，先停下來回寫文件（憲章原則二）
+
+## Phase 8: Convergence
+
+- [X] T085 更新 `quickstart.md` 第 3 節 `test:e2e` 的預期結果：目前有 5 個情境（上傳 T2 建立題目集、取消預覽、首頁與前往匯入頁、直接開啟前端路由、健康檢查 API），不是 1 個 per plan: quickstart（Phase 1 驗證指南） (partial)
+- [X] T086 把 `quickstart.md` 第 5 節情境 B、E、G 的預期訊息改成系統實際顯示的文字（「這不是 Google 試算表的網址。」、「無法存取這份試算表」、「第 4 題…沒有任何作答標記」），與 `docs/manual-tests/001-guided-notes-import.md` 一致 per plan: quickstart、Constitution II（文件與程式一致） (partial)
