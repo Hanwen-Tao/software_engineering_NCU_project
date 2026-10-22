@@ -66,7 +66,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 **⚠️ CRITICAL**：這個階段完成前，不能開始任何 user story
 
 - [ ] T018 [P] 建立 `shared/src/cell-ref.ts`：`CellRef` schema（`sheet` 非空字串；`row`、`column` 為正整數；`a1` 由 `column`、`row` 產生，例如 `G5`）、`cellRef(sheet, row, column)`、`columnToLetters`、`lettersToColumn`、`parseA1`；並寫 `shared/tests/unit/cell-ref.test.ts`（1→A、26→Z、27→AA、702→ZZ、703→AAA，以及往返轉換）
-- [ ] T019 [P] 建立 `shared/src/guided-notes.ts`：依 data-model.md 定義 `CellValue`、`HeaderLayout`（`mode: 'header' | 'marker'`、`questionColumn: number | null`）、`QuestionType`（`'single' | 'group'`）、`SubQuestion`（`order` 從 1 起算、`label: string | null`、`labelNumber: number | null`、`description: string | null`）、`Question`（`number` 正整數、`subQuestions` 至少一個）、`IssueCode`（data-model 表格的 11 種）、`ParseIssue`（`severity: 'error' | 'warning'`）、`ParseStats`、`ParseResult`（以 `ok` 區分成功與失敗）的 zod schema 與型別
+- [ ] T019 [P] 建立 `shared/src/guided-notes.ts`：依 data-model.md 定義 `CellValue`、`HeaderLayout`（`mode: 'header' | 'marker'`、`questionColumn: number | null`、`answerColumnEnd ≥ answerColumn`）、`QuestionType`（`'single' | 'group'`）、`SubQuestion`（`order` 從 1 起算、`label: string | null`、`labelNumber: number | null`、`labelCell: CellRef | null`（有標籤時必填）、`description: string | null`）、`Question`（`number` 正整數、`subQuestions` 至少一個）、`IssueCode`（data-model 表格的 11 種）、`ParseIssue`（`severity: 'error' | 'warning'`）、`ParseStats`、`ParseResult`（以 `ok` 區分成功與失敗）的 zod schema 與型別
 - [ ] T020 [P] 建立 `shared/src/question-set.ts`：`SourceInfo`（`kind: 'google'` 含 `spreadsheetId`、`spreadsheetTitle`、`sheetName`、`sheetId`；`kind: 'xlsx'` 含 `fileName`、`sheetName`、`storedFile`）、`QuestionSet`（`schemaVersion: 1`；`name` 去除前後空白後 1～100 字；`questions` 至少一題且題號不可重複；每個 `answerCell.sheet` 等於 `source.sheetName`）、`QuestionSetSummary`（`id`、`name`、`importedAt`、`sourceKind`、`sourceTitle`、`sheetName`、`questionCount`、`groupCount`）
 - [ ] T021 [P] 建立 `shared/src/api/errors.ts`（contracts/teacher-api.md 錯誤代碼表的全部代碼，以及 `{ error: { code, message, hint?, details? } }` schema）與 `shared/src/api/import.ts`（`ImportCapabilities`、`GooglePreviewRequest`、`SelectSheetRequest`、`CreateQuestionSetRequest`（`name` 可省略，提供時去除前後空白後 1～100 字）、`ImportPreview`）；從 `shared/src/index.ts` 匯出
 - [ ] T022 建立 `server/src/config.ts`：以 repo 根目錄為基準（由 `import.meta.url` 往上兩層）讀取 `.env`（存在時呼叫 `process.loadEnvFile`），解析 `PORT`、`HOST`、`DATA_DIR`、`LOG_LEVEL`、`GOOGLE_APPLICATION_CREDENTIALS`、`GN_*_KEYWORDS`（逗號分隔、去除空白、空值用預設），相對路徑一律以 repo 根目錄解析（research R-16）；並寫 `server/tests/unit/config.test.ts`
@@ -77,7 +77,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [ ] T027 建立 `server/src/guided-notes/source.ts`：`GuidedNotesSource`（`readWorkbook(): Promise<WorkbookSnapshot>`）、`WorkbookSnapshot`、`SheetSnapshot`（`name`、`sheetId: number | null`、`hidden`、`grid`）、`SourceError`（`kind`：`not-accessible`、`timeout`、`unavailable`、`not-xlsx`、`unreadable`）（contracts/guided-notes-source.md）
 - [ ] T028 寫 `server/tests/unit/guided-notes/xlsx-source.test.ts`：讀 `tests/fixtures/guided-notes/T2-group.xlsx`，B5 為數值 1、B6 為 `null`（合併範圍內非左上角）、合併範圍含 B5:B6 與 G11:H11、`lastRow` 為 13 而不是 1000、工作表名稱「學習單」；PNG 檔頭 → `not-xlsx`；OLE 檔頭（舊版 .xls）→ `not-xlsx` 並標示為舊版格式；ZIP 檔頭但內容損毀 → `unreadable`
 - [ ] T029 建立 `server/src/guided-notes/xlsx-source.ts`：檢查檔頭（ZIP `PK\x03\x04`、OLE `D0 CF 11 E0`）、以 exceljs 讀入記憶體中的檔案，依 contracts/guided-notes-source.md 的 8 條規則轉成網格（非左上角為 `null`、豐富文字串接、公式取結果、超連結取文字、日期轉序列數值、空字串為 `null`、`lastRow` 由有值的格子計算、`worksheet.state` 為 hidden 時標示隱藏）；標題為檔名去掉副檔名
-- [ ] T030 [P] 建立 `tests/fixtures/guided-notes/expected.json`：把 `tests/fixtures/guided-notes/README.md`「預期解析結果」的 T1～T5 寫成機器可讀格式（每份：表頭列、題號欄、作答欄、每題的題號、類型、作答格 A1 與標籤；T5 的錯誤代碼與相關儲存格），並在 README 加一段說明兩組都以此檔做自動比對
+- [ ] T030 [P] 建立 `tests/fixtures/guided-notes/expected.json`：把 `tests/fixtures/guided-notes/README.md`「預期解析結果」的 T1～T5 寫成機器可讀格式（每份：表頭列、題號欄、作答範圍、每題的題號、類型、作答格 A1、標籤與標籤格 A1；T5 的錯誤代碼與相關儲存格），並在 README 加一段說明兩組都以此檔做自動比對
 
 **Checkpoint**：型別、設定、xlsx 來源就緒，可以開始 user story
 
@@ -95,9 +95,9 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 - [ ] T031 [P] [US2] 寫 `server/tests/unit/guided-notes/question-number.test.ts`：接受 `1`、`1.0`、`"1"`、`"1."`、`"１"`、`"５．"`、`"Q1"`、`"q1"`、`"第1題"`、`" 第 1 題 "`；拒絕 `1.5`、`0`、`-1`、`"說明"`、`""`、`null`、`true`（FR-010）
 - [ ] T032 [P] [US2] 寫 `server/tests/unit/guided-notes/text.test.ts`：NFKC 加去除空白（含全形空白）；標籤 `（1）`、`(2)`、`（ 3 ）` 擷取原寫法與數字；`（1）已填` 有額外內容；`{{答}}` 偵測（FR-013、research R-11）
-- [ ] T033 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-header.test.ts`：contracts/parser.md 的 Q1、Q2 案例（表頭在第 2、4 列；第 21 列找不到；含空白的關鍵字；自訂關鍵字「答案」；「請依題號作答」單一格不算表頭；表頭格合併取左上角；沒有題目欄可匯入並有 `NO_QUESTION_COLUMN`）
-- [ ] T034 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-scan.test.ts`：Q3、Q5、Q6、Q7 與 FR-019 的案例（題號格合併的題組、無空白列、整列合併的空白列、兩列高單題、作答格跨兩列但題號格沒有合併只算一個作答格、同一作答格不重複、第一題之前的說明列產生 `ORPHAN_ROW`、無法辨識的題號略過該列與其後的小題列並產生 `UNRECOGNIZED_NUMBER`）
-- [ ] T035 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-checks.test.ts`：題號重複（每個重複題號一則錯誤並列出所有題號格）、表頭以下全空為 `NO_QUESTIONS`、題號 1、2、4 的 `NUMBER_GAP` 列出 3、作答格有非標籤內容的 `ANSWER_HAS_CONTENT`、`EMPTY_DESCRIPTION`、統計數字（FR-017、FR-018）
+- [ ] T033 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-header.test.ts`：contracts/parser.md 的 Q1、Q2 案例（表頭在第 2、4 列；第 21 列找不到；含空白的關鍵字；自訂關鍵字「答案」；「請依題號作答」單一格不算表頭；表頭格合併取左上角；「作答」表頭 G4:H4 合併 → 作答範圍 G:H、沒有合併 → 只有一欄；沒有題目欄可匯入並有 `NO_QUESTION_COLUMN`）
+- [ ] T034 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-scan.test.ts`：Q3、Q5、Q6、Q7 與 FR-019 的案例（題號格合併的題組、標籤格 G5「（1）」與右邊空白的作答格 H5、作答範圍只有一欄時作答格就是標籤格、標籤格右邊已有內容時取該格、單題的 G:H 合併作答格沒有標籤、無空白列、整列合併的空白列、兩列高單題、作答格跨兩列但題號格沒有合併只算一個作答格、同一作答格不重複、第一題之前的說明列產生 `ORPHAN_ROW`、無法辨識的題號略過該列與其後的小題列並產生 `UNRECOGNIZED_NUMBER`）
+- [ ] T035 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-checks.test.ts`：題號重複（每個重複題號一則錯誤並列出所有題號格）、表頭以下全空為 `NO_QUESTIONS`、題號 1、2、4 的 `NUMBER_GAP` 列出 3、作答格已有內容的 `ANSWER_HAS_CONTENT`（作答格就是標籤格時只看標籤以外的內容）、`EMPTY_DESCRIPTION`、統計數字（FR-017、FR-018）
 - [ ] T036 [P] [US2] 寫 `server/tests/integration/guided-notes-fixtures.test.ts`：以 `XlsxSource` 讀 T1～T5 並解析，與 `tests/fixtures/guided-notes/expected.json` 逐項比對（SC-001、SC-002）
 - [ ] T037 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-performance.test.ts`：以 grid-builder 產生 100 題（含 20 題三個小題的題組）的網格，解析時間小於 1 秒（SC-003）
 
@@ -107,8 +107,8 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [ ] T039 [P] [US2] 建立 `server/src/guided-notes/parser/text.ts`：`normalizeForMatch`（NFKC 並去除所有空白）、`extractLabel`（回傳原寫法、數字與其餘文字）、`containsMarker`
 - [ ] T040 [P] [US2] 建立 `server/src/guided-notes/parser/question-number.ts`：`normalizeQuestionNumber`（數值須為正整數；文字正規化後符合 `^\d+$`、`^\d+[.、]$`、`^[Qq]\d+$`、`^第\d+題$`；結果須大於 0）
 - [ ] T041 [P] [US2] 建立 `server/src/guided-notes/parser/messages.ts`：每種 `IssueCode` 的繁體中文 `message` 與下一步說明（例如找不到表頭時列出需要的關鍵字；題號重複時列出儲存格），文字集中在此檔
-- [ ] T042 [US2] 建立 `server/src/guided-notes/parser/header.ts`：`detectHeader`（第 1 列到 `min(headerScanRows, lastRow)`；依題號、作答、題目的順序比對，三欄必須不同；合併的表頭格取左上角的欄；題號與作答都找到才算表頭）
-- [ ] T043 [US2] 建立 `server/src/guided-notes/parser/scan.ts`：表頭模式的逐列掃描（research R-10 第 3 步：新題目、小題、空白列、兩列高單題、作答格不重複、FR-019 略過狀態、`ORPHAN_ROW`），題目敘述取題號列的題目欄、小題敘述取各列的題目欄
+- [ ] T042 [US2] 建立 `server/src/guided-notes/parser/header.ts`：`detectHeader`（第 1 列到 `min(headerScanRows, lastRow)`；依題號、作答、題目的順序比對，三欄必須不同；合併的表頭格取左上角的欄；「作答」表頭格的合併範圍定出 `answerColumnEnd`；題號與作答都找到才算表頭）
+- [ ] T043 [US2] 建立 `server/src/guided-notes/parser/scan.ts`：表頭模式的逐列掃描（research R-10 第 3 步：新題目、小題、空白列、兩列高單題、作答格不重複、標籤格與作答格、FR-019 略過狀態、`ORPHAN_ROW`），題目敘述取題號列的題目欄、小題敘述取各列的題目欄
 - [ ] T044 [US2] 建立 `server/src/guided-notes/parser/checks.ts`：題號重複與 0 題的錯誤、`NUMBER_GAP`（只檢查最小到最大題號之間）、`ANSWER_HAS_CONTENT`、`EMPTY_DESCRIPTION`、`NO_QUESTION_COLUMN`、`ParseStats`
 - [ ] T045 [US2] 建立 `server/src/guided-notes/parser/index.ts`：`parseGuidedNotes(grid, options)` 依序執行找表頭 → 偵測標記 → 掃描 → 檢查，由小題數決定題型（一個為 `single`，兩個以上為 `group`），並匯出 `detectHeader`、`normalizeQuestionNumber`；執行 `npm test` 確認 T031～T037 全部通過
 
@@ -144,7 +144,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [ ] T060 [US1] 建立 `server/src/import/import-routes.ts` 與 `server/src/question-sets/question-set-routes.ts`：依 contracts/teacher-api.md 實作 `GET /api/teacher/imports/capabilities`、`POST /api/teacher/imports/google`、`PUT /api/teacher/imports/{previewId}/selected-sheet`、`DELETE /api/teacher/imports/{previewId}`、`POST /api/teacher/question-sets`、`GET /api/teacher/question-sets`、`GET /api/teacher/question-sets/{id}`，請求以 shared 的 zod schema 驗證；在 `server/src/app.ts` 與 `server/src/index.ts` 組裝，啟動時在終端機顯示 Google 匯入是否啟用與服務帳號 email
 - [ ] T061 [P] [US1] 建立 `web/src/api/client.ts`：型別化的 fetch 包裝，解析錯誤格式為 `{ code, message, hint }`；網路中斷時顯示「無法連線到系統，請確認系統仍在執行」
 - [ ] T062 [P] [US1] 建立 `web/src/components/Layout.tsx`（老師端導覽：匯入、題目集）與 `web/src/components/ErrorMessage.tsx`（顯示 message 與 hint，紅色高對比）
-- [ ] T063 [US1] 建立 `web/src/pages/teacher/ImportPreview.tsx`：工作表選單（標示找得到表頭的工作表）、來源與表頭位置、總題數與單題／題組數、題目表格（題號、類型、小題數、每個小題的作答格 A1 與標籤、題目摘要前 50 字）、警告清單、錯誤清單、FR-020 的提示文字、題目集名稱欄位（預填建議名稱）、「建立題目集」（解析失敗時停用）與「取消」按鈕；`mode` 為 `marker` 時先保留顯示位置
+- [ ] T063 [US1] 建立 `web/src/pages/teacher/ImportPreview.tsx`：工作表選單（標示找得到表頭的工作表）、來源與表頭位置、總題數與單題／題組數、題目表格（題號、類型、小題數、每個小題的作答格 A1、標籤與標籤格 A1、題目摘要前 50 字）、警告清單、錯誤清單、FR-020 的提示文字、題目集名稱欄位（預填建議名稱）、「建立題目集」（解析失敗時停用）與「取消」按鈕；`mode` 為 `marker` 時先保留顯示位置
 - [ ] T064 [US1] 建立 `web/src/pages/teacher/ImportPage.tsx`：載入 capabilities；Google 可用時顯示網址輸入與服務帳號 email（提醒先共享給它）；不可用時顯示原因與設定方式；讀取中顯示進度；取得預覽後顯示 ImportPreview；建立成功後導向題目集清單並顯示成功訊息；預覽過期時顯示「預覽已過期，請重新讀取」
 - [ ] T065 [US1] 建立 `web/src/pages/teacher/QuestionSetsPage.tsx`：清單欄位為名稱、題數、題組數、來源、工作表、匯入時間（台北時間）；沒有題目集時顯示前往匯入的連結
 - [ ] T066 [P] [US1] 寫 `web/tests/ImportPreview.test.tsx`：顯示統計數字與警告；解析失敗時「建立題目集」停用並顯示錯誤；題目摘要截到 50 字
@@ -182,7 +182,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T072 [P] [US4] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版與 T2 結果相同；標記與標籤並存時保留標籤；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
+- [ ] T072 [P] [US4] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版（H5、H6、H8、H9、G11、G13 填標記）與 T2 結果相同，標籤取自同一列的標籤格；標記格寫成 `（1）{{答}}` 時標籤取自標記格；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
 
 ### Implementation for User Story 4
 

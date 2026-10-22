@@ -82,7 +82,8 @@
 | `headerRow` | number | 表頭列（兩種模式都有，research R-12） |
 | `numberColumn` | number | 題號欄 |
 | `questionColumn` | number \| null | 題目欄；沒有題目欄時為 `null` |
-| `answerColumn` | number | 表頭的作答欄；標記模式下只做紀錄，不用來找作答格 |
+| `answerColumn` | number | 作答欄：作答範圍的第一欄，也就是「作答」表頭格左上角所在的欄 |
+| `answerColumnEnd` | number | 作答範圍的最後一欄：表頭格是合併儲存格時為合併範圍的最後一欄，否則等於 `answerColumn`（Q2、FR-008）。標記模式下兩欄只用來找同一列的標籤格 |
 
 ## QuestionType（題型）
 
@@ -105,9 +106,10 @@
 | 欄位 | 型別 | 驗證／說明 |
 |---|---|---|
 | `order` | number | 在題內的順序，從 1 起算 |
-| `label` | string \| null | 作答格原有的標籤，保留原本寫法（例如 `（1）`）；沒有標籤時為 `null`（Q7、FR-013） |
+| `label` | string \| null | 小題標籤，保留原本寫法（例如 `（1）`）；沒有標籤時為 `null`（Q7、FR-013） |
 | `labelNumber` | number \| null | 標籤中的數字 |
-| `answerCell` | `CellRef` | 作答格位置（合併時取左上角，Q5、FR-011） |
+| `labelCell` | `CellRef` \| null | 標籤所在的格子；沒有標籤時為 `null`。和 `answerCell` 相同時，表示作答格就是標籤格（標籤格右邊沒有作答格，或標記格本身帶標籤） |
+| `answerCell` | `CellRef` | 作答格位置（合併時取左上角，Q5、FR-011）。官方題組範本是標籤格右邊的空白格（例如標籤格 G5、作答格 H5） |
 | `originalValue` | `CellValue` | 匯入時作答格的原值，004 匯出前比對（Q11）與還原（Q12）時使用 |
 | `description` | string \| null | 這一列的題目欄文字；沒有時為 `null` |
 
@@ -126,7 +128,7 @@
 | `NO_QUESTIONS` | 錯誤 | 找到表頭，但沒有任何題目 | FR-017 |
 | `DUPLICATE_NUMBER` | 錯誤 | 同一個題號出現兩次以上；`cells` 列出每個題號格 | FR-017 |
 | `NUMBER_GAP` | 警告 | 題號不連續，訊息列出缺少的題號 | FR-018 |
-| `ANSWER_HAS_CONTENT` | 警告 | 作答格去掉標籤與標記後還有其他內容 | FR-018 |
+| `ANSWER_HAS_CONTENT` | 警告 | 作答格已有內容；作答格就是標籤格或標記格時，指去掉標籤與標記後還有其他內容 | FR-018 |
 | `EMPTY_DESCRIPTION` | 警告 | 有題目欄，但這一題沒有題目敘述 | FR-018 |
 | `NO_QUESTION_COLUMN` | 警告 | 表頭沒有題目欄，所有題目敘述都會是空的（整份只出現一次） | FR-008 |
 | `UNRECOGNIZED_NUMBER` | 警告 | 題號欄有值但無法辨識；`cells` 列出該格與一併略過的列 | FR-019 |
@@ -197,7 +199,7 @@
 | `stats` | `ParseStats` | |
 | `warnings` | `ParseIssue[]` | 匯入當時的警告，保留供查閱 |
 
-**驗證規則**：讀檔時以 zod 驗證；`questions` 至少一題、題號不可重複、每個 `answerCell.sheet` 等於 `source.sheetName`。
+**驗證規則**：讀檔時以 zod 驗證；`questions` 至少一題、題號不可重複、每個 `answerCell.sheet` 與 `labelCell.sheet` 等於 `source.sheetName`。
 
 `QuestionSetSummary`（清單用，FR-023）：`id`、`name`、`importedAt`、`sourceKind`、`sourceTitle`、`sheetName`、
 `questionCount`、`groupCount`。
@@ -211,15 +213,15 @@
   "name": "T2-group - 學習單",
   "importedAt": "2026-10-21T06:30:00.000Z",
   "source": { "kind": "xlsx", "fileName": "T2-group.xlsx", "sheetName": "學習單", "storedFile": "0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f.source.xlsx" },
-  "layout": { "mode": "header", "headerRow": 4, "numberColumn": 2, "questionColumn": 3, "answerColumn": 7 },
+  "layout": { "mode": "header", "headerRow": 4, "numberColumn": 2, "questionColumn": 3, "answerColumn": 7, "answerColumnEnd": 8 },
   "questions": [
     {
       "number": 1, "rawNumber": 1, "type": "group",
       "numberCell": { "sheet": "學習單", "row": 5, "column": 2, "a1": "B5" },
       "description": "根據文章第一段，小明升級的電腦「大腦」硬體，其英文簡稱是什麼？",
       "subQuestions": [
-        { "order": 1, "label": "（1）", "labelNumber": 1, "answerCell": { "sheet": "學習單", "row": 5, "column": 7, "a1": "G5" }, "originalValue": "（1）", "description": "根據文章第一段，小明升級的電腦「大腦」硬體，其英文簡稱是什麼？" },
-        { "order": 2, "label": "（2）", "labelNumber": 2, "answerCell": { "sheet": "學習單", "row": 6, "column": 7, "a1": "G6" }, "originalValue": "（2）", "description": "而他安裝的 Windows 負責管理電腦的軟硬體資源，這種系統軟體統稱為什麼？" }
+        { "order": 1, "label": "（1）", "labelNumber": 1, "labelCell": { "sheet": "學習單", "row": 5, "column": 7, "a1": "G5" }, "answerCell": { "sheet": "學習單", "row": 5, "column": 8, "a1": "H5" }, "originalValue": null, "description": "根據文章第一段，小明升級的電腦「大腦」硬體，其英文簡稱是什麼？" },
+        { "order": 2, "label": "（2）", "labelNumber": 2, "labelCell": { "sheet": "學習單", "row": 6, "column": 7, "a1": "G6" }, "answerCell": { "sheet": "學習單", "row": 6, "column": 8, "a1": "H6" }, "originalValue": null, "description": "而他安裝的 Windows 負責管理電腦的軟硬體資源，這種系統軟體統稱為什麼？" }
       ]
     }
   ],
@@ -251,4 +253,4 @@
 |---|---|
 | 002 活動同步 | 透過 `QuestionSetRepository.list()`、`get()` 選用題目集；活動保存題目集編號 |
 | 003 搶答判定 | 以 `Question.number` 與 `SubQuestion.order` 識別作答單位（E1：題組的小題一起送出） |
-| 004 結果與匯出 | 依 `source` 重新讀表，比對 `numberCell`、`answerCell` 與 `originalValue`（Q11）；寫入 `answerCell`；.xlsx 來源讀取 `storedFile` |
+| 004 結果與匯出 | 依 `source` 重新讀表，比對 `numberCell`、`answerCell` 與 `originalValue`（Q11）；寫入 `answerCell`：`labelCell` 與 `answerCell` 相同時寫成「標籤＋答案」，否則只寫答案、標籤格不動（Q7）；.xlsx 來源讀取 `storedFile` |

@@ -37,9 +37,9 @@ else 網址正確
     Parser --> Service : 哪些工作表找得到表頭
     Service -> Service : 選預設工作表\n（網址的工作表代碼優先，否則第一個找得到表頭的）
     Service -> Parser : 解析(選定工作表的網格, 解析設定)
-    Parser -> Parser : 在前 20 列尋找表頭，定出題號欄、題目欄、作答欄
+    Parser -> Parser : 在前 20 列尋找表頭，定出題號欄、題目欄、作答範圍
     Parser -> Parser : 表頭以下有 {{答}} 標記？→ 標記模式（作答格改由標記決定）
-    Parser -> Parser : 逐列掃描：新題目／小題／空白列\n正規化題號、記錄作答格與標籤
+    Parser -> Parser : 逐列掃描：新題目／小題／空白列\n正規化題號、記錄作答格、標籤與標籤格
     Parser -> Parser : 檢查題號重複、不連續與其他警告
     Parser --> Service : 解析結果（題目與警告，或錯誤）
     Service -> Store : 保存(預覽：快照 + 解析結果)

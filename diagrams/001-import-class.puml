@@ -89,7 +89,7 @@ class "表頭定位\nHeaderLayout" as HeaderLayout {
   表頭列
   題號欄
   題目欄（可無）
-  作答欄
+  作答範圍（第一欄為作答欄）
 }
 class "解析結果\nParseResult" as ParseResult {
   成功 : 是／否
@@ -159,6 +159,7 @@ Question "1" *-- "1..*" SubQuestion
 Question --> QuestionType
 Question --> "1" CellRef : 題號格
 SubQuestion --> "1" CellRef : 作答格
+SubQuestion --> "0..1" CellRef : 標籤格
 QuestionSet *-- "1" SourceInfo
 QuestionSet *-- "1" HeaderLayout
 QuestionSet "1" *-- "1..*" Question
@@ -167,6 +168,8 @@ QuestionSetRepository o-- "0..*" QuestionSet
 note right of SubQuestion
   單題 = 只有一個小題；題組 = 兩個以上（Q6）。
   作答格是合併儲存格時記錄左上角（Q5）。
+  標籤格「（n）」右邊、作答範圍內的空白格才是作答格；
+  右邊沒有格子時，作答格就是標籤格（Q7）。
 end note
 note bottom of CellGrid
   兩種來源都只在合併範圍的左上角放值，

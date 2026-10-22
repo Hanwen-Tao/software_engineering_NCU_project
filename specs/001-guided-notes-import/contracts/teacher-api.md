@@ -88,7 +88,7 @@ Google 無法使用時：
   "defaultName": "計算機概論基礎 學習單 - 學習單",
   "result": {
     "ok": true,
-    "layout": { "mode": "header", "headerRow": 4, "numberColumn": 2, "questionColumn": 3, "answerColumn": 7 },
+    "layout": { "mode": "header", "headerRow": 4, "numberColumn": 2, "questionColumn": 3, "answerColumn": 7, "answerColumnEnd": 8 },
     "questions": [ "…見 data-model.md 的 Question…" ],
     "warnings": [],
     "stats": { "questionCount": 4, "singleCount": 2, "groupCount": 2, "answerCellCount": 6 }
