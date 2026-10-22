@@ -1,0 +1,53 @@
+@startuml 004-export-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 004 結果與匯出：時序圖
+
+actor "老師" as Teacher
+participant "老師畫面" as UI
+participant "匯出服務" as Export
+participant "定位比對\n（001 解析規則）" as Relocate
+participant "結果服務" as Result
+participant "匯出備份" as Backup
+participant "Google 試算表回寫" as Target
+database "原 Google 試算表" as Sheet
+
+== 匯出 ==
+Teacher -> UI : 按「匯出到試算表」
+UI -> Export : 匯出（活動已結束）
+Export -> Relocate : 重新讀取並比對
+Relocate -> Sheet : 讀取同一個工作表
+Sheet --> Relocate : 目前內容
+Relocate -> Relocate : 重新定位，逐題比對\n題號、作答格、標籤格
+alt 與匯入時不同（Q11）
+  Relocate --> Export : 差異清單
+  Export --> UI : 停止匯出：第 3 題作答格從 H7 變成 H8
+  note right of UI : 沒有寫入任何儲存格
+else 一致
+  Relocate --> Export : 一致
+  Export -> Result : 每題成功組與答案
+  Result --> Export : 判定結果（003 排名規則）
+  Export -> Export : 產生寫回計畫：只含作答格；\n標籤格不動；沒有成功組的題不寫
+  Export -> Target : 讀取作答格目前內容
+  Target --> Export : 目前內容
+  Export --> UI : 預覽（位置、目前內容、即將寫入、覆蓋提示）
+  Teacher -> UI : 按「確認寫入」
+  UI -> Export : 確認
+  Export -> Backup : 備份原值（同一活動只保留第一次匯出前的）
+  Export -> Target : 一次寫入全部作答格（以文字寫入）
+  Target -> Sheet : 批次寫入
+  Sheet --> Target : 完成
+  Export --> UI : 完成：寫入 12 格，可以還原
+end
+
+== 還原 ==
+Teacher -> UI : 按「還原」
+UI -> Export : 還原
+Export -> Target : 讀取作答格目前內容
+Export -> Backup : 取得原值與最後一次寫入的內容
+Export --> UI : 還原預覽（標出匯出後被修改的格子）
+Teacher -> UI : 確認還原
+UI -> Export : 確認
+Export -> Target : 一次寫回原值
+Target -> Sheet : 批次寫入
+Export --> UI : 已還原
+@enduml
