@@ -36,6 +36,9 @@ export const PARSER_MESSAGES = {
   noQuestions: (headerRow: number, numberColumn: string) =>
     `找到表頭（第 ${headerRow} 列），但下面沒有任何可辨識的題號。請在題號欄（${numberColumn} 欄）填上題號，例如 1、2、3，再重新讀取。`,
 
+  noMarkedQuestions: (headerRow: number, numberColumn: string) =>
+    `找到表頭（第 ${headerRow} 列）與 {{答}} 標記，但沒有任何題目有標記。標記要放在題號（${numberColumn} 欄）所在的列或它下面的列；也可以刪除所有標記，改用表頭的作答欄。`,
+
   duplicateNumber: (number: number, refs: readonly CellRef[]) =>
     `題號重複：第 ${number} 題出現在 ${cells(refs)}。請修改學習單的題號後重新讀取。`,
 

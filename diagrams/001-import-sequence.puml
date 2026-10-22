@@ -1,6 +1,5 @@
 @startuml 001-import-sequence
 skinparam defaultFontName "Microsoft JhengHei"
-autonumber
 title 001 Guided Notes 匯入：時序圖（Google 試算表；.xlsx 只差在來源）
 
 actor "老師" as Teacher
@@ -12,6 +11,16 @@ participant "預覽暫存" as Store
 participant "題目集儲存庫" as Repo
 participant "Google 試算表服務" as Google
 
+Teacher -> Page : 開啟匯入頁
+Page -> Service : 匯入能力()
+Service --> Page : Google 匯入是否可用（服務帳號 email 或停用原因）、.xlsx 上限
+alt 沒有設定 Google 憑證
+  Page --> Teacher : 說明原因與設定方式，.xlsx 上傳放在最上方
+else Google 可用
+  Page --> Teacher : 顯示網址欄與要共用的服務帳號 email
+end
+
+autonumber
 Teacher -> Page : 貼上試算表網址
 Page -> Service : 預覽Google(網址)
 Service -> Service : 檢查網址，取出試算表ID與工作表代碼
@@ -30,12 +39,16 @@ else 網址正確
     Source --> Service : 錯誤：逾時
     Service --> Page : 錯誤：讀取逾時，請稍後再試或改用 .xlsx
     Page --> Teacher : 顯示錯誤
+  else 其他錯誤
+    Source --> Service : 錯誤：服務無法使用
+    Service --> Page : 錯誤：Google 試算表服務暫時無法使用
+    Page --> Teacher : 顯示錯誤（可改用 .xlsx）
   else 可以存取
     Google --> Source : 試算表資料
     Source --> Service : 活頁簿快照（每個工作表一個儲存格網格）
     Service -> Parser : 每個工作表：尋找表頭()
     Parser --> Service : 哪些工作表找得到表頭
-    Service -> Service : 選預設工作表\n（網址的工作表代碼優先，否則第一個找得到表頭的）
+    Service -> Service : 選預設工作表\n（網址的工作表代碼優先，否則第一個找得到表頭的，都沒有就選第一個）
     Service -> Parser : 解析(選定工作表的網格, 解析設定)
     Parser -> Parser : 在前 20 列尋找表頭，定出題號欄、題目欄、作答範圍
     Parser -> Parser : 表頭以下有 {{答}} 標記？→ 標記模式（作答格改由標記決定）
@@ -51,7 +64,7 @@ else 網址正確
       Service -> Store : 取得(預覽編號)
       Service -> Parser : 解析(該工作表的網格, 解析設定)
       Parser --> Service : 解析結果
-      Service -> Store : 保存(更新後的預覽)
+      Service -> Store : 更新(預覽編號, 選定工作表與結果)
       Service --> Page : 匯入預覽（不再連線讀取 Google）
       Page --> Teacher : 顯示新的預覽
     end
@@ -60,12 +73,16 @@ else 網址正確
     else 老師按「建立題目集」
       Teacher -> Page : 建立題目集（可修改名稱）
       Page -> Service : 建立題目集(預覽編號, 名稱)
-      Service -> Store : 取得(預覽編號)
-      Service -> Repo : 儲存(題目集)
-      Repo --> Service : 完成
-      Service -> Store : 移除(預覽編號)
-      Service --> Page : 成功
-      Page --> Teacher : 顯示成功，題目集出現在清單
+      Service -> Store : 取出(預覽編號)（同時移除，同一個預覽不會建立兩次）
+      Service -> Repo : 儲存(題目集, .xlsx 時連同原始檔案)
+      alt 儲存失敗
+        Service -> Store : 放回(預覽)
+        Service --> Page : 錯誤（預覽仍在，可以再按一次）
+      else 儲存成功
+        Repo --> Service : 完成
+        Service --> Page : 成功（題目集摘要）
+        Page --> Teacher : 轉到題目集清單，顯示成功訊息
+      end
     else 老師按「取消」
       Teacher -> Page : 取消
       Page -> Service : 取消(預覽編號)
@@ -76,8 +93,8 @@ else 網址正確
 end
 
 note over Source, Google
-  .xlsx 匯入時，第 2 步改為 預覽xlsx(檔名, 檔案)，沒有第 3 步；
-  「xlsx 來源」直接讀上傳的檔案，取代第 6～16 步（錯誤改為「不是 .xlsx」「無法讀取檔案」）。
+  .xlsx 匯入時，第 2 步改為 預覽xlsx(檔名, 檔案)（畫面先檢查 5 MB 上限），沒有第 3 步；
+  「xlsx 來源」直接讀上傳的檔案，取代第 6～19 步（錯誤改為「不是 .xlsx」「舊版 .xls」「無法讀取檔案」）。
   之後交給同一個解析器，所以結果與 Google 試算表完全相同；建立題目集時另外保存原始檔案。
 end note
 @enduml

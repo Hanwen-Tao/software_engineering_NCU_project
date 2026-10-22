@@ -1,23 +1,19 @@
 import { Link, Route, Routes } from 'react-router';
+import { Layout } from './components/Layout';
+import { ImportPage } from './pages/teacher/ImportPage';
+import { QuestionSetsPage } from './pages/teacher/QuestionSetsPage';
 
-/** 001 之後的 Phase 會把佔位頁換成真正的頁面（web/src/pages/teacher/）。 */
+/** 路由：老師端頁面共用 Layout；002 起的學生與大螢幕畫面另外加在 Layout 之外。 */
 export function App() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="border-b-2 border-slate-900 px-6 py-4">
-        <Link to="/" className="text-2xl font-bold no-underline">
-          課堂搶答系統
-        </Link>
-      </header>
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/teacher/import" element={<PlaceholderPage title="匯入學習單" />} />
-          <Route path="/teacher/question-sets" element={<PlaceholderPage title="題目集" />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </main>
-    </div>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="teacher/import" element={<ImportPage />} />
+        <Route path="teacher/question-sets" element={<QuestionSetsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
 
@@ -27,24 +23,12 @@ function HomePage() {
       <h1 className="mb-6 text-3xl font-bold">老師功能</h1>
       <ul className="space-y-3">
         <li>
-          <Link to="/teacher/import">匯入學習單</Link>
+          <Link to="/teacher/import">匯入學習單</Link>：貼上 Google 試算表網址，或上傳 .xlsx，辨識題目與作答格。
         </li>
         <li>
-          <Link to="/teacher/question-sets">題目集</Link>
+          <Link to="/teacher/question-sets">題目集</Link>：已匯入的學習單，建立搶答活動時從這裡選用。
         </li>
       </ul>
-    </section>
-  );
-}
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <section>
-      <h1 className="mb-4 text-3xl font-bold">{title}</h1>
-      <p>這個頁面還在開發中。</p>
-      <p className="mt-6">
-        <Link to="/">回到首頁</Link>
-      </p>
     </section>
   );
 }

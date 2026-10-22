@@ -2,14 +2,21 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
+import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app';
-import { createLogger } from '../../src/logger';
-
-const logger = createLogger('silent');
+import { createTestApp } from '../helpers/test-app';
 
 describe('伺服器骨架', () => {
-  const api = createApp({ webDistDir: null, logger });
+  let api: Express;
+  let cleanup: () => Promise<void>;
+
+  beforeAll(async () => {
+    ({ app: api, cleanup } = await createTestApp());
+  });
+
+  afterAll(async () => {
+    await cleanup();
+  });
 
   it('GET /api/health 回傳 200 與 { ok: true }', async () => {
     const res = await request(api).get('/api/health');
@@ -39,16 +46,18 @@ describe('伺服器骨架', () => {
 
   describe('有 web/dist 時', () => {
     let distDir: string;
-    let app: ReturnType<typeof createApp>;
+    let app: Express;
+    let cleanupApp: () => Promise<void>;
 
     beforeAll(async () => {
       distDir = await mkdtemp(join(tmpdir(), 'buzzer-web-dist-'));
       await writeFile(join(distDir, 'index.html'), '<!doctype html><title>課堂搶答系統</title><div id="root"></div>');
       await writeFile(join(distDir, 'app.js'), 'console.log("ok");');
-      app = createApp({ webDistDir: distDir, logger });
+      ({ app, cleanup: cleanupApp } = await createTestApp({ webDistDir: distDir }));
     });
 
     afterAll(async () => {
+      await cleanupApp();
       await rm(distDir, { recursive: true, force: true });
     });
 

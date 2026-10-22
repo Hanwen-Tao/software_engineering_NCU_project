@@ -4,12 +4,18 @@ import { createErrorHandler } from './http/error-handler';
 import { HTTP_MESSAGES } from './http/messages';
 import { requestLog } from './http/request-log';
 import { serveWeb } from './http/static-web';
+import { importRoutes } from './import/import-routes';
+import type { ImportService } from './import/import-service';
 import type { Logger } from './logger';
+import type { QuestionSetRepository } from './question-sets/question-set-repository';
+import { questionSetRoutes } from './question-sets/question-set-routes';
 
 export interface AppDeps {
   /** 建置後的前端（web/dist）；null 表示不提供前端，例如只測 API 時。 */
   webDistDir: string | null;
   logger: Logger;
+  importService: ImportService;
+  questionSets: QuestionSetRepository;
 }
 
 /**
@@ -25,6 +31,8 @@ export function createApp(deps: AppDeps): express.Express {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  app.use('/api/teacher', importRoutes(deps.importService), questionSetRoutes(deps.importService, deps.questionSets));
 
   app.use('/api', () => {
     throw new ApiError('NOT_FOUND', HTTP_MESSAGES.notFound.message, { hint: HTTP_MESSAGES.notFound.hint });
