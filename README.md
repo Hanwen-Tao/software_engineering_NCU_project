@@ -39,7 +39,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | 工具 | 安裝或確認方式 |
 |---|---|
 | Git | `git --version` |
-| Node.js 22 與 npm | `node --version` |
+| Node.js 22.22 以上與 npm | `node --version` |
 | Python 3.11 以上與 uv | `uv --version` |
 | specify-cli 1.2.1 | `uv tool install specify-cli==1.2.1`，確認：`specify version` |
 | Claude Code | `claude --version` |
