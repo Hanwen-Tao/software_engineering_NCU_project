@@ -13,6 +13,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | 需求追溯表（需求 → spec → 程式 → 測試） | [docs/traceability.md](docs/traceability.md) |
 | 組員上手指南（第一週要做的事、審 PR、勾 checklist） | [docs/team/組員上手指南.md](docs/team/組員上手指南.md) |
 | 大組會議決策單 | [docs/team/大組會議決策單.md](docs/team/大組會議決策單.md) |
+| 技術驗證紀錄（plan 之前先做的小實驗與結論） | [docs/team/技術驗證紀錄.md](docs/team/技術驗證紀錄.md) |
 | SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
 | 各步驟提示詞草稿（含 001～006 的 specify 提示詞） | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
 | 期末專題研究與方案建議 | [docs/team/期末專題研究與方案建議.md](docs/team/期末專題研究與方案建議.md) |
