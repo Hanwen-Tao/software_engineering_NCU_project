@@ -97,8 +97,10 @@ export const ParseIssueSchema = z.object({
 });
 export type ParseIssue = z.infer<typeof ParseIssueSchema>;
 
-const ParseErrorSchema = ParseIssueSchema.extend({ severity: z.literal('error') });
+export const ParseErrorSchema = ParseIssueSchema.extend({ severity: z.literal('error') });
+export type ParseError = z.infer<typeof ParseErrorSchema>;
 export const ParseWarningSchema = ParseIssueSchema.extend({ severity: z.literal('warning') });
+export type ParseWarning = z.infer<typeof ParseWarningSchema>;
 
 export const ParseStatsSchema = z.object({
   questionCount: NonNegativeInt,

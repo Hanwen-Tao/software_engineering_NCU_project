@@ -98,24 +98,24 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 > 先寫測試並確認失敗，再寫實作
 
-- [ ] T031 [P] [US2] 寫 `server/tests/unit/guided-notes/question-number.test.ts`：接受 `1`、`1.0`、`"1"`、`"1."`、`"１"`、`"５．"`、`"Q1"`、`"q1"`、`"第1題"`、`" 第 1 題 "`；拒絕 `1.5`、`0`、`-1`、`"說明"`、`""`、`null`、`true`（FR-010）
-- [ ] T032 [P] [US2] 寫 `server/tests/unit/guided-notes/text.test.ts`：NFKC 加去除空白（含全形空白）；標籤 `（1）`、`(2)`、`（ 3 ）` 擷取原寫法與數字；`（1）已填` 有額外內容；`{{答}}` 偵測（FR-013、research R-11）
-- [ ] T033 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-header.test.ts`：contracts/parser.md 的 Q1、Q2 案例（表頭在第 2、4 列；第 21 列找不到；含空白的關鍵字；自訂關鍵字「答案」；「請依題號作答」單一格不算表頭；表頭格合併取左上角；「作答」表頭 G4:H4 合併 → 作答範圍 G:H、沒有合併 → 只有一欄；沒有題目欄可匯入並有 `NO_QUESTION_COLUMN`）
-- [ ] T034 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-scan.test.ts`：Q3、Q5、Q6、Q7 與 FR-019 的案例（題號格合併的題組、標籤格 G5「（1）」與右邊空白的作答格 H5、作答範圍只有一欄時作答格就是標籤格、標籤格右邊已有內容時取該格、單題的 G:H 合併作答格沒有標籤、無空白列、整列合併的空白列、兩列高單題、作答格跨兩列但題號格沒有合併只算一個作答格、同一作答格不重複、第一題之前的說明列產生 `ORPHAN_ROW`、無法辨識的題號略過該列與其後的小題列並產生 `UNRECOGNIZED_NUMBER`）
-- [ ] T035 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-checks.test.ts`：題號重複（每個重複題號一則錯誤並列出所有題號格）、表頭以下全空為 `NO_QUESTIONS`、題號 1、2、4 的 `NUMBER_GAP` 列出 3、作答格已有內容的 `ANSWER_HAS_CONTENT`（作答格就是標籤格時只看標籤以外的內容）、`EMPTY_DESCRIPTION`、統計數字（FR-017、FR-018）
-- [ ] T036 [P] [US2] 寫 `server/tests/integration/guided-notes-fixtures.test.ts`：以 `XlsxSource` 讀 T1～T5 並解析，與 `tests/fixtures/guided-notes/expected.json` 逐項比對（SC-001、SC-002）
-- [ ] T037 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-performance.test.ts`：以 grid-builder 產生 100 題（含 20 題三個小題的題組）的網格，解析時間小於 1 秒（SC-003）
+- [X] T031 [P] [US2] 寫 `server/tests/unit/guided-notes/question-number.test.ts`：接受 `1`、`1.0`、`"1"`、`"1."`、`"１"`、`"５．"`、`"Q1"`、`"q1"`、`"第1題"`、`" 第 1 題 "`；拒絕 `1.5`、`0`、`-1`、`"說明"`、`""`、`null`、`true`（FR-010）
+- [X] T032 [P] [US2] 寫 `server/tests/unit/guided-notes/text.test.ts`：NFKC 加去除空白（含全形空白）；標籤 `（1）`、`(2)`、`（ 3 ）` 擷取原寫法與數字；`（1）已填` 有額外內容；`{{答}}` 偵測（FR-013、research R-11）
+- [X] T033 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-header.test.ts`：contracts/parser.md 的 Q1、Q2 案例（表頭在第 2、4 列；第 21 列找不到；含空白的關鍵字；自訂關鍵字「答案」；「請依題號作答」單一格不算表頭；表頭格合併取左上角；「作答」表頭 G4:H4 合併 → 作答範圍 G:H、沒有合併 → 只有一欄；沒有題目欄可匯入並有 `NO_QUESTION_COLUMN`）
+- [X] T034 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-scan.test.ts`：Q3、Q5、Q6、Q7 與 FR-019 的案例（題號格合併的題組、標籤格 G5「（1）」與右邊空白的作答格 H5、作答範圍只有一欄時作答格就是標籤格、標籤格右邊已有內容時取該格、單題的 G:H 合併作答格沒有標籤、無空白列、整列合併的空白列、兩列高單題、作答格跨兩列但題號格沒有合併只算一個作答格、同一作答格不重複、第一題之前的說明列產生 `ORPHAN_ROW`、無法辨識的題號略過該列與其後的小題列並產生 `UNRECOGNIZED_NUMBER`）
+- [X] T035 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-checks.test.ts`：題號重複（每個重複題號一則錯誤並列出所有題號格）、表頭以下全空為 `NO_QUESTIONS`、題號 1、2、4 的 `NUMBER_GAP` 列出 3、作答格已有內容的 `ANSWER_HAS_CONTENT`（作答格就是標籤格時只看標籤以外的內容）、`EMPTY_DESCRIPTION`、統計數字（FR-017、FR-018）
+- [X] T036 [P] [US2] 寫 `server/tests/integration/guided-notes-fixtures.test.ts`：以 `XlsxSource` 讀 T1～T5 並解析，與 `tests/fixtures/guided-notes/expected.json` 逐項比對（SC-001、SC-002）
+- [X] T037 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-performance.test.ts`：以 grid-builder 產生 100 題（含 20 題三個小題的題組）的網格，解析時間小於 1 秒（SC-003）
 
 ### Implementation for User Story 2
 
-- [ ] T038 [P] [US2] 建立 `server/src/guided-notes/parser/options.ts`：`ParseOptions` 預設值（`numberKeywords: ["題號"]`、`questionKeywords: ["題目"]`、`answerKeywords: ["作答"]`、`headerScanRows: 20`、`marker: "{{答}}"`）與合併部分設定的函式
-- [ ] T039 [P] [US2] 建立 `server/src/guided-notes/parser/text.ts`：`normalizeForMatch`（NFKC 並去除所有空白）、`extractLabel`（回傳原寫法、數字與其餘文字）、`containsMarker`
-- [ ] T040 [P] [US2] 建立 `server/src/guided-notes/parser/question-number.ts`：`normalizeQuestionNumber`（數值須為正整數；文字正規化後符合 `^\d+$`、`^\d+[.、]$`、`^[Qq]\d+$`、`^第\d+題$`；結果須大於 0）
-- [ ] T041 [P] [US2] 建立 `server/src/guided-notes/parser/messages.ts`：每種 `IssueCode` 的繁體中文 `message` 與下一步說明（例如找不到表頭時列出需要的關鍵字；題號重複時列出儲存格），文字集中在此檔
-- [ ] T042 [US2] 建立 `server/src/guided-notes/parser/header.ts`：`detectHeader`（第 1 列到 `min(headerScanRows, lastRow)`；依題號、作答、題目的順序比對，三欄必須不同；合併的表頭格取左上角的欄；「作答」表頭格的合併範圍定出 `answerColumnEnd`；題號與作答都找到才算表頭）
-- [ ] T043 [US2] 建立 `server/src/guided-notes/parser/scan.ts`：表頭模式的逐列掃描（research R-10 第 3 步：新題目、小題、空白列、兩列高單題、作答格不重複、標籤格與作答格、FR-019 略過狀態、`ORPHAN_ROW`），題目敘述取題號列的題目欄、小題敘述取各列的題目欄
-- [ ] T044 [US2] 建立 `server/src/guided-notes/parser/checks.ts`：題號重複與 0 題的錯誤、`NUMBER_GAP`（只檢查最小到最大題號之間）、`ANSWER_HAS_CONTENT`、`EMPTY_DESCRIPTION`、`NO_QUESTION_COLUMN`、`ParseStats`
-- [ ] T045 [US2] 建立 `server/src/guided-notes/parser/index.ts`：`parseGuidedNotes(grid, options)` 依序執行找表頭 → 偵測標記 → 掃描 → 檢查，由小題數決定題型（一個為 `single`，兩個以上為 `group`），並匯出 `detectHeader`、`normalizeQuestionNumber`；執行 `npm test` 確認 T031～T037 全部通過
+- [X] T038 [P] [US2] 建立 `server/src/guided-notes/parser/options.ts`：`ParseOptions` 預設值（`numberKeywords: ["題號"]`、`questionKeywords: ["題目"]`、`answerKeywords: ["作答"]`、`headerScanRows: 20`、`marker: "{{答}}"`）與合併部分設定的函式
+- [X] T039 [P] [US2] 建立 `server/src/guided-notes/parser/text.ts`：`normalizeForMatch`（NFKC 並去除所有空白）、`extractLabel`（回傳原寫法、數字與其餘文字）、`containsMarker`
+- [X] T040 [P] [US2] 建立 `server/src/guided-notes/parser/question-number.ts`：`normalizeQuestionNumber`（數值須為正整數；文字正規化後符合 `^\d+$`、`^\d+[.、]$`、`^[Qq]\d+$`、`^第\d+題$`；結果須大於 0）
+- [X] T041 [P] [US2] 建立 `server/src/guided-notes/parser/messages.ts`：每種 `IssueCode` 的繁體中文 `message` 與下一步說明（例如找不到表頭時列出需要的關鍵字；題號重複時列出儲存格），文字集中在此檔
+- [X] T042 [US2] 建立 `server/src/guided-notes/parser/header.ts`：`detectHeader`（第 1 列到 `min(headerScanRows, lastRow)`；依題號、作答、題目的順序比對，三欄必須不同；合併的表頭格取左上角的欄；「作答」表頭格的合併範圍定出 `answerColumnEnd`；題號與作答都找到才算表頭）
+- [X] T043 [US2] 建立 `server/src/guided-notes/parser/scan.ts`：表頭模式的逐列掃描（research R-10 第 3 步：新題目、小題、空白列、兩列高單題、作答格不重複、標籤格與作答格、FR-019 略過狀態、`ORPHAN_ROW`），題目敘述取題號列的題目欄、小題敘述取各列的題目欄
+- [X] T044 [US2] 建立 `server/src/guided-notes/parser/checks.ts`：題號重複與 0 題的錯誤、`NUMBER_GAP`（只檢查最小到最大題號之間）、`ANSWER_HAS_CONTENT`、`EMPTY_DESCRIPTION`、`NO_QUESTION_COLUMN`、`ParseStats`
+- [X] T045 [US2] 建立 `server/src/guided-notes/parser/index.ts`：`parseGuidedNotes(grid, options)` 依序執行找表頭 → 偵測標記 → 掃描 → 檢查，由小題數決定題型（一個為 `single`，兩個以上為 `group`），並匯出 `detectHeader`、`normalizeQuestionNumber`；執行 `npm test` 確認 T031～T037 全部通過
 
 **Checkpoint**：解析器完成，T1～T5 結果與預期完全相同
 
