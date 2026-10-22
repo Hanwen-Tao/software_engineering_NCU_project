@@ -3,13 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { createApp } from '../../src/app';
 import type { GoogleImport, GoogleImportStatus } from '../../src/guided-notes/google-auth';
 import { GoogleSheetsSource, type SpreadsheetData } from '../../src/guided-notes/google-sheets-source';
-import { ImportService } from '../../src/import/import-service';
-import { PreviewStore } from '../../src/import/preview-store';
 import { createLogger } from '../../src/logger';
-import { JsonFileQuestionSetRepository } from '../../src/question-sets/json-file-question-set-repository';
+import type { RandomInt } from '../../src/random';
+import { buildApp } from '../../src/server';
 import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
 import { fakeSheetsClient, t2SheetsResponse } from './google-fake';
 
@@ -24,6 +22,10 @@ export interface TestAppOptions {
   googleTimeoutMs?: number;
   webDistDir?: string | null;
   start?: string;
+  /** 產生活動代碼的亂數；預設為 `crypto.randomInt`。 */
+  randomInt?: RandomInt;
+  /** 使用既有的資料目錄（模擬重新啟動）；清除仍由建立該目錄的一方負責。 */
+  dataDirOverride?: string;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface TestAppOptions {
  * `teacherToken()` 另外取得一張新的老師憑證。
  */
 export async function createTestApp(options: TestAppOptions = {}) {
-  const dataDir = await mkdtemp(join(tmpdir(), 'buzzer-app-'));
+  const dataDir = options.dataDirOverride ?? (await mkdtemp(join(tmpdir(), 'buzzer-app-')));
   let now = new Date(options.start ?? '2026-10-22T06:00:00.000Z').getTime();
   const clock = () => new Date(now);
   let sequence = 0;
@@ -48,19 +50,19 @@ export async function createTestApp(options: TestAppOptions = {}) {
     source: (spreadsheetId) => new GoogleSheetsSource(client, spreadsheetId, options.googleTimeoutMs === undefined ? {} : { timeoutMs: options.googleTimeoutMs }),
   };
 
-  const questionSets = new JsonFileQuestionSetRepository(dataDir, logger);
-  const importService = new ImportService({
-    previews: new PreviewStore(clock),
-    questionSets,
-    google,
-    parseOptions: {},
-    clock,
-    newId,
-    logger,
-  });
   const teacherPin = String(randomInt(10_000_000, 100_000_000));
   const teacherAuth = new TeacherAuth(teacherPin);
-  const app = createApp({ webDistDir: options.webDistDir ?? null, logger, importService, questionSets, teacherAuth });
+  const { app, questionSets, activities } = await buildApp({
+    dataDir,
+    webDistDir: options.webDistDir ?? null,
+    logger,
+    google,
+    parseOptions: {},
+    teacherAuth,
+    clock,
+    newId,
+    randomInt: options.randomInt ?? randomInt,
+  });
   const teacherToken = () => {
     const session = teacherAuth.login(teacherPin);
     if (session === null) throw new Error('測試用 PIN 應該正確');
@@ -71,6 +73,7 @@ export async function createTestApp(options: TestAppOptions = {}) {
     app,
     dataDir,
     questionSets,
+    activities,
     googleCalls: calls,
     teacherPin,
     teacherAuth,
@@ -80,6 +83,6 @@ export async function createTestApp(options: TestAppOptions = {}) {
     advance: (ms: number) => {
       now += ms;
     },
-    cleanup: () => rm(dataDir, { recursive: true, force: true }),
+    cleanup: () => (options.dataDirOverride === undefined ? rm(dataDir, { recursive: true, force: true }) : Promise.resolve()),
   };
 }

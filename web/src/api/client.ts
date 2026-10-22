@@ -1,6 +1,10 @@
 import {
+  ActivityListResponseSchema,
+  type ActivitySummary,
   type ApiErrorCode,
   ApiErrorBodySchema,
+  type CreateActivityRequest,
+  CreateActivityResponseSchema,
   type CreateQuestionSetRequest,
   type GooglePreviewRequest,
   type ImportCapabilities,
@@ -49,6 +53,12 @@ const TEACHER = '/api/teacher';
 /** 憑證失效時要回到 PIN 畫面的訂閱者（`TeacherGate`）。 */
 const teacherAuthListeners = new Set<() => void>();
 
+/** 老師憑證已失效（HTTP 或即時通道回傳 `TEACHER_AUTH_REQUIRED`）：清掉憑證，通知 `TeacherGate` 回到 PIN 畫面。 */
+export function reportTeacherAuthRequired(): void {
+  clearTeacherToken();
+  for (const listener of teacherAuthListeners) listener();
+}
+
 /** 任何老師 API 回傳 `TEACHER_AUTH_REQUIRED` 時通知；回傳取消訂閱的函式（002 research R-01）。 */
 export function onTeacherAuthRequired(listener: () => void): () => void {
   teacherAuthListeners.add(listener);
@@ -92,8 +102,7 @@ function toRequestError(status: number, body: unknown): ApiRequestError {
   }
   const { code, message, hint, details } = parsed.data.error;
   if (code === 'TEACHER_AUTH_REQUIRED') {
-    clearTeacherToken();
-    for (const listener of teacherAuthListeners) listener();
+    reportTeacherAuthRequired();
   }
   return new ApiRequestError(code, message, { hint, status, details });
 }
@@ -166,4 +175,14 @@ export function createQuestionSet(previewId: string, name?: string): Promise<Que
 
 export async function listQuestionSets(): Promise<QuestionSetSummary[]> {
   return (await request(`${TEACHER}/question-sets`, { method: 'GET' }, QuestionSetListResponseSchema)).items;
+}
+
+/** 活動清單，由新到舊（FR-011）。 */
+export async function listActivities(): Promise<ActivitySummary[]> {
+  return (await request(`${TEACHER}/activities`, { method: 'GET' }, ActivityListResponseSchema)).activities;
+}
+
+/** 建立活動（FR-005～FR-010）；組數與組名以伺服器的檢查為準。 */
+export async function createActivity(body: CreateActivityRequest): Promise<ActivitySummary> {
+  return (await request(`${TEACHER}/activities`, json('POST', body), CreateActivityResponseSchema)).activity;
 }

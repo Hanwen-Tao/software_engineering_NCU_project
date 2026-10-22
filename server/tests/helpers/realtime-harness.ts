@@ -70,6 +70,7 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
       teacherAuth,
       clock,
       newId,
+      randomInt,
       questionSets,
     });
   }
@@ -124,6 +125,10 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     },
     get io(): RealtimeServer {
       return server.io;
+    },
+    /** 目前這個伺服器實例的活動服務（重新啟動後是新的實例）。 */
+    get activities() {
+      return server.activities;
     },
     advance(ms: number) {
       now += ms;

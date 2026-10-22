@@ -18,6 +18,8 @@ const TEACHER_ROUTES: { method: 'get' | 'post' | 'put' | 'delete'; path: string 
   { method: 'post', path: '/api/teacher/question-sets' },
   { method: 'get', path: '/api/teacher/question-sets' },
   { method: 'get', path: `/api/teacher/question-sets/${SOME_ID}` },
+  { method: 'get', path: '/api/teacher/activities' },
+  { method: 'post', path: '/api/teacher/activities' },
   { method: 'get', path: '/api/teacher/not-a-route' },
 ];
 

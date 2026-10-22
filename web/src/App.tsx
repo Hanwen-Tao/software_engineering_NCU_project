@@ -2,6 +2,9 @@ import { Route, Routes } from 'react-router';
 import { Layout, PlainLayout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ActivitiesPage } from './pages/teacher/ActivitiesPage';
+import { ActivityControlPage } from './pages/teacher/ActivityControlPage';
+import { ActivityCreatePage } from './pages/teacher/ActivityCreatePage';
 import { ImportPage } from './pages/teacher/ImportPage';
 import { QuestionSetsPage } from './pages/teacher/QuestionSetsPage';
 import { TeacherGate } from './pages/teacher/TeacherGate';
@@ -17,6 +20,9 @@ export function App() {
       <Route path="teacher" element={<TeacherGate />}>
         <Route element={<Layout />}>
           <Route index element={<TeacherHomePage />} />
+          <Route path="activities" element={<ActivitiesPage />} />
+          <Route path="activities/new" element={<ActivityCreatePage />} />
+          <Route path="activities/:activityId" element={<ActivityControlPage />} />
           <Route path="import" element={<ImportPage />} />
           <Route path="question-sets" element={<QuestionSetsPage />} />
           <Route path="*" element={<NotFoundPage />} />

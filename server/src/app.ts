@@ -1,4 +1,6 @@
 import express from 'express';
+import { activityRoutes } from './activities/activity-routes';
+import type { ActivityService } from './activities/activity-service';
 import { ApiError } from './http/api-error';
 import { createErrorHandler } from './http/error-handler';
 import { HTTP_MESSAGES } from './http/messages';
@@ -19,6 +21,7 @@ export interface AppDeps {
   importService: ImportService;
   questionSets: QuestionSetRepository;
   teacherAuth: TeacherAuth;
+  activities: ActivityService;
 }
 
 /**
@@ -41,6 +44,7 @@ export function createApp(deps: AppDeps): express.Express {
     teacherSessionRoutes(deps.teacherAuth),
     importRoutes(deps.importService),
     questionSetRoutes(deps.importService, deps.questionSets),
+    activityRoutes(deps.activities),
   );
 
   app.use('/api', () => {

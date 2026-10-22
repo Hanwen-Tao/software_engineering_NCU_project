@@ -20,3 +20,11 @@ export const TEACHER_GATE_MESSAGES = {
   expired: '老師身分已失效（例如系統重新啟動），請重新輸入老師 PIN。',
   checking: '正在確認老師身分…',
 };
+
+/** 活動頁面自己顯示的訊息；伺服器回傳的錯誤直接顯示伺服器的訊息。 */
+export const ACTIVITY_PAGE_MESSAGES = {
+  noQuestionSets: '還沒有題目集。請先匯入學習單，建立題目集。',
+  created: (code: string) => `已建立活動，活動代碼是 ${code}。請把代碼告訴學生。`,
+  connecting: '正在取得活動狀態…',
+  codeHint: '學生在首頁選「學生」，輸入這個代碼並選擇組別。',
+};

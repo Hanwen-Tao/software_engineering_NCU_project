@@ -1,4 +1,7 @@
 import { type Server as HttpServer, createServer } from 'node:http';
+import type express from 'express';
+import { ActivityService } from './activities/activity-service';
+import { JsonFileActivityRepository } from './activities/json-file-activity-repository';
 import { createApp } from './app';
 import type { GoogleImport } from './guided-notes/google-auth';
 import type { ParseOptions } from './guided-notes/parser';
@@ -7,7 +10,8 @@ import { PreviewStore } from './import/preview-store';
 import type { Logger } from './logger';
 import { JsonFileQuestionSetRepository } from './question-sets/json-file-question-set-repository';
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
-import { registerActivityChannel } from './realtime/activity-channel';
+import type { RandomInt } from './random';
+import { createActivityHandlers, registerActivityChannel } from './realtime/activity-channel';
 import { type RealtimeServer, attachRealtime } from './realtime/socket';
 import type { TeacherAuth } from './teacher-auth/teacher-auth';
 
@@ -21,21 +25,29 @@ export interface ServerDeps {
   teacherAuth: TeacherAuth;
   clock: () => Date;
   newId: () => string;
+  /** 產生活動代碼使用；正式執行時是 `crypto.randomInt`。 */
+  randomInt: RandomInt;
   /** 預設保存在 `<dataDir>/question-sets/`；測試可以換成記憶體版本。 */
   questionSets?: QuestionSetRepository;
 }
 
-export interface BuiltServer {
+export interface BuiltApp {
+  app: express.Express;
+  importService: ImportService;
+  questionSets: QuestionSetRepository;
+  activities: ActivityService;
+}
+
+export interface BuiltServer extends BuiltApp {
   httpServer: HttpServer;
   io: RealtimeServer;
 }
 
 /**
- * 組裝整個伺服器：HTTP API、前端與即時通道（plan「全專案共用約定」第 2 點）。
- * `index.ts` 以真正的設定呼叫；即時通道的整合測試（realtime-harness）以暫存資料目錄與假時鐘呼叫。
- * 還沒有開始監聽，由呼叫端決定連接埠。
+ * 組裝服務與 Express 應用程式，並讀回保存的活動（002 research R-08：先讀回再接受連線）。
+ * 只測 HTTP API 的測試（test-app）直接使用；完整伺服器由 `buildServer` 再加上即時通道。
  */
-export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
+export async function buildApp(deps: ServerDeps): Promise<BuiltApp> {
   const { logger, clock, newId, teacherAuth } = deps;
   const questionSets = deps.questionSets ?? new JsonFileQuestionSetRepository(deps.dataDir, logger);
   const importService = new ImportService({
@@ -47,10 +59,30 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
     newId,
     logger,
   });
+  const activities = new ActivityService({
+    repository: new JsonFileActivityRepository(deps.dataDir, logger),
+    questionSets,
+    clock,
+    newId,
+    randomInt: deps.randomInt,
+    logger,
+  });
+  await activities.load();
 
+  const app = createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth, activities });
+  return { app, importService, questionSets, activities };
+}
+
+/**
+ * 組裝整個伺服器：HTTP API、前端與即時通道（plan「全專案共用約定」第 2 點）。
+ * `index.ts` 以真正的設定呼叫；即時通道的整合測試（realtime-harness）以暫存資料目錄與假時鐘呼叫。
+ * 還沒有開始監聽，由呼叫端決定連接埠。
+ */
+export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
+  const built = await buildApp(deps);
   // Socket.IO 會接管 HTTP 伺服器既有的 request 監聽函式，所以要先以 Express 建立伺服器再加上即時通道。
-  const httpServer = createServer(createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth }));
-  const io = attachRealtime(httpServer, { teacherAuth, logger });
-  registerActivityChannel(io, { logger, handlers: {} });
-  return { httpServer, io };
+  const httpServer = createServer(built.app);
+  const io = attachRealtime(httpServer, { teacherAuth: deps.teacherAuth, logger: deps.logger });
+  registerActivityChannel(io, { logger: deps.logger, handlers: createActivityHandlers({ activities: built.activities, clock: deps.clock }) });
+  return { ...built, httpServer, io };
 }

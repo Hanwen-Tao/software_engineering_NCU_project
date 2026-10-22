@@ -1,5 +1,4 @@
-/** 產生 `[min, max)` 之間的整數；正式執行時傳入 `crypto.randomInt`，測試傳入固定值。 */
-export type RandomInt = (min: number, max: number) => number;
+import type { RandomInt } from '../random';
 
 export interface ResolvedTeacherPin {
   pin: string;

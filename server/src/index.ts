@@ -26,6 +26,7 @@ const { httpServer } = await buildServer({
   teacherAuth: new TeacherAuth(teacherPin.pin),
   clock: () => new Date(),
   newId: randomUUID,
+  randomInt,
 });
 
 httpServer.listen(config.port, config.host, () => {

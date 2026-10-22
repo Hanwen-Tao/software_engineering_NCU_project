@@ -7,6 +7,10 @@ export class FakeSocket {
   connected = false;
   closed = false;
   readonly auth: { teacherToken: string } | undefined;
+  /** 頁面以 `timeout().emitWithAck()` 送出的事件，依送出順序。 */
+  readonly emitted: { event: string; payload: unknown }[] = [];
+  /** 決定伺服器如何回覆；預設永遠不回覆。 */
+  respond: (event: string, payload: unknown) => Promise<unknown> = () => new Promise(() => undefined);
   readonly #listeners = new Map<string, Set<Listener>>();
 
   constructor(auth?: { teacherToken: string }) {
@@ -30,6 +34,15 @@ export class FakeSocket {
     if (event === 'connect') this.connected = true;
     if (event === 'disconnect') this.connected = false;
     for (const listener of [...(this.#listeners.get(event) ?? [])]) listener(...args);
+  }
+
+  timeout(_ms: number) {
+    return {
+      emitWithAck: (event: string, payload: unknown) => {
+        this.emitted.push({ event, payload });
+        return this.respond(event, payload);
+      },
+    };
   }
 
   listenerCount(event: string): number {
