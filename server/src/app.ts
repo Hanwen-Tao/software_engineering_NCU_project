@@ -1,9 +1,15 @@
 import express from 'express';
+import { ApiError } from './http/api-error';
+import { createErrorHandler } from './http/error-handler';
+import { HTTP_MESSAGES } from './http/messages';
+import { requestLog } from './http/request-log';
 import { serveWeb } from './http/static-web';
+import type { Logger } from './logger';
 
 export interface AppDeps {
   /** 建置後的前端（web/dist）；null 表示不提供前端，例如只測 API 時。 */
   webDistDir: string | null;
+  logger: Logger;
 }
 
 /**
@@ -13,22 +19,18 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use(requestLog(deps.logger));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
 
-  app.use('/api', (_req, res) => {
-    res.status(404).json({
-      error: {
-        code: 'NOT_FOUND',
-        message: '找不到這個 API。',
-        hint: '請確認網址是否正確。',
-      },
-    });
+  app.use('/api', () => {
+    throw new ApiError('NOT_FOUND', HTTP_MESSAGES.notFound.message, { hint: HTTP_MESSAGES.notFound.hint });
   });
 
   serveWeb(app, deps.webDistDir);
+  app.use(createErrorHandler(deps.logger));
   return app;
 }

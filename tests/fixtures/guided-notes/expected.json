@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "description": "tests/fixtures/guided-notes 六份測試資料的預期解析結果，內容與同資料夾 README.md 的「預期解析結果」相同。儲存格用 A1 表示法，欄用欄字母。SpecKit 組與 OpenSpec 組都以這個檔案做自動比對；警告（warnings）目前不比對。",
+  "fixtures": [
+    {
+      "file": "T1-single.xlsx",
+      "sheet": "學習單",
+      "ok": true,
+      "layout": { "mode": "header", "headerRow": 4, "numberColumn": "B", "questionColumn": "C", "answerColumn": "G", "answerColumnEnd": "H" },
+      "stats": { "questionCount": 6, "singleCount": 6, "groupCount": 0, "answerCellCount": 6 },
+      "questions": [
+        {
+          "number": 1,
+          "rawNumber": 1,
+          "numberCell": "B5",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G5" }
+          ]
+        },
+        {
+          "number": 2,
+          "rawNumber": 2,
+          "numberCell": "B7",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G7" }
+          ]
+        },
+        {
+          "number": 3,
+          "rawNumber": 3,
+          "numberCell": "B9",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G9" }
+          ]
+        },
+        {
+          "number": 4,
+          "rawNumber": 4,
+          "numberCell": "B11",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G11" }
+          ]
+        },
+        {
+          "number": 5,
+          "rawNumber": 5,
+          "numberCell": "B13",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G13" }
+          ]
+        },
+        {
+          "number": 6,
+          "rawNumber": 6,
+          "numberCell": "B15",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G15" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "T2-group.xlsx",
+      "sheet": "學習單",
+      "ok": true,
+      "layout": { "mode": "header", "headerRow": 4, "numberColumn": "B", "questionColumn": "C", "answerColumn": "G", "answerColumnEnd": "H" },
+      "stats": { "questionCount": 4, "singleCount": 2, "groupCount": 2, "answerCellCount": 6 },
+      "questions": [
+        {
+          "number": 1,
+          "rawNumber": 1,
+          "numberCell": "B5",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "G5", "answerCell": "H5" },
+            { "label": "（2）", "labelCell": "G6", "answerCell": "H6" }
+          ]
+        },
+        {
+          "number": 2,
+          "rawNumber": 2,
+          "numberCell": "B8",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "G8", "answerCell": "H8" },
+            { "label": "（2）", "labelCell": "G9", "answerCell": "H9" }
+          ]
+        },
+        {
+          "number": 3,
+          "rawNumber": 3,
+          "numberCell": "B11",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G11" }
+          ]
+        },
+        {
+          "number": 4,
+          "rawNumber": 4,
+          "numberCell": "B13",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G13" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "T3-shifted.xlsx",
+      "sheet": "學習單",
+      "ok": true,
+      "layout": { "mode": "header", "headerRow": 2, "numberColumn": "C", "questionColumn": "D", "answerColumn": "H", "answerColumnEnd": "I" },
+      "stats": { "questionCount": 4, "singleCount": 2, "groupCount": 2, "answerCellCount": 6 },
+      "questions": [
+        {
+          "number": 1,
+          "rawNumber": 1,
+          "numberCell": "C3",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "H3", "answerCell": "I3" },
+            { "label": "（2）", "labelCell": "H4", "answerCell": "I4" }
+          ]
+        },
+        {
+          "number": 2,
+          "rawNumber": 2,
+          "numberCell": "C6",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "H6", "answerCell": "I6" },
+            { "label": "（2）", "labelCell": "H7", "answerCell": "I7" }
+          ]
+        },
+        {
+          "number": 3,
+          "rawNumber": 3,
+          "numberCell": "C9",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "H9" }
+          ]
+        },
+        {
+          "number": 4,
+          "rawNumber": 4,
+          "numberCell": "C11",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "H11" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "T4-large.xlsx",
+      "sheet": "學習單",
+      "ok": true,
+      "layout": { "mode": "header", "headerRow": 4, "numberColumn": "B", "questionColumn": "C", "answerColumn": "G", "answerColumnEnd": "H" },
+      "stats": { "questionCount": 12, "singleCount": 10, "groupCount": 2, "answerCellCount": 15 },
+      "questions": [
+        {
+          "number": 1,
+          "rawNumber": 1,
+          "numberCell": "B5",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G5" }
+          ]
+        },
+        {
+          "number": 2,
+          "rawNumber": 2,
+          "numberCell": "B6",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G6" }
+          ]
+        },
+        {
+          "number": 3,
+          "rawNumber": 3,
+          "numberCell": "B7",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "G7", "answerCell": "H7" },
+            { "label": "（2）", "labelCell": "G8", "answerCell": "H8" },
+            { "label": "（3）", "labelCell": "G9", "answerCell": "H9" }
+          ]
+        },
+        {
+          "number": 4,
+          "rawNumber": "4",
+          "numberCell": "B10",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G10" }
+          ]
+        },
+        {
+          "number": 5,
+          "rawNumber": "5.",
+          "numberCell": "B11",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G11" }
+          ]
+        },
+        {
+          "number": 6,
+          "rawNumber": "６",
+          "numberCell": "B12",
+          "type": "group",
+          "subQuestions": [
+            { "label": "（1）", "labelCell": "G12", "answerCell": "H12" },
+            { "label": "（2）", "labelCell": "G13", "answerCell": "H13" }
+          ]
+        },
+        {
+          "number": 7,
+          "rawNumber": "Q7",
+          "numberCell": "B14",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G14" }
+          ]
+        },
+        {
+          "number": 8,
+          "rawNumber": "第8題",
+          "numberCell": "B15",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G15" }
+          ]
+        },
+        {
+          "number": 9,
+          "rawNumber": 9,
+          "numberCell": "B16",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G16" }
+          ]
+        },
+        {
+          "number": 10,
+          "rawNumber": 10,
+          "numberCell": "B17",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G17" }
+          ]
+        },
+        {
+          "number": 11,
+          "rawNumber": 11,
+          "numberCell": "B18",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G18" }
+          ]
+        },
+        {
+          "number": 12,
+          "rawNumber": 12,
+          "numberCell": "B19",
+          "type": "single",
+          "subQuestions": [
+            { "label": null, "labelCell": null, "answerCell": "G19" }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "T5-errors-no-header.xlsx",
+      "sheet": "學習單",
+      "ok": false,
+      "layout": null,
+      "errors": [
+        {
+          "code": "HEADER_NOT_FOUND",
+          "cells": []
+        }
+      ]
+    },
+    {
+      "file": "T5-errors-duplicate.xlsx",
+      "sheet": "學習單",
+      "ok": false,
+      "layout": { "mode": "header", "headerRow": 4, "numberColumn": "B", "questionColumn": "C", "answerColumn": "G", "answerColumnEnd": "H" },
+      "errors": [
+        {
+          "code": "DUPLICATE_NUMBER",
+          "cells": ["B9", "B11"]
+        }
+      ]
+    }
+  ]
+}
