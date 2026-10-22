@@ -236,7 +236,7 @@ docs/
 | 7. US5 大螢幕（P3） | `screen:watch`、大螢幕頁 | |
 | 8. 收尾 | 端對端測試、規模測試（SC-002）、需求追溯表、人工測試紀錄、diagram-verification | G3（11/08） |
 
-依憲章品質關卡 1，Setup 以外的階段要等 `checklists/` 由非負責人的組員（A）勾選完畢才開始。
+依憲章品質關卡 1（2026-10-22 修訂），`checklists/` 由非負責人的組員（A）全部勾選、組員 Approve 之後，002 才可以合併到 main；implement 可以在勾選前開始，勾選時發現需求問題，先改文件，再改程式與測試。
 
 ## Complexity Tracking
 
