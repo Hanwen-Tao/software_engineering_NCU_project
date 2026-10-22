@@ -211,7 +211,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T081 檢查 `server/src/guided-notes/` 中沒有任何寫死的儲存格座標或欄位字母（憲章原則四）；T3 測試資料通過即為證明
 - [X] T082 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，把指令與結果寫進 PR 說明（憲章原則六）
 - [X] T083 converge 時比對三張圖與程式，寫成 `specs/001-guided-notes-import/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再執行 `java -jar plantuml.jar "./diagrams/*.puml"`
-- [ ] T084 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/001/`（檔名含日期與步驟，例如 `2026-11-01-claude-implement-phase1.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
+- [X] T084 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/001/`（檔名含日期與步驟，例如 `2026-11-01-claude-implement-phase1.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
 
 ---
 
