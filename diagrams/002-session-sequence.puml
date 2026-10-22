@@ -1,0 +1,79 @@
+@startuml 002-session-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 002 活動與即時同步：時序圖
+
+actor "老師" as Teacher
+participant "老師畫面" as TeacherUI
+actor "學生（第 1 組）" as Student
+participant "學生畫面" as StudentUI
+participant "大螢幕畫面" as ScreenUI
+participant "即時通道" as Channel
+participant "活動服務" as Service
+participant "老師身分驗證" as Auth
+participant "階段規則" as Rules
+participant "活動儲存庫" as Repo
+
+== 建立活動 ==
+Teacher -> TeacherUI : 輸入老師 PIN
+TeacherUI -> Auth : 驗證 PIN
+Auth --> TeacherUI : 通過（錯誤時只回「PIN 不正確」）
+Teacher -> TeacherUI : 選擇題目集、設定組別
+TeacherUI -> Service : 建立活動
+Service -> Auth : 確認老師身分
+Service -> Service : 檢查組名（不可空白、不可重複）\n複製題目集內容，建立 1 個回合
+Service -> Repo : 保存活動（階段：準備中）
+Service --> TeacherUI : 活動代碼
+
+== 學生與大螢幕加入 ==
+Student -> StudentUI : 輸入代碼、選擇第 1 組
+StudentUI -> Channel : 加入（代碼、組別）
+Channel -> Service : 加入活動
+Service --> Channel : 學生版快照（準備中、第 1 組）
+Channel --> StudentUI : 顯示等待畫面
+Channel --> TeacherUI : 第 1 組在線人數 +1
+ScreenUI -> Channel : 加入（代碼）
+Channel --> ScreenUI : 大螢幕版快照（準備中）
+
+== 開始搶答 ==
+Teacher -> TeacherUI : 按「開始」並確認
+TeacherUI -> Channel : 切換到搶答中
+Channel -> Service : 切換階段
+Service -> Auth : 確認老師身分
+Service -> Rules : 準備中 → 搶答中 是否合法
+Rules --> Service : 合法
+Service -> Repo : 保存階段與伺服器時間
+Service -> Channel : 廣播新狀態
+par 1 秒內送達所有頁面
+  Channel --> TeacherUI : 老師版快照（搶答中）
+  Channel --> StudentUI : 學生版快照（搶答中、題號列表）
+  Channel --> ScreenUI : 大螢幕版快照（搶答中）
+end
+
+== 學生送出切換要求（被拒絕） ==
+StudentUI -> Channel : 要求切換階段
+Channel -> Service : 切換階段
+Service -> Auth : 確認老師身分
+Auth --> Service : 不是老師
+Service --> StudentUI : 拒絕，階段不變
+
+== 斷線重連 ==
+StudentUI -x Channel : 連線中斷
+StudentUI -> StudentUI : 顯示「連線中斷，正在重新連線」
+Teacher -> TeacherUI : 按「結束」並確認
+TeacherUI -> Channel : 切換到已結束
+Channel -> Service : 切換階段
+Service -> Rules : 搶答中 → 已結束 是否合法
+Service -> Repo : 保存階段與伺服器時間
+Service -> Channel : 廣播新狀態
+Channel --> TeacherUI : 老師版快照（已結束）
+Channel --> ScreenUI : 大螢幕版快照（已結束）
+StudentUI -> Channel : 重新連線（分頁保存的身分：代碼、第 1 組）
+Channel -> Service : 取得目前狀態
+Service --> Channel : 學生版快照（已結束、第 1 組）
+Channel --> StudentUI : 自動切換到結果畫面（內容由 004 補上）
+
+note over Service, Rules
+  階段只能依序前進，不能跳過或倒退（D2）；
+  時間一律用伺服器時間（憲章原則三）。
+end note
+@enduml

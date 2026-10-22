@@ -1,0 +1,93 @@
+@startuml 002-session-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 002 活動與即時同步：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+actor "學生" as Student
+actor "大螢幕\n（教室投影）" as Screen
+
+package "老師畫面" {
+  [老師 PIN 輸入] as PinPage
+  [建立活動] as CreatePage
+  [活動清單與控制\n（開始、結束、各組在線人數）] as ControlPage
+}
+
+package "學生畫面" {
+  [輸入代碼與選組] as JoinPage
+  [依階段顯示\n（等待／題號列表／已結束）] as StudentPhasePage
+}
+
+package "大螢幕畫面" {
+  [輸入代碼] as ScreenJoin
+  [活動資訊與階段\n（唯讀）] as ScreenPage
+}
+
+package "伺服器" {
+  [老師身分驗證] as TeacherAuth
+  [活動服務\n（建立活動、加入、切換階段）] as ActivityService
+  [階段規則\n（準備中 → 搶答中 → 已結束）] as PhaseRules
+  [活動代碼產生器] as CodeGen
+  [狀態快照產生器\n（依角色過濾）] as Snapshot
+  [即時通道\n（老師、各組、大螢幕分開廣播）] as Channel
+  [活動儲存庫] as ActivityRepo
+  [時鐘\n（伺服器時間）] as Clock
+}
+
+package "001 子功能" #EEF5FF {
+  [題目集儲存庫] as QuestionSetRepo
+}
+
+database "本機資料\n（題目集、活動）" as LocalData
+
+package "後續子功能（本子功能只預留位置）" #EEEEEE {
+  [作答與判定（003）] as Answering
+  [結果與匯出（004）] as Results
+  [倒數計時（006）] as Timer
+}
+
+Teacher --> PinPage
+Teacher --> CreatePage
+Teacher --> ControlPage
+Student --> JoinPage
+Student --> StudentPhasePage
+Screen --> ScreenJoin
+Screen --> ScreenPage
+
+PinPage --> TeacherAuth : 驗證 PIN
+CreatePage --> ActivityService : 建立活動
+ControlPage --> ActivityService : 開始、結束
+JoinPage --> ActivityService : 代碼 + 組別
+ScreenJoin --> ActivityService : 代碼
+
+ActivityService --> TeacherAuth : 老師操作先確認身分
+ActivityService --> PhaseRules : 切換是否合法
+ActivityService --> CodeGen
+ActivityService --> Clock : 切換時間
+ActivityService --> QuestionSetRepo : 讀取題目集\n（建立時保存副本）
+ActivityService --> ActivityRepo : 保存活動與階段
+ActivityService --> Snapshot : 狀態改變
+Snapshot --> Channel : 老師版、各組版、大螢幕版
+ActivityRepo --> LocalData
+QuestionSetRepo --> LocalData
+
+Channel --> ControlPage : 完整狀態
+Channel --> StudentPhasePage : 公開資訊 + 自己的組別
+Channel --> ScreenPage : 公開資訊
+
+Answering ..> ActivityService : 依階段收件
+Answering ..> Snapshot : 加入各組自己的作答資料
+Results ..> ActivityService : 已結束後產生結果
+Timer ..> Clock : 依伺服器時間倒數
+
+note bottom of Snapshot
+  頁面連線、重新整理、重新連線時，先送完整快照，
+  再送後續更新，所以中途加入也看到目前階段（R11）。
+  學生版不含其他組的任何作答資料（R9、憲章原則三）。
+end note
+
+note right of TeacherAuth
+  伺服器端檢查老師身分；
+  畫面只是不顯示按鈕，不能取代這一步（R1）。
+end note
+@enduml

@@ -1,0 +1,116 @@
+@startuml 002-session-class
+skinparam defaultFontName "Microsoft JhengHei"
+hide empty members
+title 002 活動與即時同步：類別圖（領域概念）
+
+class "活動\nActivity" as Activity {
+  編號
+  名稱
+  建立時間
+  目前階段 : 階段
+  +開始(老師)
+  +結束(老師)
+}
+
+class "活動代碼\nActivityCode" as ActivityCode {
+  6 個字元
+  不分大小寫
+}
+
+class "回合\nRound" as Round {
+  順序
+}
+
+class "回合題目\nRoundQuestion" as RoundQuestion {
+  題號
+  類型 : 單題／題組
+  小題數
+  作答格資訊（給 004）
+}
+
+enum "階段\nPhase" as Phase {
+  準備中
+  搶答中
+  已結束
+}
+
+class "階段切換紀錄\nPhaseTransition" as PhaseTransition {
+  從 : 階段
+  到 : 階段
+  伺服器時間
+}
+
+class "組別\nGroup" as Group {
+  順序
+  名稱（活動內不重複）
+}
+
+abstract class "參與者\nParticipant" as Participant {
+  連線狀態
+  {abstract} 角色
+}
+
+class "老師\nTeacherParticipant" as TeacherP {
+  已通過 PIN
+}
+
+class "學生\nStudentParticipant" as StudentP {
+  所屬分頁
+}
+
+class "大螢幕\nScreenParticipant" as ScreenP {
+  唯讀
+}
+
+class "狀態快照\nStateSnapshot" as Snapshot {
+  活動名稱
+  活動代碼
+  階段
+  組別清單
+  題號列表
+}
+
+class "老師版快照\nTeacherSnapshot" as TeacherSnapshot {
+  各組在線人數
+}
+
+class "學生版快照\nStudentSnapshot" as StudentSnapshot {
+  自己的組別
+}
+
+class "大螢幕版快照\nScreenSnapshot" as ScreenSnapshot
+
+class "題目集（001）\nQuestionSet" as QuestionSet #EEF5FF
+
+Activity "1" *-- "1" ActivityCode
+Activity "1" *-- "1..*" Round : 本次只有 1 個
+Round "1" *-- "1..*" RoundQuestion
+Activity "1" *-- "1..*" Group
+Activity --> Phase
+Activity "1" *-- "0..2" PhaseTransition
+Activity ..> QuestionSet : 建立時複製題目
+Participant <|-- TeacherP
+Participant <|-- StudentP
+Participant <|-- ScreenP
+Activity "1" o-- "0..*" Participant
+StudentP --> "1" Group : 加入的組別
+Snapshot <|-- TeacherSnapshot
+Snapshot <|-- StudentSnapshot
+Snapshot <|-- ScreenSnapshot
+Participant ..> Snapshot : 連線時先取得完整快照
+
+note right of Phase
+  只能依序前進：準備中 → 搶答中 → 已結束（D2）。
+  不能跳過、不能倒退；只有老師能切換。
+end note
+
+note bottom of StudentSnapshot
+  只含公開資訊與自己的組別；
+  不含其他組的作答資料（R9、憲章原則三）。
+end note
+
+note bottom of Round
+  以回合組織題目是擴充點（D11）；
+  本次一個回合包含題目集全部題目（D1）。
+end note
+@enduml
