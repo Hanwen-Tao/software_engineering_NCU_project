@@ -63,7 +63,16 @@ export function ImportPreview({ preview, busy, error, onSelectSheet, onCreate, o
           </select>
         </dd>
         <dt className="font-bold">辨識方式</dt>
-        <dd>{result.layout?.mode === 'marker' ? '{{答}} 標記' : '表頭關鍵字'}</dd>
+        <dd>
+          {result.layout?.mode === 'marker' ? (
+            <>
+              <span className="rounded bg-amber-200 px-2 py-0.5 font-bold text-amber-950">標記模式</span>
+              <span className="ml-2">學習單有「{'{{答}}'}」標記：作答格是有標記的格子，題號仍依表頭的題號欄；沒有標記的題目不會匯入。</span>
+            </>
+          ) : (
+            '表頭模式（依表頭的「作答」欄找作答格）'
+          )}
+        </dd>
         <dt className="font-bold">表頭位置</dt>
         <dd>{result.layout === null ? '沒有找到表頭' : describeLayout(result.layout)}</dd>
         {result.ok ? (

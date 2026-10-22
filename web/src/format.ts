@@ -11,8 +11,10 @@ export function formatColumns(start: number, end: number): string {
   return start === end ? columnToLetters(start) : `${columnToLetters(start)}～${columnToLetters(end)}`;
 }
 
-/** 表頭位置：「第 4 列：題號 B 欄、題目 C 欄、作答 G～H 欄」。 */
+/** 表頭位置：「第 4 列：題號 B 欄、題目 C 欄、作答 G～H 欄」；標記模式的作答格由標記決定，作答欄只用來找標籤。 */
 export function describeLayout(layout: HeaderLayout): string {
   const question = layout.questionColumn === null ? '題目欄沒有找到' : `題目 ${columnToLetters(layout.questionColumn)} 欄`;
-  return `第 ${layout.headerRow} 列：題號 ${columnToLetters(layout.numberColumn)} 欄、${question}、作答 ${formatColumns(layout.answerColumn, layout.answerColumnEnd)} 欄`;
+  const answer = formatColumns(layout.answerColumn, layout.answerColumnEnd);
+  const tail = layout.mode === 'marker' ? `作答 ${answer} 欄（作答格改由 {{答}} 標記決定）` : `作答 ${answer} 欄`;
+  return `第 ${layout.headerRow} 列：題號 ${columnToLetters(layout.numberColumn)} 欄、${question}、${tail}`;
 }

@@ -1,4 +1,4 @@
-import type { CellValue } from '@buzzer/shared';
+import { type CellValue, parseA1 } from '@buzzer/shared';
 import { CellGrid, parseRange } from '../../src/guided-notes/cell-grid';
 
 /**
@@ -19,4 +19,22 @@ import { CellGrid, parseRange } from '../../src/guided-notes/cell-grid';
  */
 export function buildGrid(rows: readonly (readonly (CellValue | undefined)[])[], merges: readonly string[] = [], sheetName = '學習單'): CellGrid {
   return new CellGrid({ sheetName, rows, merges: merges.map(parseRange) });
+}
+
+/** 複製網格並改寫指定的格子（A1 → 新值），合併範圍不變。用來在真實測試資料上做變化，例如填入 `{{答}}`。 */
+export function editGrid(grid: CellGrid, edits: Readonly<Record<string, CellValue>>): CellGrid {
+  const rows: CellValue[][] = [];
+  for (let row = 1; row <= grid.lastRow; row++) {
+    const values: CellValue[] = [];
+    for (let column = 1; column <= grid.lastColumn; column++) values.push(grid.value(row, column));
+    rows.push(values);
+  }
+  for (const [a1, value] of Object.entries(edits)) {
+    const { row, column } = parseA1(a1);
+    const target = (rows[row - 1] ??= []);
+    while (target.length < column) target.push(null);
+    target[column - 1] = value;
+    for (let index = rows.length; index < row; index++) rows[index] ??= [];
+  }
+  return new CellGrid({ sheetName: grid.sheetName, rows, merges: grid.merges });
 }

@@ -187,12 +187,12 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T072 [P] [US4] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版（H5、H6、H8、H9、G11、G13 填標記）與 T2 結果相同，標籤取自同一列的標籤格；標記格寫成 `（1）{{答}}` 時標籤取自標記格；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
+- [X] T072 [P] [US4] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版（H5、H6、H8、H9、G11、G13 填標記）與 T2 結果相同，標籤取自同一列的標籤格；標記格寫成 `（1）{{答}}` 時標籤取自標記格；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
 
 ### Implementation for User Story 4
 
-- [ ] T073 [US4] 建立 `server/src/guided-notes/parser/marker.ts`，並在 `server/src/guided-notes/parser/index.ts` 中於找到表頭後偵測表頭以下是否有標記；有標記時 `layout.mode` 為 `marker`，作答格改由標記決定
-- [ ] T074 [P] [US4] 在 `web/src/pages/teacher/ImportPreview.tsx` 顯示「標記模式」標籤與說明
+- [X] T073 [US4] 建立 `server/src/guided-notes/parser/marker.ts`，並在 `server/src/guided-notes/parser/index.ts` 中於找到表頭後偵測表頭以下是否有標記；有標記時 `layout.mode` 為 `marker`，作答格改由標記決定
+- [X] T074 [P] [US4] 在 `web/src/pages/teacher/ImportPreview.tsx` 顯示「標記模式」標籤與說明
 
 **Checkpoint**：四個 user story 全部完成
 

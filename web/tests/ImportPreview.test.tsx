@@ -129,4 +129,20 @@ describe('ImportPreview', () => {
     renderPreview(preview);
     expect(screen.getByText('原文「第4題」')).toBeTruthy();
   });
+
+  it('標記模式顯示「標記模式」標籤與說明（T074）', () => {
+    const preview = t2Preview();
+    if (!preview.result.ok) throw new Error('樣本應為成功結果');
+    preview.result.layout = { ...preview.result.layout, mode: 'marker' };
+    renderPreview(preview);
+    expect(screen.getByText('標記模式')).toBeTruthy();
+    expect(screen.getByText(/作答格是有標記的格子，題號仍依表頭的題號欄；沒有標記的題目不會匯入/)).toBeTruthy();
+    expect(screen.getByText('第 4 列：題號 B 欄、題目 C 欄、作答 G～H 欄（作答格改由 {{答}} 標記決定）')).toBeTruthy();
+  });
+
+  it('表頭模式顯示依表頭作答欄辨識', () => {
+    renderPreview(t2Preview());
+    expect(screen.getByText('表頭模式（依表頭的「作答」欄找作答格）')).toBeTruthy();
+    expect(screen.queryByText('標記模式')).toBeNull();
+  });
 });
