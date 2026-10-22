@@ -146,36 +146,26 @@ function QuestionTable({ questions }: { questions: Question[] }) {
         <caption className="mb-2 text-left text-lg font-bold">題目（依試算表由上到下）</caption>
         <thead>
           <tr className="border-b-2 border-slate-900">
-            <th scope="col" className="px-3 py-2">
-              題號
-            </th>
-            <th scope="col" className="px-3 py-2">
-              類型
-            </th>
-            <th scope="col" className="px-3 py-2">
-              小題數
-            </th>
-            <th scope="col" className="px-3 py-2">
-              作答格
-            </th>
-            <th scope="col" className="px-3 py-2">
-              題目摘要
-            </th>
+            {['題號', '類型', '小題數', '作答格', '題目摘要'].map((heading) => (
+              <th key={heading} scope="col" className="px-3 py-2 whitespace-nowrap">
+                {heading}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {questions.map((question) => (
             <tr key={question.number} className="border-b border-slate-300 align-top">
-              <td className="px-3 py-2">
+              <td className="px-3 py-2 whitespace-nowrap">
                 <span className="font-bold">{question.number}</span>
                 {String(question.rawNumber) === String(question.number) ? null : (
                   <span className="block text-sm text-slate-700">原文「{String(question.rawNumber)}」</span>
                 )}
                 <span className="block text-sm text-slate-700">{question.numberCell.a1}</span>
               </td>
-              <td className="px-3 py-2">{question.type === 'group' ? '題組' : '單題'}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{question.type === 'group' ? '題組' : '單題'}</td>
               <td className="px-3 py-2">{question.subQuestions.length}</td>
-              <td className="px-3 py-2">
+              <td className="px-3 py-2 whitespace-nowrap">
                 <ul className="space-y-1">
                   {question.subQuestions.map((sub) => (
                     <li key={sub.order}>
@@ -186,7 +176,7 @@ function QuestionTable({ questions }: { questions: Question[] }) {
                   ))}
                 </ul>
               </td>
-              <td className="px-3 py-2">{question.description.trim() === '' ? <span className="text-slate-700">（沒有題目敘述）</span> : summarize(question.description)}</td>
+              <td className="min-w-64 px-3 py-2">{question.description.trim() === '' ? <span className="text-slate-700">（沒有題目敘述）</span> : summarize(question.description)}</td>
             </tr>
           ))}
         </tbody>

@@ -36,6 +36,18 @@ export const IMPORT_MESSAGES = {
     message: 'Google 試算表服務暫時無法使用。',
     hint: '請確認網路連線後再試；也可以把試算表下載成 .xlsx 後上傳。',
   },
+  fileNotXlsx: {
+    message: '這不是 .xlsx 檔。',
+    hint: '請上傳 Excel 活頁簿（.xlsx）；Google 試算表可以選「檔案 → 下載 → Microsoft Excel (.xlsx)」取得。',
+  },
+  legacyXls: {
+    message: '這是舊版 Excel 檔（.xls）或加了密碼的檔案，系統無法讀取。',
+    hint: '請用 Excel 開啟後選「另存新檔」，存成「Excel 活頁簿 (.xlsx)」並移除密碼，再重新上傳。',
+  },
+  fileUnreadable: {
+    message: '無法讀取這個 .xlsx 檔，檔案可能已損毀。',
+    hint: '請用 Excel 或 Google 試算表開啟，確認內容正常後重新存檔，再上傳一次。',
+  },
   previewNotFound: {
     message: '預覽已過期或不存在。',
     hint: '預覽只保留 30 分鐘，系統重新啟動後也會清除；請重新讀取學習單。',

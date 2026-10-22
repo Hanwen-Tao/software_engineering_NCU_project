@@ -166,14 +166,14 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T067 [P] [US3] 寫 `server/tests/integration/import-xlsx-api.test.ts`：上傳 T2 預覽成功且結果與 Google 假資料的結果相同；超過 5 MB 為 `FILE_TOO_LARGE`；PNG 為 `FILE_NOT_XLSX`；舊版 .xls 為 `FILE_NOT_XLSX` 且 hint 提示另存為 .xlsx；損毀的 ZIP 為 `FILE_UNREADABLE`；缺少 `fileName` 為 `VALIDATION_ERROR`；建立後保存的 `.source.xlsx` 與上傳內容逐位元組相同（FR-022）；上傳的原始內容在匯入前後雜湊相同（FR-005）
-- [ ] T068 [P] [US3] 寫 `web/tests/ImportPage.test.tsx`：Google 停用時顯示原因與設定方式，且 .xlsx 上傳可用；選擇超過 5 MB 的檔案時直接顯示「檔案太大」
+- [X] T067 [P] [US3] 寫 `server/tests/integration/import-xlsx-api.test.ts`：上傳 T2 預覽成功且結果與 Google 假資料的結果相同；超過 5 MB 為 `FILE_TOO_LARGE`；PNG 為 `FILE_NOT_XLSX`；舊版 .xls 為 `FILE_NOT_XLSX` 且 hint 提示另存為 .xlsx；損毀的 ZIP 為 `FILE_UNREADABLE`；缺少 `fileName` 為 `VALIDATION_ERROR`；建立後保存的 `.source.xlsx` 與上傳內容逐位元組相同（FR-022）；上傳的原始內容在匯入前後雜湊相同（FR-005）
+- [X] T068 [P] [US3] 寫 `web/tests/ImportPage.test.tsx`：Google 停用時顯示原因與設定方式，且 .xlsx 上傳可用；選擇超過 5 MB 的檔案時直接顯示「檔案太大」
 
 ### Implementation for User Story 3
 
-- [ ] T069 [US3] 在 `server/src/import/import-service.ts` 加入 `previewXlsx(fileName, buffer)`：以 `XlsxSource` 讀取，其餘與 Google 共用同一段流程；預覽保存原始檔案，`createQuestionSet` 時透過儲存庫寫成 `<id>.source.xlsx`
-- [ ] T070 [US3] 在 `server/src/import/import-routes.ts` 加入 `POST /api/teacher/imports/xlsx?fileName=`：`express.raw({ limit: '5mb', type: () => true })` 接收本文，`fileName` 必填（research R-15）
-- [ ] T071 [US3] 在 `web/src/pages/teacher/ImportPage.tsx` 加入 .xlsx 上傳區（`accept=".xlsx"`、前端先檢查 5 MB 上限、以 `encodeURIComponent` 傳送檔名），Google 停用時把 .xlsx 上傳放在最上方
+- [X] T069 [US3] 在 `server/src/import/import-service.ts` 加入 `previewXlsx(fileName, buffer)`：以 `XlsxSource` 讀取，其餘與 Google 共用同一段流程；預覽保存原始檔案，`createQuestionSet` 時透過儲存庫寫成 `<id>.source.xlsx`
+- [X] T070 [US3] 在 `server/src/import/import-routes.ts` 加入 `POST /api/teacher/imports/xlsx?fileName=`：`express.raw({ limit: '5mb', type: () => true })` 接收本文，`fileName` 必填（research R-15）
+- [X] T071 [US3] 在 `web/src/pages/teacher/ImportPage.tsx` 加入 .xlsx 上傳區（`accept=".xlsx"`、前端先檢查 5 MB 上限、以 `encodeURIComponent` 傳送檔名），Google 停用時把 .xlsx 上傳放在最上方
 
 **Checkpoint**：沒有 Google 憑證也能完整匯入
 
@@ -202,7 +202,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 **Purpose**：端對端測試、文件、追溯與人工驗證
 
-- [ ] T075 [P] 寫 `e2e/import-xlsx.spec.ts`：開啟 `/teacher/import` → 上傳 `tests/fixtures/guided-notes/T2-group.xlsx` → 預覽顯示 4 題、2 題題組 → 按「建立題目集」→ 題目集清單出現該項目
+- [X] T075 [P] 寫 `e2e/import-xlsx.spec.ts`：開啟 `/teacher/import` → 上傳 `tests/fixtures/guided-notes/T2-group.xlsx` → 預覽顯示 4 題、2 題題組 → 按「建立題目集」→ 題目集清單出現該項目
 - [ ] T076 ⚠️ **待大組會議決策單 2-12 同意並寫進共同需求基準 v1.0 後才執行**：刪除題目集（FR-025）：儲存庫加上 `delete(id)`（同時刪除 `.json` 與 `.source.xlsx`）、`DELETE /api/teacher/question-sets/{id}`、`web/src/components/ConfirmDialog.tsx`、題目集清單的刪除按鈕（刪除前再次確認），並在 `server/tests/integration/question-sets-api.test.ts` 加入刪除成功與 `QUESTION_SET_NOT_FOUND` 的案例；完成後把 spec 的 FR-025 移回功能需求並改標基準的正式編號；大組不同意則刪除 FR-025 與本任務
 - [ ] T077 [P] 更新 `README.md`「開發環境」：`npm install`、`Copy-Item .env.example .env`、`npm run dev`、`npm run build` 與 `npm start`、`npm test`、`npm run check:secrets`，以及 Google 服務帳號設定的連結（手冊 3.4）；說明新增的環境變數
 - [ ] T078 [P] 在 `docs/traceability.md` 加入 001 的對應列：R2、E1、E4-4、Q1～Q10 → FR 編號 → 程式位置 → 測試檔

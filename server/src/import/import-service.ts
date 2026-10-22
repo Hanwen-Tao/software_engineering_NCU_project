@@ -12,6 +12,7 @@ import type { GoogleImport } from '../guided-notes/google-auth';
 import { parseSpreadsheetUrl } from '../guided-notes/google-sheets-url';
 import { type ParseOptions, detectHeader, parseGuidedNotes } from '../guided-notes/parser';
 import { SourceError, type WorkbookSnapshot } from '../guided-notes/source';
+import { XlsxSource } from '../guided-notes/xlsx-source';
 import { ApiError } from '../http/api-error';
 import type { Logger } from '../logger';
 import { type QuestionSetRepository, toQuestionSetSummary } from '../question-sets/question-set-repository';
@@ -70,6 +71,17 @@ export class ImportService {
       throw this.googleError(error, status.serviceAccountEmail);
     }
     return this.createPreview({ kind: 'google', spreadsheetId: parsed.spreadsheetId, title: workbook.title, gid: parsed.gid }, workbook);
+  }
+
+  /** 上傳的 .xlsx（User Story 3）：與 Google 共用同一段流程；預覽保留原始檔案，建立題目集時一併保存（FR-022）。 */
+  async previewXlsx(fileName: string, data: Buffer): Promise<ImportPreview> {
+    let workbook: WorkbookSnapshot;
+    try {
+      workbook = await new XlsxSource(fileName, data, { onWarning: (message) => this.deps.logger.warn({ fileName }, message) }).readWorkbook();
+    } catch (error) {
+      throw this.xlsxError(error);
+    }
+    return this.createPreview({ kind: 'xlsx', fileName, title: workbook.title, data }, workbook);
   }
 
   async selectSheet(previewId: string, sheetName: string): Promise<ImportPreview> {
@@ -178,6 +190,18 @@ export class ImportService {
       throw new ApiError('PREVIEW_NOT_FOUND', IMPORT_MESSAGES.previewNotFound.message, { hint: IMPORT_MESSAGES.previewNotFound.hint });
     }
     return preview;
+  }
+
+  private xlsxError(error: unknown): Error {
+    if (!(error instanceof SourceError)) {
+      return error instanceof Error ? error : new Error(String(error));
+    }
+    this.deps.logger.warn({ kind: error.kind, reason: error.message }, '讀取上傳的 .xlsx 失敗');
+    if (error.kind === 'not-xlsx') {
+      const { message, hint } = error.legacyFormat ? IMPORT_MESSAGES.legacyXls : IMPORT_MESSAGES.fileNotXlsx;
+      return new ApiError('FILE_NOT_XLSX', message, { hint, cause: error });
+    }
+    return new ApiError('FILE_UNREADABLE', IMPORT_MESSAGES.fileUnreadable.message, { hint: IMPORT_MESSAGES.fileUnreadable.hint, cause: error });
   }
 
   private googleError(error: unknown, serviceAccountEmail: string): Error {
