@@ -8,12 +8,12 @@
 
 | 項目 | 確認方式 | 需要的版本 |
 |---|---|---|
-| Node.js | `node -v` | 22.12 以上（Vite 8、Vitest 5 的要求） |
+| Node.js | `node -v` | 22.22 以上（React Router 8 的要求；Vite 8、Vitest 5 要求 22.12 以上） |
 | npm | `npm -v` | 隨 Node 安裝 |
 | Git | `git --version` | 任何近期版本 |
 | Google 服務帳號（只有 Google 情境需要） | 手冊 3.4 | 已啟用 Google Sheets API、已下載 JSON 金鑰 |
 
-Node 版本太舊時，到 <https://nodejs.org> 下載 22 LTS 最新版重新安裝。
+Node 版本太舊時，到 <https://nodejs.org> 下載 22 LTS 最新版重新安裝；版本不夠時 `npm install` 會出現 `EBADENGINE` 警告。
 
 ## 2. 安裝與設定
 

@@ -9,7 +9,7 @@
 
 | # | 主題 | 決定 |
 |---|---|---|
-| R-01 | 執行環境與語言 | Node.js 22（≥ 22.12）、TypeScript 6.0，strict 模式 |
+| R-01 | 執行環境與語言 | Node.js 22（≥ 22.22）、TypeScript 6.0，strict 模式 |
 | R-02 | 專案結構 | npm workspaces：`shared/`、`server/`、`web/` |
 | R-03 | 後端執行方式 | 以 tsx 直接執行 TypeScript；型別檢查用 `tsc --noEmit` |
 | R-04 | HTTP 框架 | Express 5.3，REST + JSON，老師端 API 統一在 `/api/teacher` 之下 |
@@ -36,16 +36,17 @@
 
 ## R-01 執行環境與語言
 
-- **Decision**：Node.js 22，最低 22.12；TypeScript 6.0（`~6.0.3`），開啟 `strict`、`noUncheckedIndexedAccess`、
+- **Decision**：Node.js 22，最低 22.22；TypeScript 6.0（`~6.0.3`），開啟 `strict`、`noUncheckedIndexedAccess`、
   `exactOptionalPropertyTypes`、`verbatimModuleSyntax`，並開啟 `erasableSyntaxOnly`（不使用 `enum`、
   `namespace` 與建構子參數屬性）。
-- **Rationale**：組員電腦已安裝 Node 22；Vite 8 與 Vitest 5 要求 Node ≥ 22.12，所以 quickstart 會請組員
-  先執行 `node -v` 確認版本。TypeScript 6.0 是目前仍以 JavaScript 實作的最後一個主要版本，周邊工具相容性最好；
+- **Rationale**：組員電腦已安裝 Node 22；Vite 8 與 Vitest 5 要求 Node ≥ 22.12，React Router 8（npm 上所有 8.x）
+  要求 ≥ 22.22，所以下限取 22.22，quickstart 會請組員先執行 `node -v` 確認版本（2026-10-22 平行開發討論串交叉審查時發現）。TypeScript 6.0 是目前仍以 JavaScript 實作的最後一個主要版本，周邊工具相容性最好；
   只用「可直接移除型別」的語法，日後升級 TypeScript 7 或改用 Node 內建的型別移除都不必改程式。
 - **Alternatives considered**：
   - TypeScript 7.0（2026-07 發布，原生編譯器，型別檢查快很多）：程式化 API 還在調整，部分工具尚未支援；
     本專題程式量小，速度不是瓶頸。
   - Node 24 LTS：組員要重新安裝，沒有必要。
+  - 改用 React Router 7（支援 Node 20）以保留 22.12 下限：版本不夠的組員只要更新 Node 22 的小版本，不值得為此使用舊版。
 
 ## R-02 專案結構：npm workspaces
 

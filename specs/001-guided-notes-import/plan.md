@@ -18,7 +18,7 @@ React 19 + Vite + Tailwind CSS；研究用原型已確認解析演算法對 T1�
 
 ## Technical Context
 
-**Language/Version**: TypeScript 6.0（strict、`erasableSyntaxOnly`），Node.js 22.12 以上
+**Language/Version**: TypeScript 6.0（strict、`erasableSyntaxOnly`），Node.js 22.22 以上
 
 **Primary Dependencies**：
 
