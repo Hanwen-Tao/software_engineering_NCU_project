@@ -1,0 +1,55 @@
+@startuml 005-fairness-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 005 公平機制：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+
+package "老師畫面" {
+  [建立活動／準備中控制\n（選擇排名規則）] as RulePicker
+}
+
+package "各頁面（002、004）" #EEF5FF {
+  [老師矩陣、結果頁] as TeacherViews
+  [學生結果畫面] as StudentViews
+  [大螢幕] as ScreenViews
+  [CSV] as Csv
+}
+
+package "伺服器" {
+  [活動服務（002）\n保存規則選擇；只有準備中能改] as ActivityService
+  [判定器（003）] as Judge
+  interface "排名規則" as RankingRule
+  [純速度規則（003）] as SpeedRule
+  [均分上限規則\n（上限 = ⌈題數 ÷ 組數⌉）] as CapRule
+  [上限計算] as CapCalc
+  [事件紀錄（003）] as EventLog
+}
+
+database "本機資料\n（活動、規則、事件紀錄）" as LocalData
+
+Teacher --> RulePicker
+RulePicker --> ActivityService : 選擇規則
+ActivityService --> LocalData
+Judge --> ActivityService : 讀取本次規則
+Judge --> RankingRule : 依規則計算
+SpeedRule ..|> RankingRule
+CapRule ..|> RankingRule
+CapRule --> CapCalc
+Judge --> EventLog : 讀取被接受的提交
+Judge --> TeacherViews : 原始順位、最終順位、說明
+Judge --> StudentViews : 結束後才送
+Judge --> ScreenViews : 結束後才送
+Judge --> Csv
+
+note right of CapRule
+  依序號由小到大逐筆處理：
+  題目還沒有成功組、而且該組還沒達上限 → 成功；
+  已達上限 → 跳過，保留原始順位，由後面的組遞補（D7）。
+end note
+
+note bottom of Judge
+  003 的提交、驗證、序號與事件紀錄都不修改；
+  只新增一個排名規則實作（E3、D11）。
+end note
+@enduml

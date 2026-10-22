@@ -1,0 +1,32 @@
+@startuml 005-fairness-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 005 公平機制：時序圖（範例：4 題、2 組、上限 2）
+
+participant "判定器（003）" as Judge
+participant "事件紀錄" as Log
+participant "均分上限規則" as Cap
+participant "結果（004）" as Result
+
+Judge -> Log : 依序號讀取被接受的提交
+Log --> Judge : 序號 1：第 1 組第 1 題、序號 2：第 2 組第 1 題、序號 3：第 1 組第 2 題、\n序號 4：第 2 組第 2 題、序號 5：第 1 組第 3 題、序號 6：第 2 組第 3 題、序號 7：第 2 組第 4 題
+Judge -> Cap : 判定（題數 4、組數 2）
+Cap -> Cap : 上限 = ⌈4 ÷ 2⌉ = 2
+
+group 逐筆處理
+  Cap -> Cap : 序號 1：第 1 題沒有成功組、第 1 組 0 題 → 成功（第 1 組 1 題）
+  Cap -> Cap : 序號 2：第 1 題已有成功組 → 最終順位 2
+  Cap -> Cap : 序號 3：第 2 題沒有成功組、第 1 組 1 題 → 成功（第 1 組 2 題，達上限）
+  Cap -> Cap : 序號 4：第 2 題已有成功組 → 最終順位 2
+  Cap -> Cap : 序號 5：第 1 組已達上限 2 題 → 跳過\n（保留原始順位 1，記錄跳過原因）
+  Cap -> Cap : 序號 6：第 3 題沒有成功組、第 2 組 0 題 → 遞補成功\n（說明：遞補：第 1 組已達上限）
+  Cap -> Cap : 序號 7：第 4 題沒有成功組、第 2 組 1 題 → 成功（第 2 組 2 題）
+end
+
+Cap --> Judge : 每題成功組，以及每筆的原始順位、最終順位與說明
+Judge --> Result : 結果頁與 CSV 顯示原始順位、最終順位、跳過原因
+
+note over Judge, Cap
+  純速度下同一份紀錄：第 1 組成功第 1、2、3 題，第 2 組成功第 4 題。
+  均分上限：兩組各 2 題。
+end note
+@enduml
