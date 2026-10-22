@@ -6,6 +6,8 @@ export interface StubRequest {
   path: string;
   /** JSON 本文已解析；其他本文（例如上傳的檔案）原樣保留；沒有本文為 null。 */
   body: unknown;
+  /** `Authorization` 標頭；沒有時為 null。 */
+  authorization: string | null;
 }
 
 export type StubResponse = { status: number; body?: unknown } | 'network-error';
@@ -23,6 +25,7 @@ export function stubFetch(handler: (request: StubRequest) => StubResponse | Prom
       method: init.method ?? 'GET',
       path: `${url.pathname}${url.search}`,
       body: isJson ? JSON.parse(init.body as string) : (init.body ?? null),
+      authorization: new Headers(init.headers).get('Authorization'),
     };
     requests.push(request);
     const response = await handler(request);

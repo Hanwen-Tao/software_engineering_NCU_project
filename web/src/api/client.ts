@@ -11,8 +11,11 @@ import {
   type QuestionSetSummary,
   QuestionSetSummarySchema,
   type SelectSheetRequest,
+  type TeacherSessionRequest,
+  TeacherSessionResponseSchema,
   XLSX_CONTENT_TYPE,
 } from '@buzzer/shared';
+import { clearTeacherToken, readTeacherToken, writeTeacherToken } from '../session/tab-storage';
 import { CLIENT_MESSAGES } from './messages';
 
 /** 伺服器的錯誤代碼，加上前端自己判斷的兩種：連不到伺服器、回應格式不對。 */
@@ -41,9 +44,31 @@ interface ResponseSchema<T> {
   parse(data: unknown): T;
 }
 
+const TEACHER = '/api/teacher';
+
+/** 憑證失效時要回到 PIN 畫面的訂閱者（`TeacherGate`）。 */
+const teacherAuthListeners = new Set<() => void>();
+
+/** 任何老師 API 回傳 `TEACHER_AUTH_REQUIRED` 時通知；回傳取消訂閱的函式（002 research R-01）。 */
+export function onTeacherAuthRequired(listener: () => void): () => void {
+  teacherAuthListeners.add(listener);
+  return () => {
+    teacherAuthListeners.delete(listener);
+  };
+}
+
+/** 老師 API 附上分頁保存的老師憑證；學生與大螢幕的 API 不附上。 */
+function withTeacherToken(path: string, init: RequestInit): RequestInit {
+  const token = path.startsWith(`${TEACHER}/`) ? readTeacherToken() : null;
+  if (token === null) return init;
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', `Bearer ${token}`);
+  return { ...init, headers };
+}
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(path, init);
+    return await fetch(path, withTeacherToken(path, init));
   } catch {
     throw new ApiRequestError('NETWORK_ERROR', CLIENT_MESSAGES.network.message, { hint: CLIENT_MESSAGES.network.hint });
   }
@@ -66,6 +91,10 @@ function toRequestError(status: number, body: unknown): ApiRequestError {
     return new ApiRequestError('BAD_RESPONSE', message, { hint, status });
   }
   const { code, message, hint, details } = parsed.data.error;
+  if (code === 'TEACHER_AUTH_REQUIRED') {
+    clearTeacherToken();
+    for (const listener of teacherAuthListeners) listener();
+  }
   return new ApiRequestError(code, message, { hint, status, details });
 }
 
@@ -93,7 +122,16 @@ function json(method: 'POST' | 'PUT', body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-const TEACHER = '/api/teacher';
+/** 驗證老師 PIN；正確時把老師憑證存在這個分頁（FR-001）。 */
+export async function createTeacherSession(pin: string): Promise<void> {
+  const { token } = await request(`${TEACHER}/session`, json('POST', { pin } satisfies TeacherSessionRequest), TeacherSessionResponseSchema);
+  writeTeacherToken(token);
+}
+
+/** 確認分頁保存的老師憑證仍然有效；無效時丟出 `TEACHER_AUTH_REQUIRED`（並清掉憑證）。 */
+export function checkTeacherSession(): Promise<void> {
+  return requestNoContent(`${TEACHER}/session`, { method: 'GET' });
+}
 
 export function getImportCapabilities(): Promise<ImportCapabilities> {
   return request(`${TEACHER}/imports/capabilities`, { method: 'GET' }, ImportCapabilitiesSchema);

@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
-import { type StubRequest, type StubResponse, apiError, stubFetch } from './helpers/fetch-stub';
+import { type StubRequest, type StubResponse, apiError } from './helpers/fetch-stub';
 import { noHeaderPreview, summarySample, t2Preview } from './helpers/preview-sample';
+import { stubTeacherFetch } from './helpers/teacher';
 
 const EMAIL = 'quiz-import@example-project.iam.gserviceaccount.com';
 const T2_URL = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit#gid=0';
@@ -13,7 +14,7 @@ const googleEnabled: StubResponse = { status: 200, body: { google: { enabled: tr
 
 /** 模擬伺服器：capabilities 之外的請求交給 `routes`。 */
 function server(routes: (request: StubRequest) => StubResponse | undefined) {
-  return stubFetch((request) => {
+  return stubTeacherFetch((request) => {
     if (request.path === '/api/teacher/imports/capabilities') return googleEnabled;
     if (request.method === 'GET' && request.path === '/api/teacher/question-sets') return { status: 200, body: { items: [] } };
     return routes(request) ?? apiError(404, 'NOT_FOUND', `測試沒有處理 ${request.method} ${request.path}`);
@@ -42,7 +43,7 @@ describe('ImportPage：從 Google 試算表匯入', () => {
   });
 
   it('Google 停用時說明原因與設定方式', async () => {
-    stubFetch(() => ({
+    stubTeacherFetch(() => ({
       status: 200,
       body: {
         google: { enabled: false, reason: 'NO_CREDENTIALS', message: '尚未設定 Google 服務帳號，目前無法從 Google 試算表匯入。', hint: '請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS，或改用下方的 .xlsx 上傳。' },
@@ -148,7 +149,7 @@ describe('ImportPage：從 Google 試算表匯入', () => {
 
   it('連不到伺服器時說明原因，可以重新載入', async () => {
     let online = false;
-    stubFetch(() => (online ? googleEnabled : 'network-error'));
+    stubTeacherFetch(() => (online ? googleEnabled : 'network-error'));
     renderImportPage();
     expect((await screen.findByRole('alert')).textContent).toContain('無法連線到系統，請確認系統仍在執行。');
     online = true;
@@ -172,7 +173,7 @@ describe('ImportPage：上傳 .xlsx', () => {
   }
 
   it('Google 停用時說明原因，.xlsx 上傳放在最上方且可以使用', async () => {
-    stubFetch(() => googleDisabled);
+    stubTeacherFetch(() => googleDisabled);
     renderImportPage();
     const headings = (await screen.findAllByRole('heading', { level: 2 })).map((heading) => heading.textContent);
     expect(headings).toEqual(['上傳 .xlsx 檔案匯入', '從 Google 試算表匯入']);
@@ -189,7 +190,7 @@ describe('ImportPage：上傳 .xlsx', () => {
   });
 
   it('選擇超過 5 MB 的檔案時直接顯示「檔案太大」，不上傳', async () => {
-    const { requests } = stubFetch(() => googleDisabled);
+    const { requests } = stubTeacherFetch(() => googleDisabled);
     renderImportPage();
     await screen.findByLabelText('選擇 .xlsx 檔案');
     chooseFile(new File([new Uint8Array(5 * 1024 * 1024 + 1)], '很大的學習單.xlsx'));
@@ -201,7 +202,7 @@ describe('ImportPage：上傳 .xlsx', () => {
   });
 
   it('上傳 → 預覽 → 建立：檔名經過網址編碼，本文是檔案本身', async () => {
-    const { requests } = stubFetch((request) => {
+    const { requests } = stubTeacherFetch((request) => {
       if (request.path === '/api/teacher/imports/capabilities') return googleDisabled;
       if (request.method === 'POST' && request.path.startsWith('/api/teacher/imports/xlsx?')) return { status: 200, body: xlsxPreview() };
       if (request.method === 'POST' && request.path === '/api/teacher/question-sets') {
@@ -225,7 +226,7 @@ describe('ImportPage：上傳 .xlsx', () => {
   });
 
   it('伺服器判斷不是 .xlsx 時顯示原因與下一步，可以重新選檔', async () => {
-    stubFetch((request) => {
+    stubTeacherFetch((request) => {
       if (request.path === '/api/teacher/imports/capabilities') return googleDisabled;
       return apiError(415, 'FILE_NOT_XLSX', '這是舊版 Excel 檔（.xls）或加了密碼的檔案，系統無法讀取。', '請用 Excel 開啟後選「另存新檔」，存成「Excel 活頁簿 (.xlsx)」並移除密碼，再重新上傳。');
     });

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { enterTeacherPin, teacherHeaders } from './helpers/teacher';
 
 // User Story 3 的完整流程（quickstart 情境 A 的 T2）：不需要 Google 憑證，CI 也能執行。
 const T2 = fileURLToPath(new URL('../tests/fixtures/guided-notes/T2-group.xlsx', import.meta.url));
@@ -9,6 +10,7 @@ test('上傳 T2 → 預覽 4 題、2 題題組 → 建立題目集 → 題目集
   const name = `E2E T2 學習單 ${Date.now()}`;
 
   await page.goto('/teacher/import');
+  await enterTeacherPin(page);
   await page.getByLabel('選擇 .xlsx 檔案').setInputFiles(T2);
   await page.getByRole('button', { name: '上傳並讀取' }).click();
 
@@ -33,14 +35,16 @@ test('上傳 T2 → 預覽 4 題、2 題題組 → 建立題目集 → 題目集
 });
 
 test('取消預覽後回到匯入頁，不建立題目集', async ({ page }) => {
+  const headers = await teacherHeaders(page.request);
   await page.goto('/teacher/import');
+  await enterTeacherPin(page);
   await page.getByLabel('選擇 .xlsx 檔案').setInputFiles(T2);
   await page.getByRole('button', { name: '上傳並讀取' }).click();
   await expect(page.getByRole('heading', { name: '預覽辨識結果' })).toBeVisible();
-  const before = await page.request.get('/api/teacher/question-sets').then((res) => res.json());
+  const before = await page.request.get('/api/teacher/question-sets', { headers }).then((res) => res.json());
 
   await page.getByRole('button', { name: '取消' }).click();
   await expect(page.getByText('已取消匯入，沒有建立題目集。')).toBeVisible();
-  const after = await page.request.get('/api/teacher/question-sets').then((res) => res.json());
+  const after = await page.request.get('/api/teacher/question-sets', { headers }).then((res) => res.json());
   expect(after.items).toHaveLength(before.items.length);
 });

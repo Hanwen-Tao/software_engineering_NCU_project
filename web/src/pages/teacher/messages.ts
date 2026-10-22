@@ -13,3 +13,10 @@ export const IMPORT_PAGE_MESSAGES = {
   previewExpired: '預覽已過期，請重新讀取。',
   cancelled: '已取消匯入，沒有建立題目集。',
 };
+
+/** 老師 PIN 畫面自己顯示的訊息（002 FR-001、FR-002）；PIN 錯誤時直接顯示伺服器的訊息。 */
+export const TEACHER_GATE_MESSAGES = {
+  intro: '老師頁面需要老師 PIN。PIN 是 .env 裡 TEACHER_PIN 的值；沒有設定時，請看啟動系統的終端機視窗。',
+  expired: '老師身分已失效（例如系統重新啟動），請重新輸入老師 PIN。',
+  checking: '正在確認老師身分…',
+};

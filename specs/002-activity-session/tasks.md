@@ -74,20 +74,20 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### 前端：分頁保存與老師驗證
 
-- [ ] T020 [P] 建立 `web/src/session/tab-storage.ts`：包裝 `sessionStorage` 的讀、寫、刪，每個操作都用 try/catch，無法使用時當成沒有資料；鍵 `buzzer.teacherToken`（字串）與 `buzzer.student`（`StudentIdentity`，讀取時以 schema 驗證，不符合就刪除並回傳 `null`），R-10；並寫 `web/tests/tab-storage.test.ts`
-- [ ] T021 修改 `web/src/api/client.ts`：有老師憑證時附上 `Authorization: Bearer`；收到 `TEACHER_AUTH_REQUIRED` 時清掉憑證並通知訂閱者（`onTeacherAuthRequired(listener)`）；新增 `createTeacherSession(pin)`、`checkTeacherSession()`；在 `web/tests/api-client.test.ts` 加入附上憑證、401 時清掉憑證並通知的測試
-- [ ] T022 [P] 寫 `web/tests/teacher-gate.test.tsx`：沒有憑證時只顯示「輸入老師 PIN」，看不到任何老師功能；PIN 錯誤時顯示「PIN 不正確」並停在輸入畫面；PIN 正確後顯示子頁面並保存憑證；有憑證但 `checkTeacherSession` 回 401 時回到 PIN 畫面；之後任何 API 回 `TEACHER_AUTH_REQUIRED` 時也回到 PIN 畫面
-- [ ] T023 建立 `web/src/pages/teacher/TeacherGate.tsx`：PIN 輸入（`type="password"`、`autoComplete="off"`）、送出中狀態、錯誤訊息（`ErrorMessage`）；通過後以 `<Outlet />` 顯示老師頁面；訂閱 `onTeacherAuthRequired` 回到 PIN 畫面（FR-001、FR-002）
-- [ ] T024 修改 `web/src/App.tsx` 的路由（R-10）：`/` 為新的 `web/src/pages/HomePage.tsx`（選擇身分：老師、學生、大螢幕三個大按鈕）；`/teacher` 之下全部包在 `TeacherGate` 與老師用的 `Layout` 裡：`/teacher`（`web/src/pages/teacher/TeacherHomePage.tsx`：活動、匯入學習單、題目集）、001 的 `/teacher/import`、`/teacher/question-sets` 不變；`Layout` 的導覽加上「活動」；`web/tests/app.test.tsx` 改為驗證新的首頁與 `/teacher` 需要 PIN
-- [ ] T025 建立 `e2e/helpers/teacher.ts`（`enterTeacherPin(page)`：在 PIN 畫面輸入 `process.env.E2E_TEACHER_PIN` 並等待老師首頁）；修改 001 的 `e2e/import-xlsx.spec.ts` 與 `e2e/smoke.spec.ts`：開啟老師頁面後先輸入 PIN；題目集清單不再假設一開始是空的（T007 已放入 T2 題目集）
+- [X] T020 [P] 建立 `web/src/session/tab-storage.ts`：包裝 `sessionStorage` 的讀、寫、刪，每個操作都用 try/catch，無法使用時當成沒有資料；鍵 `buzzer.teacherToken`（字串）與 `buzzer.student`（`StudentIdentity`，讀取時以 schema 驗證，不符合就刪除並回傳 `null`），R-10；並寫 `web/tests/tab-storage.test.ts`
+- [X] T021 修改 `web/src/api/client.ts`：有老師憑證時附上 `Authorization: Bearer`；收到 `TEACHER_AUTH_REQUIRED` 時清掉憑證並通知訂閱者（`onTeacherAuthRequired(listener)`）；新增 `createTeacherSession(pin)`、`checkTeacherSession()`；在 `web/tests/api-client.test.ts` 加入附上憑證、401 時清掉憑證並通知的測試
+- [X] T022 [P] 寫 `web/tests/teacher-gate.test.tsx`：沒有憑證時只顯示「輸入老師 PIN」，看不到任何老師功能；PIN 錯誤時顯示「PIN 不正確」並停在輸入畫面；PIN 正確後顯示子頁面並保存憑證；有憑證但 `checkTeacherSession` 回 401 時回到 PIN 畫面；之後任何 API 回 `TEACHER_AUTH_REQUIRED` 時也回到 PIN 畫面
+- [X] T023 建立 `web/src/pages/teacher/TeacherGate.tsx`：PIN 輸入（`type="password"`、`autoComplete="off"`）、送出中狀態、錯誤訊息（`ErrorMessage`）；通過後以 `<Outlet />` 顯示老師頁面；訂閱 `onTeacherAuthRequired` 回到 PIN 畫面（FR-001、FR-002）
+- [X] T024 修改 `web/src/App.tsx` 的路由（R-10）：`/` 為新的 `web/src/pages/HomePage.tsx`（選擇身分：老師、學生、大螢幕三個大按鈕）；`/teacher` 之下全部包在 `TeacherGate` 與老師用的 `Layout` 裡：`/teacher`（`web/src/pages/teacher/TeacherHomePage.tsx`：活動、匯入學習單、題目集）、001 的 `/teacher/import`、`/teacher/question-sets` 不變；`Layout` 的導覽加上「活動」；`web/tests/app.test.tsx` 改為驗證新的首頁與 `/teacher` 需要 PIN
+- [X] T025 建立 `e2e/helpers/teacher.ts`（`enterTeacherPin(page)`：在 PIN 畫面輸入 `process.env.E2E_TEACHER_PIN` 並等待老師首頁）；修改 001 的 `e2e/import-xlsx.spec.ts` 與 `e2e/smoke.spec.ts`：開啟老師頁面後先輸入 PIN；題目集清單不再假設一開始是空的（T007 已放入 T2 題目集）
 
 ### 即時通道骨架與測試工具
 
-- [ ] T026 修改 `server/src/realtime/socket.ts`：`attachRealtime(httpServer, deps)`，`deps` 含 `teacherAuth`、`logger`；伺服器設定 `pingInterval: 10000`、`pingTimeout: 5000`（R-09）；握手時若有 `auth.teacherToken` 就以 `teacherAuth.verify` 驗證，成功時在 `socket.data.teacher` 記下 `TeacherSession`，失敗時不拒絕連線；建立 `server/src/realtime/activity-channel.ts` 的事件註冊骨架：每個事件先檢查有回覆函式（沒有就忽略）、以 shared schema 驗證內容（失敗回覆 `VALIDATION_ERROR`）、`ApiError` 轉成 `{ ok: false, error }`、其他錯誤回覆 `INTERNAL_ERROR` 並只把細節寫進 log；002 沒有定義的事件不處理
-- [ ] T027 [P] 建立 `server/tests/helpers/fake-question-set-repository.ts`（記憶體中的 `QuestionSetRepository`，預設放入 `tests/fixtures/question-sets/T2-group.json` 與它的 .xlsx）與 `server/tests/helpers/realtime-harness.ts`：在連接埠 0 啟動完整伺服器（暫存資料目錄、假時鐘、依序產生的編號）、建立 `socket.io-client` 連線（`transports: ['websocket']`）、記錄每個連線收到的全部事件與回覆、提供 `waitFor(條件, 逾時)`、`stop()` 與「用同一個資料目錄重新啟動」（R-11）
-- [ ] T028 [P] 建立 `web/src/realtime/socket.ts`：`createSocket(auth?)` 建立 `socket.io-client` 連線，設定 `reconnectionDelay: 500`、`reconnectionDelayMax: 1500`、`randomizationFactor: 0.3`；頁面回到前景（`visibilitychange`）或瀏覽器回報網路恢復（`online`）時，若仍未連線就立刻呼叫 `socket.connect()`（R-09）
-- [ ] T029 寫 `web/tests/use-activity-channel.test.tsx`（以假的 socket）：每次 `connect` 都送出呼叫端提供的加入事件；加入回覆與廣播的快照以「`revision` 比目前小就忽略，否則整份取代」更新；切換到另一個活動時先清掉快照與版本號；連線狀態依 `connect`、`disconnect`、`connect_error` 變成「已連線」「重新連線中」；加入回覆錯誤時提供錯誤給畫面
-- [ ] T030 建立 `web/src/realtime/useActivityChannel.ts`（T029 的行為；003～006 共用，R-10）
+- [X] T026 修改 `server/src/realtime/socket.ts`：`attachRealtime(httpServer, deps)`，`deps` 含 `teacherAuth`、`logger`；伺服器設定 `pingInterval: 10000`、`pingTimeout: 5000`（R-09）；握手時若有 `auth.teacherToken` 就以 `teacherAuth.verify` 驗證，成功時在 `socket.data.teacher` 記下 `TeacherSession`，失敗時不拒絕連線；建立 `server/src/realtime/activity-channel.ts` 的事件註冊骨架：每個事件先檢查有回覆函式（沒有就忽略）、以 shared schema 驗證內容（失敗回覆 `VALIDATION_ERROR`）、`ApiError` 轉成 `{ ok: false, error }`、其他錯誤回覆 `INTERNAL_ERROR` 並只把細節寫進 log；002 沒有定義的事件不處理
+- [X] T027 [P] 建立 `server/tests/helpers/fake-question-set-repository.ts`（記憶體中的 `QuestionSetRepository`，預設放入 `tests/fixtures/question-sets/T2-group.json` 與它的 .xlsx）與 `server/tests/helpers/realtime-harness.ts`：在連接埠 0 啟動完整伺服器（暫存資料目錄、假時鐘、依序產生的編號）、建立 `socket.io-client` 連線（`transports: ['websocket']`）、記錄每個連線收到的全部事件與回覆、提供 `waitFor(條件, 逾時)`、`stop()` 與「用同一個資料目錄重新啟動」（R-11）
+- [X] T028 [P] 建立 `web/src/realtime/socket.ts`：`createSocket(auth?)` 建立 `socket.io-client` 連線，設定 `reconnectionDelay: 500`、`reconnectionDelayMax: 1500`、`randomizationFactor: 0.3`；頁面回到前景（`visibilitychange`）或瀏覽器回報網路恢復（`online`）時，若仍未連線就立刻呼叫 `socket.connect()`（R-09）
+- [X] T029 寫 `web/tests/use-activity-channel.test.tsx`（以假的 socket）：每次 `connect` 都送出呼叫端提供的加入事件；加入回覆與廣播的快照以「`revision` 比目前小就忽略，否則整份取代」更新；切換到另一個活動時先清掉快照與版本號；連線狀態依 `connect`、`disconnect`、`connect_error` 變成「已連線」「重新連線中」；加入回覆錯誤時提供錯誤給畫面
+- [X] T030 建立 `web/src/realtime/useActivityChannel.ts`（T029 的行為；003～006 共用，R-10）
 
 **Checkpoint**：老師頁面需要 PIN、001 的測試與端對端測試在加上 PIN 後全部通過；即時通道可以連線但還沒有活動事件
 
