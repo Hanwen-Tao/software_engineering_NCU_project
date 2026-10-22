@@ -10,15 +10,19 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 |---|---|
 | **開發路線圖（時程、關卡、分工）** | [docs/team/開發路線圖.md](docs/team/開發路線圖.md) |
 | 共同需求基準（與 OpenSpec 組共用的需求編號） | [docs/共同需求基準.md](docs/共同需求基準.md) |
+| 需求追溯表（需求 → spec → 程式 → 測試） | [docs/traceability.md](docs/traceability.md) |
+| 組員上手指南（第一週要做的事、審 PR、勾 checklist） | [docs/team/組員上手指南.md](docs/team/組員上手指南.md) |
+| 大組會議決策單 | [docs/team/大組會議決策單.md](docs/team/大組會議決策單.md) |
+| 技術驗證紀錄（plan 之前先做的小實驗與結論） | [docs/team/技術驗證紀錄.md](docs/team/技術驗證紀錄.md) |
 | SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
-| 各步驟提示詞草稿 | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
+| 各步驟提示詞草稿（含 001～006 的 specify 提示詞） | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
 | 期末專題研究與方案建議 | [docs/team/期末專題研究與方案建議.md](docs/team/期末專題研究與方案建議.md) |
 | 憲章 | `.specify/memory/constitution.md`（待建立） |
 | 子功能規格（spec、plan、tasks…） | `specs/` |
 | 圖表（.puml 與 PNG） | [diagrams/](diagrams/) |
 | 人工測試紀錄 | [docs/manual-tests/](docs/manual-tests/) |
 | AI 對話紀錄 | [docs/ai-logs/](docs/ai-logs/) |
-| Guided Notes 測試資料 | [tests/fixtures/guided-notes/](tests/fixtures/guided-notes/) |
+| Guided Notes 測試資料（T1～T5 與預期解析結果） | [tests/fixtures/guided-notes/](tests/fixtures/guided-notes/) |
 
 ## 子功能規劃
 
@@ -36,7 +40,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | 工具 | 安裝或確認方式 |
 |---|---|
 | Git | `git --version` |
-| Node.js 22 與 npm | `node --version` |
+| Node.js 22.22 以上與 npm | `node --version` |
 | Python 3.11 以上與 uv | `uv --version` |
 | specify-cli 1.2.1 | `uv tool install specify-cli==1.2.1`，確認：`specify version` |
 | Claude Code | `claude --version` |
