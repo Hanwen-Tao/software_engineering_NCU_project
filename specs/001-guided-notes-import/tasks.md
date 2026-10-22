@@ -15,7 +15,7 @@ description: "001 Guided Notes 匯入的實作任務清單"
 **Organization**: 依 user story 分階段。US2（解析器）是所有匯入情境的核心，而且只需要 .xlsx 測試資料，排在
 同為 P1 的 US1 之前；其餘依優先順序排列。
 
-**Gate**：依憲章品質關卡 1，`checklists/requirements-quality.md` 由非負責人的組員全部勾選後，才可以開始 Phase 2 以後的 Phase。例外：Phase 1（Setup）只建骨架、建置設定與 CI，不實作需求，可以在勾選前先做；勾選完畢、組員 Approve 之前，本子功能不得合併到 main。
+**Gate**：依憲章品質關卡 1（2026-10-22 修訂），`checklists/requirements-quality.md` 由非負責人的組員全部勾選、組員 Approve 之後，本子功能才可以合併到 main；implement 可以在勾選前開始，勾選時發現需求問題，先改文件再改程式與測試。
 implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下一個（品質關卡 3）。
 
 ## Format: `[ID] [P?] [Story] Description`
