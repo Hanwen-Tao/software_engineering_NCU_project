@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { ACTIVITY_CODE_ALPHABET, ActivitySchema, ActivitySummarySchema, PHASE_LABELS, PhaseTransitionSchema } from '../../src';
+import { TEACHER_SESSION_ID, sampleActivity } from '../helpers/activity-sample';
+
+const started = { from: 'preparing', to: 'running', at: '2026-11-03T06:05:00.000Z', by: { kind: 'teacher', teacherSessionId: TEACHER_SESSION_ID } } as const;
+const ended = { from: 'running', to: 'ended', at: '2026-11-03T06:20:00.000Z', by: { kind: 'teacher', teacherSessionId: TEACHER_SESSION_ID } } as const;
+
+describe('Activity schema（002 data-model）', () => {
+  it('完整的活動通過驗證', () => {
+    expect(ActivitySchema.safeParse(sampleActivity()).success).toBe(true);
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'running', revision: 2, transitions: [started] })).success).toBe(true);
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'ended', revision: 3, transitions: [started, ended] })).success).toBe(true);
+  });
+
+  it('活動代碼只能用 31 個不易混淆的字元，長度 6（FR-009、R-07）', () => {
+    expect(ACTIVITY_CODE_ALPHABET).toHaveLength(31);
+    for (const confusing of ['0', 'O', '1', 'I', 'L']) {
+      expect(ACTIVITY_CODE_ALPHABET).not.toContain(confusing);
+      expect(ActivitySchema.safeParse(sampleActivity({ code: `K7M2Q${confusing}` })).success).toBe(false);
+    }
+    expect(ActivitySchema.safeParse(sampleActivity({ code: 'k7m2qx' })).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ code: 'K7M2Q' })).success).toBe(false);
+  });
+
+  it('組數必須是 2～10 組（FR-006）', () => {
+    const groups = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `g${index + 1}`, order: index + 1, name: `第 ${index + 1} 組` }));
+    expect(ActivitySchema.safeParse(sampleActivity({ groups: groups(1) })).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ groups: groups(10) })).success).toBe(true);
+    expect(ActivitySchema.safeParse(sampleActivity({ groups: groups(11) })).success).toBe(false);
+  });
+
+  it('組名去除前後空白後 1～20 字且不重複，組別依順序排列（FR-007）', () => {
+    const base = sampleActivity();
+    const withNames = (first: string, second: string) => sampleActivity({ groups: [{ ...base.groups[0]!, name: first }, { ...base.groups[1]!, name: second }] });
+    expect(ActivitySchema.parse(withNames('  A 組 ', 'B 組')).groups[0]!.name).toBe('A 組');
+    expect(ActivitySchema.safeParse(withNames('　', 'B 組')).success).toBe(false);
+    expect(ActivitySchema.safeParse(withNames('一'.repeat(20), 'B 組')).success).toBe(true);
+    expect(ActivitySchema.safeParse(withNames('一'.repeat(21), 'B 組')).success).toBe(false);
+    expect(ActivitySchema.safeParse(withNames('A 組', ' A 組')).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ groups: [base.groups[1]!, base.groups[0]!] })).success).toBe(false);
+  });
+
+  it('目前階段必須等於最後一筆切換紀錄的目標階段', () => {
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'running' })).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'preparing', transitions: [started] })).success).toBe(false);
+  });
+
+  it('切換紀錄必須接續、依時間排序', () => {
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'ended', transitions: [ended] })).success).toBe(false);
+    const early = { ...ended, at: '2026-11-03T06:00:00.000Z' };
+    expect(ActivitySchema.safeParse(sampleActivity({ phase: 'ended', transitions: [started, early] })).success).toBe(false);
+  });
+
+  it('回合的題號都必須在題目集中', () => {
+    expect(ActivitySchema.safeParse(sampleActivity({ rounds: [{ id: 'r1', order: 1, questionNumbers: [1, 3] }] })).success).toBe(false);
+  });
+
+  it('切換紀錄的發出者目前只有老師頁面', () => {
+    expect(PhaseTransitionSchema.safeParse(started).success).toBe(true);
+    expect(PhaseTransitionSchema.safeParse({ ...started, by: { kind: 'system', reason: 'timer' } }).success).toBe(false);
+  });
+
+  it('活動摘要與階段名稱', () => {
+    expect(ActivitySummarySchema.safeParse({ id: sampleActivity().id, name: 'x', code: 'K7M2QX', phase: 'preparing', createdAt: '2026-11-03T06:00:00.000Z', groupCount: 4, questionCount: 4 }).success).toBe(true);
+    expect(PHASE_LABELS).toEqual({ preparing: '準備中', running: '搶答中', ended: '已結束' });
+  });
+});

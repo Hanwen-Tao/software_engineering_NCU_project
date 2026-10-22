@@ -1,6 +1,8 @@
+import { randomInt } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import request from 'supertest';
 import { createApp } from '../../src/app';
 import type { GoogleImport, GoogleImportStatus } from '../../src/guided-notes/google-auth';
 import { GoogleSheetsSource, type SpreadsheetData } from '../../src/guided-notes/google-sheets-source';
@@ -8,6 +10,7 @@ import { ImportService } from '../../src/import/import-service';
 import { PreviewStore } from '../../src/import/preview-store';
 import { createLogger } from '../../src/logger';
 import { JsonFileQuestionSetRepository } from '../../src/question-sets/json-file-question-set-repository';
+import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
 import { fakeSheetsClient, t2SheetsResponse } from './google-fake';
 
 export const TEST_SERVICE_ACCOUNT = 'quiz-import@example-project.iam.gserviceaccount.com';
@@ -26,6 +29,8 @@ export interface TestAppOptions {
 /**
  * 組裝整個伺服器，外部服務以假物件取代（plan「全專案共用約定」第 8 點）：
  * Google 用假的 sheets 用戶端、時間用可前進的假時鐘、資料放在暫存資料夾、編號依序產生。
+ * 老師 PIN 每次建立時隨機產生，repo 不寫任何 PIN（憲章原則五）；`teacher` 是已附上老師憑證的 supertest agent，
+ * `teacherToken()` 另外取得一張新的老師憑證。
  */
 export async function createTestApp(options: TestAppOptions = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'buzzer-app-'));
@@ -53,13 +58,25 @@ export async function createTestApp(options: TestAppOptions = {}) {
     newId,
     logger,
   });
-  const app = createApp({ webDistDir: options.webDistDir ?? null, logger, importService, questionSets });
+  const teacherPin = String(randomInt(10_000_000, 100_000_000));
+  const teacherAuth = new TeacherAuth(teacherPin);
+  const app = createApp({ webDistDir: options.webDistDir ?? null, logger, importService, questionSets, teacherAuth });
+  const teacherToken = () => {
+    const session = teacherAuth.login(teacherPin);
+    if (session === null) throw new Error('測試用 PIN 應該正確');
+    return session.token;
+  };
 
   return {
     app,
     dataDir,
     questionSets,
     googleCalls: calls,
+    teacherPin,
+    teacherAuth,
+    teacherToken,
+    /** 每個請求都附上 `Authorization: Bearer <老師憑證>`，用來呼叫 `/api/teacher` 之下的 API。 */
+    teacher: request.agent(app).set('Authorization', `Bearer ${teacherToken()}`),
     advance: (ms: number) => {
       now += ms;
     },

@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import {
+  API_ERROR_STATUS,
+  AckFailureSchema,
+  ChangePhaseRequestSchema,
+  CreateActivityRequestSchema,
+  ScreenSnapshotSchema,
+  StudentActivityResponseSchema,
+  StudentIdentitySchema,
+  StudentJoinRequestSchema,
+  StudentSnapshotSchema,
+  TeacherSessionRequestSchema,
+  TeacherSnapshotSchema,
+} from '../../src';
+
+const publicInfo = {
+  activityId: '7d1f3c2a-5b6e-4a8f-9c0d-1e2f3a4b5c6d',
+  code: 'K7M2QX',
+  name: '計算機概論學習單',
+  phase: 'preparing',
+  groups: [
+    { id: 'g1', order: 1, name: '第 1 組' },
+    { id: 'g2', order: 2, name: '第 2 組' },
+  ],
+  round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2 }] },
+  revision: 1,
+  serverTime: '2026-11-03T06:00:00.000Z',
+} as const;
+
+describe('即時事件 schema（002 contracts/realtime.md）', () => {
+  it('學生版快照只允許公開資訊與自己的組別（strict，R-05）', () => {
+    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' } };
+    expect(StudentSnapshotSchema.safeParse(snapshot).success).toBe(true);
+    expect(StudentSnapshotSchema.safeParse({ ...snapshot, presence: { activityId: 'a', online: {} } }).success).toBe(false);
+    expect(StudentSnapshotSchema.safeParse({ ...snapshot, otherGroups: [] }).success).toBe(false);
+    expect(StudentSnapshotSchema.safeParse({ ...snapshot, myGroup: { id: 'g1', name: '第 1 組', answers: [] } }).success).toBe(false);
+    const withDescription = { ...snapshot, round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, description: '題組' }] } };
+    expect(StudentSnapshotSchema.safeParse(withDescription).success).toBe(false);
+  });
+
+  it('大螢幕版只允許公開資訊（strict，FR-028）', () => {
+    expect(ScreenSnapshotSchema.safeParse(publicInfo).success).toBe(true);
+    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' } }).success).toBe(false);
+    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, presence: { activityId: 'a', online: {} } }).success).toBe(false);
+  });
+
+  it('老師版另外有題目敘述、切換紀錄與線上人數', () => {
+    const snapshot = {
+      ...publicInfo,
+      round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, description: '題組' }] },
+      createdAt: '2026-11-03T06:00:00.000Z',
+      transitions: [],
+      questionSetName: 'T2-group - 學習單',
+      presence: { activityId: publicInfo.activityId, online: { g1: 2, g2: 0 } },
+    };
+    expect(TeacherSnapshotSchema.safeParse(snapshot).success).toBe(true);
+  });
+
+  it('切換階段只接受前進到搶答中或已結束', () => {
+    expect(ChangePhaseRequestSchema.safeParse({ activityId: 'a', to: 'running' }).success).toBe(true);
+    expect(ChangePhaseRequestSchema.safeParse({ activityId: 'a', to: 'preparing' }).success).toBe(false);
+  });
+
+  it('分頁代碼必須是 32 個小寫十六進位字元', () => {
+    const join = { code: ' k7m2qx ', groupId: 'g1', participantId: 'a'.repeat(32) };
+    expect(StudentJoinRequestSchema.safeParse(join).success).toBe(true);
+    expect(StudentJoinRequestSchema.safeParse({ ...join, participantId: 'a'.repeat(31) }).success).toBe(false);
+    expect(StudentJoinRequestSchema.safeParse({ ...join, participantId: 'G'.repeat(32) }).success).toBe(false);
+    expect(StudentIdentitySchema.safeParse({ code: 'K7M2QX', activityId: 'a', groupId: 'g1', participantId: '0'.repeat(32) }).success).toBe(true);
+    expect(StudentIdentitySchema.safeParse({ code: 'k7m2qx', activityId: 'a', groupId: 'g1', participantId: '0'.repeat(32) }).success).toBe(false);
+  });
+
+  it('失敗的回覆和 HTTP 錯誤格式相同', () => {
+    expect(AckFailureSchema.safeParse({ ok: false, error: { code: 'NOT_TEACHER', message: '只有老師可以切換階段。', hint: '請在老師頁面操作。' } }).success).toBe(true);
+    expect(AckFailureSchema.safeParse({ ok: false, error: { code: 'OOPS', message: 'x' } }).success).toBe(false);
+  });
+});
+
+describe('002 的 HTTP API schema（contracts/http-api.md）', () => {
+  it('新增的錯誤代碼與 HTTP 狀態', () => {
+    expect(API_ERROR_STATUS).toMatchObject({
+      TEACHER_AUTH_REQUIRED: 401,
+      PIN_INCORRECT: 401,
+      ACTIVITY_NOT_FOUND: 404,
+      ACTIVITY_CODE_NOT_FOUND: 404,
+      GROUP_NOT_FOUND: 404,
+      INVALID_GROUP_COUNT: 422,
+      INVALID_GROUP_NAME: 422,
+      INVALID_ACTIVITY_NAME: 422,
+      PHASE_ALREADY_CURRENT: 409,
+      PHASE_SKIPPED: 409,
+      PHASE_BACKWARD: 409,
+    });
+  });
+
+  it('PIN 去除前後空白後 1～64 字', () => {
+    expect(TeacherSessionRequestSchema.parse({ pin: ' 2468 ' })).toEqual({ pin: '2468' });
+    expect(TeacherSessionRequestSchema.safeParse({ pin: '   ' }).success).toBe(false);
+    expect(TeacherSessionRequestSchema.safeParse({ pin: '9'.repeat(65) }).success).toBe(false);
+  });
+
+  it('建立活動：groups 最多 50 個，名稱可省略', () => {
+    expect(CreateActivityRequestSchema.safeParse({ questionSetId: 'q', groups: ['A', 'B'] }).success).toBe(true);
+    expect(CreateActivityRequestSchema.safeParse({ questionSetId: 'q', groups: Array.from({ length: 51 }, () => 'A') }).success).toBe(false);
+  });
+
+  it('學生查詢活動的回應只有公開資訊（strict）', () => {
+    const body = { activityId: 'a', code: 'K7M2QX', name: 'x', phase: 'preparing', groups: [{ id: 'g1', order: 1, name: '第 1 組' }] };
+    expect(StudentActivityResponseSchema.safeParse(body).success).toBe(true);
+    expect(StudentActivityResponseSchema.safeParse({ ...body, questionSetId: 'q' }).success).toBe(false);
+  });
+});

@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImportPreviewSchema, QuestionSetSchema, XLSX_CONTENT_TYPE, XLSX_MAX_BYTES } from '@buzzer/shared';
-import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixturePath } from '../helpers/fixtures';
 import { createTestApp } from '../helpers/test-app';
@@ -22,7 +21,7 @@ describe('.xlsx 匯入 API（contracts/teacher-api.md、User Story 3）', () => 
     cleanup = testApp.cleanup;
     const upload = (data: Buffer, fileName: string | null = 'T2-group.xlsx') => {
       const path = fileName === null ? '/api/teacher/imports/xlsx' : `/api/teacher/imports/xlsx?fileName=${encodeURIComponent(fileName)}`;
-      return request(testApp.app).post(path).set('Content-Type', XLSX_CONTENT_TYPE).send(data);
+      return testApp.teacher.post(path).set('Content-Type', XLSX_CONTENT_TYPE).send(data);
     };
     return { ...testApp, upload };
   }
@@ -44,7 +43,7 @@ describe('.xlsx 匯入 API（contracts/teacher-api.md、User Story 3）', () => 
 
     const google = await createTestApp();
     try {
-      const fromGoogle = await request(google.app).post('/api/teacher/imports/google').send({ url: 'https://docs.google.com/spreadsheets/d/abc123/edit' });
+      const fromGoogle = await google.teacher.post('/api/teacher/imports/google').send({ url: 'https://docs.google.com/spreadsheets/d/abc123/edit' });
       expect(fromGoogle.status).toBe(200);
       expect(preview.result).toEqual(fromGoogle.body.result);
     } finally {
@@ -116,14 +115,14 @@ describe('.xlsx 匯入 API（contracts/teacher-api.md、User Story 3）', () => 
     const before = sha256(await readFile(path));
     const t2 = await readFile(path);
     const sent = sha256(t2);
-    const { app, upload, dataDir, questionSets } = await setup();
+    const { teacher, upload, dataDir, questionSets } = await setup();
 
     const preview = ImportPreviewSchema.parse((await upload(t2)).body);
-    const created = await request(app).post('/api/teacher/question-sets').send({ previewId: preview.previewId });
+    const created = await teacher.post('/api/teacher/question-sets').send({ previewId: preview.previewId });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ sourceKind: 'xlsx', sourceTitle: 'T2-group.xlsx', questionCount: 4, groupCount: 2 });
 
-    const set = QuestionSetSchema.parse((await request(app).get(`/api/teacher/question-sets/${created.body.id}`)).body);
+    const set = QuestionSetSchema.parse((await teacher.get(`/api/teacher/question-sets/${created.body.id}`)).body);
     expect(set.source).toEqual({ kind: 'xlsx', fileName: 'T2-group.xlsx', sheetName: '學習單', storedFile: `${set.id}.source.xlsx` });
     const stored = await readFile(join(dataDir, 'question-sets', `${set.id}.source.xlsx`));
     expect(stored.equals(t2)).toBe(true);
@@ -135,10 +134,10 @@ describe('.xlsx 匯入 API（contracts/teacher-api.md、User Story 3）', () => 
 
   it('取消 .xlsx 預覽後不留下任何檔案', async () => {
     const t2 = await readFile(fixturePath('T2-group.xlsx'));
-    const { app, upload, questionSets } = await setup();
+    const { teacher, upload, questionSets } = await setup();
     const preview = ImportPreviewSchema.parse((await upload(t2)).body);
-    expect((await request(app).delete(`/api/teacher/imports/${preview.previewId}`)).status).toBe(204);
-    expect((await request(app).post('/api/teacher/question-sets').send({ previewId: preview.previewId })).body.error.code).toBe('PREVIEW_NOT_FOUND');
+    expect((await teacher.delete(`/api/teacher/imports/${preview.previewId}`)).status).toBe(204);
+    expect((await teacher.post('/api/teacher/question-sets').send({ previewId: preview.previewId })).body.error.code).toBe('PREVIEW_NOT_FOUND');
     expect(await questionSets.list()).toEqual([]);
   });
 
@@ -157,13 +156,13 @@ describe('.xlsx 匯入 API（contracts/teacher-api.md、User Story 3）', () => 
   });
 
   it('T5 題號重複：仍回傳 200 的預覽，結果為錯誤，不能建立（PREVIEW_HAS_ERRORS）', async () => {
-    const { app, upload } = await setup();
+    const { teacher, upload } = await setup();
     const preview = ImportPreviewSchema.parse((await upload(await readFile(fixturePath('T5-errors-duplicate.xlsx')), 'T5-errors-duplicate.xlsx')).body);
     expect(preview.result.ok).toBe(false);
     if (!preview.result.ok) {
       expect(preview.result.errors.map((error) => error.code)).toContain('DUPLICATE_NUMBER');
     }
-    const res = await request(app).post('/api/teacher/question-sets').send({ previewId: preview.previewId });
+    const res = await teacher.post('/api/teacher/question-sets').send({ previewId: preview.previewId });
     expect(res.body.error.code).toBe('PREVIEW_HAS_ERRORS');
   });
 });

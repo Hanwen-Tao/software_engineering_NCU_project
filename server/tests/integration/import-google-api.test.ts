@@ -44,10 +44,10 @@ describe('Google 匯入 API（contracts/teacher-api.md）', () => {
     };
     return {
       ...testApp,
-      get: async (path: string) => record(await request(testApp.app).get(path)),
-      post: async (path: string, body?: object) => record(await request(testApp.app).post(path).send(body)),
-      put: async (path: string, body: object) => record(await request(testApp.app).put(path).send(body)),
-      del: async (path: string) => record(await request(testApp.app).delete(path)),
+      get: async (path: string) => record(await testApp.teacher.get(path)),
+      post: async (path: string, body?: object) => record(await testApp.teacher.post(path).send(body)),
+      put: async (path: string, body: object) => record(await testApp.teacher.put(path).send(body)),
+      del: async (path: string) => record(await testApp.teacher.delete(path)),
     };
   }
 
