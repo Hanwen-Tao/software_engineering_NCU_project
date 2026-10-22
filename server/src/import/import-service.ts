@@ -6,6 +6,7 @@ import {
   type QuestionSetSummary,
   type SourceInfo,
   XLSX_MAX_BYTES,
+  formatTaipeiMinute,
 } from '@buzzer/shared';
 import type { GoogleImport } from '../guided-notes/google-auth';
 import { parseSpreadsheetUrl } from '../guided-notes/google-sheets-url';
@@ -200,19 +201,4 @@ function fitName(base: string, suffix: string): string {
   const chars = Array.from(base);
   const room = NAME_MAX_LENGTH - Array.from(suffix).length;
   return chars.length > room ? `${chars.slice(0, room - 1).join('')}…${suffix}` : `${base}${suffix}`;
-}
-
-const TAIPEI_MINUTE = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Taipei',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-function formatTaipeiMinute(date: Date): string {
-  const parts = Object.fromEntries(TAIPEI_MINUTE.formatToParts(date).map((part) => [part.type, part.value]));
-  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 }

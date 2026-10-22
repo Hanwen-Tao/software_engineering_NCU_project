@@ -147,12 +147,12 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T058 [P] [US1] 建立 `server/src/question-sets/question-set-repository.ts`（介面：`save(set, sourceFile?)`、`list()`、`get(id)`、`getSourceFile(id)`）與 `server/src/question-sets/json-file-question-set-repository.ts`（`<DATA_DIR>/question-sets/<id>.json` 與 `<id>.source.xlsx`；先寫 `.tmp` 再改名；讀取時以 zod 驗證，失敗的檔案略過並記 log）
 - [X] T059 [US1] 建立 `server/src/import/import-service.ts` 與 `server/src/import/messages.ts`：`previewGoogle(url)`（解析網址 → 讀活頁簿 → 每個工作表 `detectHeader` → 選預設工作表：gid 優先、否則第一個有表頭的、否則第一個 → 解析 → 存入暫存）、`selectSheet(previewId, sheetName)`、`createQuestionSet(previewId, name?)`（解析失敗時拒絕；預設名稱「來源名稱 - 工作表名稱」，與既有題目集同名時附加台北時間「（YYYY-MM-DD HH:mm）」；建立後移除預覽）、`cancel(previewId)`；時間與編號由注入的 clock 與 `crypto.randomUUID()` 取得；錯誤訊息與下一步說明集中在 messages.ts
 - [X] T060 [US1] 建立 `server/src/import/import-routes.ts` 與 `server/src/question-sets/question-set-routes.ts`：依 contracts/teacher-api.md 實作 `GET /api/teacher/imports/capabilities`、`POST /api/teacher/imports/google`、`PUT /api/teacher/imports/{previewId}/selected-sheet`、`DELETE /api/teacher/imports/{previewId}`、`POST /api/teacher/question-sets`、`GET /api/teacher/question-sets`、`GET /api/teacher/question-sets/{id}`，請求以 shared 的 zod schema 驗證；在 `server/src/app.ts` 與 `server/src/index.ts` 組裝，啟動時在終端機顯示 Google 匯入是否啟用與服務帳號 email
-- [ ] T061 [P] [US1] 建立 `web/src/api/client.ts`：型別化的 fetch 包裝，解析錯誤格式為 `{ code, message, hint }`；網路中斷時顯示「無法連線到系統，請確認系統仍在執行」
-- [ ] T062 [P] [US1] 建立 `web/src/components/Layout.tsx`（老師端導覽：匯入、題目集）與 `web/src/components/ErrorMessage.tsx`（顯示 message 與 hint，紅色高對比）
-- [ ] T063 [US1] 建立 `web/src/pages/teacher/ImportPreview.tsx`：工作表選單（標示找得到表頭的工作表）、來源與表頭位置、總題數與單題／題組數、題目表格（題號、類型、小題數、每個小題的作答格 A1、標籤與標籤格 A1、題目摘要前 50 字）、警告清單、錯誤清單、FR-020 的提示文字、題目集名稱欄位（預填建議名稱）、「建立題目集」（解析失敗時停用）與「取消」按鈕；`mode` 為 `marker` 時先保留顯示位置
-- [ ] T064 [US1] 建立 `web/src/pages/teacher/ImportPage.tsx`：載入 capabilities；Google 可用時顯示網址輸入與服務帳號 email（提醒先共享給它）；不可用時顯示原因與設定方式；讀取中顯示進度；取得預覽後顯示 ImportPreview；建立成功後導向題目集清單並顯示成功訊息；預覽過期時顯示「預覽已過期，請重新讀取」
-- [ ] T065 [US1] 建立 `web/src/pages/teacher/QuestionSetsPage.tsx`：清單欄位為名稱、題數、題組數、來源、工作表、匯入時間（台北時間）；沒有題目集時顯示前往匯入的連結
-- [ ] T066 [P] [US1] 寫 `web/tests/ImportPreview.test.tsx`：顯示統計數字與警告；解析失敗時「建立題目集」停用並顯示錯誤；題目摘要截到 50 字
+- [X] T061 [P] [US1] 建立 `web/src/api/client.ts`：型別化的 fetch 包裝，解析錯誤格式為 `{ code, message, hint }`；網路中斷時顯示「無法連線到系統，請確認系統仍在執行」
+- [X] T062 [P] [US1] 建立 `web/src/components/Layout.tsx`（老師端導覽：匯入、題目集）與 `web/src/components/ErrorMessage.tsx`（顯示 message 與 hint，紅色高對比）
+- [X] T063 [US1] 建立 `web/src/pages/teacher/ImportPreview.tsx`：工作表選單（標示找得到表頭的工作表）、來源與表頭位置、總題數與單題／題組數、題目表格（題號、類型、小題數、每個小題的作答格 A1、標籤與標籤格 A1、題目摘要前 50 字）、警告清單、錯誤清單、FR-020 的提示文字、題目集名稱欄位（預填建議名稱）、「建立題目集」（解析失敗時停用）與「取消」按鈕；`mode` 為 `marker` 時先保留顯示位置
+- [X] T064 [US1] 建立 `web/src/pages/teacher/ImportPage.tsx`：載入 capabilities；Google 可用時顯示網址輸入與服務帳號 email（提醒先共享給它）；不可用時顯示原因與設定方式；讀取中顯示進度；取得預覽後顯示 ImportPreview；建立成功後導向題目集清單並顯示成功訊息；預覽過期時顯示「預覽已過期，請重新讀取」
+- [X] T065 [US1] 建立 `web/src/pages/teacher/QuestionSetsPage.tsx`：清單欄位為名稱、題數、題組數、來源、工作表、匯入時間（台北時間）；沒有題目集時顯示前往匯入的連結
+- [X] T066 [P] [US1] 寫 `web/tests/ImportPreview.test.tsx`：顯示統計數字與警告；解析失敗時「建立題目集」停用並顯示錯誤；題目摘要截到 50 字
 
 **Checkpoint**：Google 匯入流程完成（自動測試以假物件驗證；真實試算表待服務帳號建立後依 quickstart 情境 E 驗證）
 

@@ -1,4 +1,4 @@
-import { CreateQuestionSetRequestSchema } from '@buzzer/shared';
+import { CreateQuestionSetRequestSchema, type QuestionSetListResponse } from '@buzzer/shared';
 import { Router } from 'express';
 import { ApiError } from '../http/api-error';
 import type { ImportService } from '../import/import-service';
@@ -15,7 +15,7 @@ export function questionSetRoutes(importService: ImportService, questionSets: Qu
   });
 
   router.get('/question-sets', async (_req, res) => {
-    res.json({ items: await questionSets.list() });
+    res.json({ items: await questionSets.list() } satisfies QuestionSetListResponse);
   });
 
   router.get('/question-sets/:id', async (req, res) => {
