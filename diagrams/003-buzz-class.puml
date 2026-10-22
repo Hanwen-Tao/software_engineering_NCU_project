@@ -70,6 +70,7 @@ class "題目判定\nQuestionResult" as QuestionResult {
 }
 
 class "答案正規化\nAnswerNormalizer" as Normalizer {
+  規則：只去掉前後的空白字元（D3）
   +正規化(原始答案) : 答案
 }
 
