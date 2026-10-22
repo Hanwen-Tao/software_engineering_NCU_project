@@ -137,7 +137,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 - [ ] T047 [P] [US2] 在 `server/tests/unit/activities/snapshots.test.ts` 加入學生版：只含公開資訊與 `myGroup`（自己的組別），不含題目敘述、`presence`、`transitions`；以 `StudentSnapshotSchema`（strict）解析通過
 - [ ] T048 [P] [US2] 在 `server/tests/integration/activities-api.test.ts` 加入 `GET /api/student/activities/{code}`：小寫、前後空白、全形代碼都找得到；回應只有 `activityId`、`code`、`name`、`phase`、`groups`；不存在回 404 `ACTIVITY_CODE_NOT_FOUND`（「找不到這個活動代碼」／「請向老師確認代碼後重新輸入」）；不需要憑證
-- [ ] T049 [P] [US2] 寫 `server/tests/integration/realtime-join.test.ts`（使用 realtime-harness）：`student:join` 成功回覆 `{ ok: true, activityId, group, snapshot }`，快照的 `myGroup` 是自己的組別；代碼不存在回覆 `ACTIVITY_CODE_NOT_FOUND`、組別不存在回覆 `GROUP_NOT_FOUND`；兩個連線加入第 1 組、一個加入第 2 組時，老師收到 `teacher:presence` 為 `{ g1: 2, g2: 1, ... }`；`student:leave` 與斷線後人數減少；同一條連線改加入另一組時先離開原本的房間，人數正確；`participantId` 格式錯誤回覆 `VALIDATION_ERROR`
+- [ ] T049 [P] [US2] 建立 `server/tests/integration/realtime-sync.test.ts`（使用 realtime-harness；US3、US5 再加入同步的測試），先寫加入與線上人數：`student:join` 成功回覆 `{ ok: true, activityId, group, snapshot }`，快照的 `myGroup` 是自己的組別；代碼不存在回覆 `ACTIVITY_CODE_NOT_FOUND`、組別不存在回覆 `GROUP_NOT_FOUND`；兩個連線加入第 1 組、一個加入第 2 組時，老師收到 `teacher:presence` 為 `{ g1: 2, g2: 1, ... }`；`student:leave` 與斷線後人數減少；同一條連線改加入另一組時先離開原本的房間，人數正確；`participantId` 格式錯誤回覆 `VALIDATION_ERROR`
 - [ ] T050 [P] [US2] 寫 `web/tests/student-page.test.tsx`：輸入代碼 → 顯示組別按鈕 → 選組後保存 `StudentIdentity` 並顯示等待畫面（活動名稱、自己的組別、「等待老師開始」），畫面沒有任何老師控制項；代碼不存在時顯示「找不到這個活動代碼」並可以重新輸入；分頁已有身分時直接以該身分加入；加入回覆 `GROUP_NOT_FOUND` 或 `ACTIVITY_CODE_NOT_FOUND` 時清掉身分、回到輸入代碼畫面；按「離開活動」後清掉身分並回到輸入代碼畫面
 
 ### Implementation for User Story 2
@@ -165,8 +165,8 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 - [ ] T057 [P] [US3] 寫 `server/tests/unit/activities/phase-rules.test.ts`：3 × 3 全部組合依 data-model 的表格回傳成功、`PHASE_ALREADY_CURRENT`、`PHASE_SKIPPED`（「要先開始搶答，才能結束」）或 `PHASE_BACKWARD`（已結束 → 搶答中為「活動已結束，不能重新開始」）
 - [ ] T058 [P] [US3] 寫 `server/tests/unit/activities/keyed-serial-queue.test.ts`：同一個鍵的工作依送入順序一個一個執行、前一個失敗不影響下一個、不同鍵可以同時執行、完成後不留下空的佇列
 - [ ] T059 [P] [US3] 寫 `server/tests/unit/activities/activity-service-phase.test.ts`：切換成功時 `revision` 加 1、新增 `{ from, to, at: 注入的時鐘時間, by: { kind: 'teacher', teacherSessionId } }`、先保存再呼叫廣播器；活動儲存庫保存失敗時回傳 `INTERNAL_ERROR`、記憶體中的階段與版本號不變、不呼叫廣播器；兩個切換要求同時送入時只有一個成功，另一個為 `PHASE_ALREADY_CURRENT`
-- [ ] T060 [P] [US3] 寫 `server/tests/integration/realtime-sync.test.ts`：老師 1 個（另開第二個老師連線）、2 組各 2 個學生連線、大螢幕 1 個；老師開始與結束時，所有連線都在 1 秒內收到新的快照（以實際量測判斷，SC-001）；學生收到的題號列表為 T2 的第 1～4 題、題組的 `subQuestionCount` 為 2；兩個老師連線同時送出開始，只有一個回覆成功；回覆的快照和廣播的內容相同
-- [ ] T061 [P] [US3] 寫 `server/tests/integration/realtime-auth.test.ts`：學生與大螢幕的連線、沒有憑證或憑證無效的連線送出 `teacher:change-phase` 與 `teacher:watch`，分別回覆 `NOT_TEACHER` 或 `TEACHER_AUTH_REQUIRED`，所有連線都沒有收到新的快照，活動檔案的階段不變（SC-004）；內容不符合 schema（例如 `to: 'preparing'`）回覆 `VALIDATION_ERROR`；沒有附回覆函式的事件不改變任何狀態
+- [ ] T060 [P] [US3] 在 `server/tests/integration/realtime-sync.test.ts` 加入階段同步：老師 1 個（另開第二個老師連線）、2 組各 2 個學生連線、大螢幕 1 個；老師開始與結束時，所有連線都在 1 秒內收到新的快照（以實際量測判斷，SC-001）；學生收到的題號列表為 T2 的第 1～4 題、題組的 `subQuestionCount` 為 2；兩個老師連線同時送出開始，只有一個回覆成功；回覆的快照和廣播的內容相同
+- [ ] T061 [P] [US3] 寫 `server/tests/integration/realtime-auth.test.ts`：已加入的學生連線與大螢幕連線送出 `teacher:change-phase` 回覆 `NOT_TEACHER`；沒有憑證或憑證無效、也還沒加入任何角色的連線送出 `teacher:change-phase` 回覆 `TEACHER_AUTH_REQUIRED`；任何不是老師的連線送出 `teacher:watch` 都回覆 `TEACHER_AUTH_REQUIRED`（contracts/realtime.md）；所有連線都沒有收到新的快照，活動檔案的階段不變（SC-004）；內容不符合 schema（例如 `to: 'preparing'`）回覆 `VALIDATION_ERROR`；沒有附回覆函式的事件不改變任何狀態
 - [ ] T062 [P] [US3] 寫 `server/tests/integration/realtime-filtering.test.ts`：4 組各 2 個學生連線，走完加入、開始、結束；記錄每個學生連線收到的全部事件與回覆，以 strict schema 解析全部通過，其中屬於其他組別的 `myGroup` 出現 0 次、題目敘述出現 0 次（SC-005、FR-027）
 - [ ] T063 [P] [US3] 寫 `web/tests/activity-control-page.test.tsx`：準備中只有「開始」可以按、搶答中只有「結束」可以按、已結束兩個都不能按；按下後先出現確認對話方塊，說明要切換到哪個階段與「切換後不能復原」，取消時不送出；伺服器回覆錯誤時顯示訊息與下一步；並在 `web/tests/student-page.test.tsx` 加入搶答中顯示題號列表（題組標示「2 小題」）、已結束自動顯示「搶答已結束」
 
@@ -234,10 +234,10 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 **Purpose**：跨角色端對端測試、規模測試、文件、追溯與人工驗證
 
 - [ ] T082 [P] 寫 `server/tests/integration/realtime-scale.test.ts`：10 組各 5 個學生連線，加上老師與大螢幕共 52 個連線；老師開始與結束時，全部連線都在 1 秒內收到新的快照（SC-002）
-- [ ] T083 寫 `e2e/activity-session.spec.ts`（同一個瀏覽器環境，每個頁面有自己的 sessionStorage）：老師輸入 PIN、建立活動 → 4 個學生頁分別加入 4 組 → 大螢幕頁輸入代碼 → 老師開始，所有頁面顯示「搶答中」→ 一個學生頁重新整理後仍是原本的組別 → 新開的學生頁直接看到「搶答中」→ 第二個老師分頁輸入 PIN 後看到相同階段 → 老師結束，所有頁面顯示「已結束」（憲章原則六：老師加至少兩組學生）
-- [ ] T084 [P] 更新 `README.md`：老師 PIN 的設定方式（`.env` 的 `TEACHER_PIN`，或使用啟動時顯示的 PIN）、啟動訊息的說明、身分選擇首頁的網址；改用 `HOST=0.0.0.0` 讓其他電腦連線時，提醒設定較長的 `TEACHER_PIN`（R-01）
+- [ ] T083 寫 `e2e/activity-session.spec.ts`（同一個瀏覽器環境，每個頁面有自己的 sessionStorage）：老師輸入 PIN、建立活動 → 4 個學生頁分別加入 4 組 → 大螢幕頁輸入代碼 → 老師開始，所有頁面顯示「搶答中」→ 每個學生頁各重新整理 10 次，每次都仍是原本的組別與目前階段（SC-003）→ 新開的學生頁直接看到「搶答中」→ 第二個老師分頁輸入 PIN 後看到相同階段 → 老師結束，所有頁面顯示「已結束」（憲章原則六：老師加至少兩組學生）
+- [ ] T084 [P] 更新 `README.md`：老師 PIN 的設定方式（`.env` 的 `TEACHER_PIN`，或使用啟動時顯示的 PIN）、啟動訊息的說明、身分選擇首頁的網址；改用 `HOST=0.0.0.0` 讓其他電腦連線時，提醒設定較長的 `TEACHER_PIN`（R-01）；並在 001 的 `specs/001-guided-notes-import/quickstart.md` 第 4、5 節與 `docs/manual-tests/001-guided-notes-import.md` 加上「開啟老師頁面時先輸入老師 PIN」
 - [ ] T085 [P] 在 `docs/traceability.md` 填入 002 的對應列：R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3 → FR 編號 → 程式位置 → 測試檔 → 人工測試項目；PR #7 已在 R6、R11、D12 的「子功能」欄寫入多個子功能的分工，填寫時保留那些文字，避免合併衝突
-- [ ] T086 [P] 建立 `docs/manual-tests/002-activity-session.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，結果欄留給非負責人的組員填寫
+- [ ] T086 [P] 建立 `docs/manual-tests/002-activity-session.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，包括 SC-006 的兩項計時（學生從打開學生頁到看到等待畫面不超過 30 秒、老師從選擇題目集到取得活動代碼不超過 1 分鐘），結果欄留給非負責人的組員填寫
 - [ ] T087 檢查 repo 中沒有任何老師 PIN：`npm run check:secrets` 通過；以 `git grep -n "TEACHER_PIN="` 確認只出現在 `.env.example`（值為空）與文件說明；端對端測試的 PIN 只在執行時產生（憲章原則五）
 - [ ] T088 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，並在瀏覽器依情境 A～H 操作一次；把指令與結果寫進 PR 說明（憲章原則六）
 - [ ] T089 converge 時比對 `diagrams/002-session-*.puml` 三張圖與程式，寫成 `specs/002-activity-session/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再重新產生 PNG（憲章原則十）
