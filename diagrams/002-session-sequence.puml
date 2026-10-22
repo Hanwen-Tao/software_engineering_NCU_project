@@ -16,27 +16,31 @@ participant "活動儲存庫" as Repo
 == 建立活動 ==
 Teacher -> TeacherUI : 輸入老師 PIN
 TeacherUI -> Auth : 驗證 PIN
-Auth --> TeacherUI : 通過（錯誤時只回「PIN 不正確」）
+Auth --> TeacherUI : 通過：發給這個分頁老師憑證\n（錯誤時只回「PIN 不正確」）
 Teacher -> TeacherUI : 選擇題目集、設定組別
-TeacherUI -> Service : 建立活動
-Service -> Auth : 確認老師身分
+TeacherUI -> Service : 建立活動（附老師憑證）
+Service -> Auth : 確認老師憑證
 Service -> Service : 檢查組數（2～10 組）與組名（不可空白、不可重複）\n複製題目集內容，建立 1 個回合
 Service -> Repo : 保存活動（階段：準備中）
 Service --> TeacherUI : 活動代碼
 
 == 學生與大螢幕加入 ==
-Student -> StudentUI : 輸入代碼、選擇第 1 組
-StudentUI -> Channel : 加入（代碼、組別）
+Student -> StudentUI : 輸入代碼
+StudentUI -> Service : 以代碼查詢活動與組別清單
+Service --> StudentUI : 活動名稱、組別清單
+Student -> StudentUI : 選擇第 1 組
+StudentUI -> StudentUI : 分頁保存身分（代碼、第 1 組、分頁代碼）
+StudentUI -> Channel : 加入（代碼、第 1 組、分頁代碼）
 Channel -> Service : 加入活動
 Service --> Channel : 學生版快照（準備中、第 1 組）
 Channel --> StudentUI : 顯示等待畫面
-Channel --> TeacherUI : 第 1 組在線人數 +1
+Channel --> TeacherUI : 第 1 組線上人數 +1
 ScreenUI -> Channel : 加入（代碼）
 Channel --> ScreenUI : 大螢幕版快照（準備中）
 
 == 開始搶答 ==
 Teacher -> TeacherUI : 按「開始」並確認
-TeacherUI -> Channel : 切換到搶答中
+TeacherUI -> Channel : 切換到搶答中（老師憑證）
 Channel -> Service : 切換階段
 Service -> Auth : 確認老師身分
 Service -> Rules : 準備中 → 搶答中 是否合法
@@ -67,7 +71,7 @@ Service -> Repo : 保存階段與伺服器時間
 Service -> Channel : 廣播新狀態
 Channel --> TeacherUI : 老師版快照（已結束）
 Channel --> ScreenUI : 大螢幕版快照（已結束）
-StudentUI -> Channel : 重新連線（分頁保存的身分：代碼、第 1 組）
+StudentUI -> Channel : 重新連線後再次加入（分頁保存的身分：代碼、第 1 組）
 Channel -> Service : 取得目前狀態
 Service --> Channel : 學生版快照（已結束、第 1 組）
 Channel --> StudentUI : 自動切換到結果畫面（內容由 004 補上）
@@ -77,10 +81,13 @@ StudentUI -x Channel : 伺服器停止，連線中斷
 StudentUI -> StudentUI : 顯示「連線中斷，正在重新連線」
 Service -> Repo : 啟動時讀取所有活動
 Repo --> Service : 活動、組別、階段與切換時間
-StudentUI -> Channel : 重新連線（分頁保存的身分：代碼、第 1 組）
+StudentUI -> Channel : 重新連線後再次加入（分頁保存的身分：代碼、第 1 組）
 Channel -> Service : 取得目前狀態
 Service --> Channel : 學生版快照（重新啟動前的階段、第 1 組）
-Channel --> StudentUI : 回到原本的階段與組別，不需要重新加入
+Channel --> StudentUI : 回到原本的階段與組別，不需要重新選組
+TeacherUI -> Channel : 重新連線（舊的老師憑證）
+Channel -> Auth : 確認老師身分
+Auth --> TeacherUI : 憑證已失效，請重新輸入老師 PIN
 
 note over Service, Rules
   階段只能依序前進，不能跳過或倒退（D2）；

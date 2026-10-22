@@ -8,6 +8,7 @@ class "活動\nActivity" as Activity {
   名稱
   建立時間
   目前階段 : 階段
+  版本（每次保存遞增）
   +開始(老師)
   +結束(老師)
 }
@@ -25,7 +26,14 @@ class "回合題目\nRoundQuestion" as RoundQuestion {
   題號
   類型 : 單題／題組
   小題數
-  作答格資訊（給 004）
+}
+
+class "題目集副本\nQuestionSetCopy" as QuestionSetCopy {
+  題目集名稱
+  來源資訊
+  表頭定位
+  題目（含作答格與原值，給 004）
+  原始 .xlsx 副本（來源是 .xlsx 時）
 }
 
 enum "階段\nPhase" as Phase {
@@ -38,6 +46,7 @@ class "階段切換紀錄\nPhaseTransition" as PhaseTransition {
   從 : 階段
   到 : 階段
   伺服器時間
+  發出者 : 老師頁面（006 加入「系統」）
 }
 
 class "組別\nGroup" as Group {
@@ -51,11 +60,13 @@ abstract class "參與者\nParticipant" as Participant {
 }
 
 class "老師\nTeacherParticipant" as TeacherP {
-  已通過 PIN
+  老師憑證（通過 PIN 後發給該分頁，
+  伺服器重新啟動後失效）
 }
 
 class "學生\nStudentParticipant" as StudentP {
-  所屬分頁
+  分頁代碼
+  （身分存在分頁：活動代碼、組別）
 }
 
 class "大螢幕\nScreenParticipant" as ScreenP {
@@ -63,6 +74,8 @@ class "大螢幕\nScreenParticipant" as ScreenP {
 }
 
 class "狀態快照\nStateSnapshot" as Snapshot {
+  版本
+  伺服器時間
   活動名稱
   活動代碼
   階段
@@ -71,7 +84,7 @@ class "狀態快照\nStateSnapshot" as Snapshot {
 }
 
 class "老師版快照\nTeacherSnapshot" as TeacherSnapshot {
-  各組在線人數
+  各組線上人數
 }
 
 class "學生版快照\nStudentSnapshot" as StudentSnapshot {
@@ -88,7 +101,9 @@ Round "1" *-- "1..*" RoundQuestion
 Activity "1" *-- "2..10" Group
 Activity --> Phase
 Activity "1" *-- "0..2" PhaseTransition
-Activity ..> QuestionSet : 建立時複製題目
+Activity "1" *-- "1" QuestionSetCopy
+QuestionSetCopy ..> QuestionSet : 建立活動時複製
+RoundQuestion ..> QuestionSetCopy : 依題號取得題目內容
 Participant <|-- TeacherP
 Participant <|-- StudentP
 Participant <|-- ScreenP
@@ -112,5 +127,9 @@ end note
 note bottom of Round
   以回合組織題目是擴充點（D11）；
   本次一個回合包含題目集全部題目（D1）。
+end note
+
+note bottom of QuestionSetCopy
+  題目集之後被刪除也不影響活動（spec 假設）。
 end note
 @enduml
