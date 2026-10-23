@@ -17,7 +17,7 @@ package "老師畫面" {
 
 package "伺服器" {
   [提交管線\n（重送辨識 → 給序號 → 判斷結果 → 附加紀錄）] as Pipeline
-  [提交驗證\n（階段、題號、本組已送出、題組完整、空白、200 字）] as Validator
+  [提交驗證\n（階段、題號、本組已送出、答案數量、題組完整、空白、200 字）] as Validator
   [答案正規化] as Normalizer
   [序號產生器\n（活動內遞增）] as Sequencer
   [事件紀錄\n（只增不改，逐行附加）] as EventLog
@@ -47,6 +47,7 @@ Teacher --> TextToggle
 
 AnswerPage --> Channel : 送出答案（附提交編號）
 TextToggle --> Channel : 切換顯示設定
+Channel --> ActivityService : 切換題目敘述（只接受老師連線；\n保存切換紀錄後廣播給所有人）
 Channel --> Pipeline : 提交（只接受學生連線）
 Pipeline --> ActivityService : 在該活動的佇列內處理\n（與階段切換共用）
 Pipeline --> Validator
@@ -85,5 +86,7 @@ end note
 note bottom of LocalData
   伺服器重新啟動後，事件紀錄與活動一起恢復，
   判定結果不變（D12）。
+  最後一行寫到一半（寫入時當機）時截掉這一行；
+  中間有無效的行時略過該活動並列出檔名。
 end note
 @enduml

@@ -27,21 +27,22 @@ class "提交\nSubmission" as Submission {
 }
 
 class "小題答案\nSubAnswer" as SubAnswer {
-  小題標籤
   原始答案
   正規化後的答案
+  （依順序對應回合題目的小題標籤）
 }
 
 enum "提交結果\nSubmissionOutcome" as Outcome {
   接受
   拒收：搶答還沒開始
   拒收：搶答已結束
-  拒收：本組已送出
-  拒收：答案空白
-  拒收：超過 200 字
-  拒收：題組沒有填完
-  拒收：答案數量和小題數不同
   拒收：題號不在本回合
+  拒收：本組已送出
+  拒收：答案數量和小題數不同
+  拒收：答案空白
+  拒收：題組沒有填完
+  拒收：超過 200 字
+  （拒收原因依檢查順序排列，只記錄第一個）
 }
 
 class "事件紀錄\nEventLog" as EventLog {
