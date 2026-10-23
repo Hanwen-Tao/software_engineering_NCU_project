@@ -241,7 +241,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 - [X] T087 檢查 repo 中沒有任何老師 PIN：`npm run check:secrets` 通過；以 `git grep -n "TEACHER_PIN="` 確認只出現在 `.env.example`（值為空）與文件說明；端對端測試的 PIN 只在執行時產生（憲章原則五）
 - [ ] T088 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，並在瀏覽器依情境 A～H 操作一次；把指令與結果寫進 PR 說明（憲章原則六）
 - [ ] T089 converge 時比對 `diagrams/002-session-*.puml` 三張圖與程式，寫成 `specs/002-activity-session/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再重新產生 PNG（憲章原則十）
-- [ ] T090 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/002/`（檔名含日期與步驟，例如 `2026-11-02-claude-implement-phase1-2.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
+- [X] T090 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/002/`（檔名含日期與步驟，例如 `2026-11-02-claude-implement-phase1-2.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
 
 ---
 
