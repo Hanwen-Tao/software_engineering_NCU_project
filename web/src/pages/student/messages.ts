@@ -11,6 +11,8 @@ export const STUDENT_MESSAGES = {
   runningHint: (count: number) => `本回合共 ${count} 題。每題填好後按「送出」，同組的其他頁面也會看到。`,
   ended: '搶答已結束',
   endedHint: '謝謝參與！結果會由老師公布。',
+  endedAnswers: '本組送出的答案',
+  endedNoAnswers: '本組這次沒有送出任何題目。',
   /** 以分頁中保存的身分重新加入，但活動或組別已經不存在（例如資料被清除）。 */
   rejoinFailed: { message: '這個活動已經不存在。', hint: '請向老師確認活動代碼後重新輸入。' },
 };

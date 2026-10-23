@@ -1,9 +1,9 @@
-import type { StudentSnapshot } from '@buzzer/shared';
+import { type StudentSnapshot, formatTaipeiSeconds, subQuestionDisplayLabel } from '@buzzer/shared';
 import { PhaseBadge } from '../../components/PhaseBadge';
 import { secondaryButton } from '../../components/styles';
 import type { ClientSocket } from '../../realtime/socket';
 import { AnswerSheet } from './AnswerSheet';
-import { STUDENT_MESSAGES } from './messages';
+import { ANSWER_MESSAGES, STUDENT_MESSAGES } from './messages';
 
 export interface StudentPhaseViewProps {
   snapshot: StudentSnapshot;
@@ -42,6 +42,38 @@ export function StudentPhaseView({ snapshot, onLeave, socket, connected }: Stude
         <p className="text-lg">{text.hint}</p>
       </div>
       {snapshot.phase === 'running' ? <AnswerSheet snapshot={snapshot} socket={socket} connected={connected} /> : null}
+      {snapshot.phase === 'ended' ? <EndedAnswers snapshot={snapshot} /> : null}
     </section>
+  );
+}
+
+/** 已結束：作答區鎖住，只列出本組送出的題目與答案（唯讀；結果由 004 補上，FR-019）。 */
+function EndedAnswers({ snapshot }: { snapshot: StudentSnapshot }) {
+  const questions = new Map(snapshot.round.questions.map((question) => [question.number, question]));
+  if (snapshot.myAnswers.length === 0) return <p className="text-center text-lg">{STUDENT_MESSAGES.endedNoAnswers}</p>;
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">{STUDENT_MESSAGES.endedAnswers}</h2>
+      <ul className="space-y-3" aria-label={STUDENT_MESSAGES.endedAnswers}>
+        {snapshot.myAnswers.map((answer) => {
+          const labels = questions.get(answer.questionNumber)?.subQuestionLabels ?? [];
+          const group = labels.length > 1;
+          return (
+            <li key={answer.questionNumber} className="rounded-lg border-2 border-slate-300 px-4 py-3 text-lg">
+              <p>
+                <span className="font-bold">第 {answer.questionNumber} 題</span>
+                <span className="ml-3 text-slate-700">{ANSWER_MESSAGES.submittedAt(formatTaipeiSeconds(new Date(answer.submittedAt)))}</span>
+              </p>
+              {answer.answers.map((value, index) => (
+                <p key={`${answer.questionNumber}-${index}`} className="break-words">
+                  {group ? <span className="mr-2 font-bold">{subQuestionDisplayLabel(labels[index] ?? null, index)}</span> : null}
+                  {value}
+                </p>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

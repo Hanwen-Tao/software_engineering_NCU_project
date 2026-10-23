@@ -86,6 +86,7 @@ export function describeRejection(reason: RejectReason, input: SubmissionInput):
     case 'QUESTION_NOT_IN_ROUND':
       return { reason, details: { questionNumber } };
     case 'ALREADY_SUBMITTED': {
+      // 只回覆本組被接受的答案，而且經過 toMyAnswer：不帶序號與順位（FR-020）。
       const accepted = acceptedSubmission(events, groupId, questionNumber);
       if (accepted === null) throw new Error(`第 ${questionNumber} 題沒有 ${groupId} 被接受的提交`);
       return { reason, details: { answer: toMyAnswer(accepted) } };

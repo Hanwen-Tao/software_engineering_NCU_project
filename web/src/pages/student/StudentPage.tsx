@@ -59,6 +59,7 @@ export function StudentPage() {
 
 function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset: (error: DisplayError | null) => void }) {
   const channel = useActivityChannel({
+    // key 含組別：各組的版本號各自計算（003 research R-08），換組時要先清掉目前的快照與版本號。
     key: `${identity.activityId}:${identity.groupId}:${identity.participantId}`,
     snapshotEvent: 'student:snapshot',
     join: (socket: ClientSocket) =>

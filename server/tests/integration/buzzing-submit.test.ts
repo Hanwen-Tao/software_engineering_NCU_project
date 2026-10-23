@@ -171,4 +171,25 @@ describe('學生作答（003 contracts/realtime.md `student:submit`）', () => {
       expect(snapshot.revision).toBe(2 + 2);
     });
   });
+
+  describe('依階段收件（FR-005、tasks T059）', () => {
+    it('準備中回覆 SUBMISSION_NOT_OPEN、已結束回覆 SUBMISSION_CLOSED；都寫進事件檔，任何連線都沒有收到新快照', async () => {
+      const cases = [
+        { phase: 'preparing', code: 'SUBMISSION_NOT_OPEN', message: '搶答還沒開始。' },
+        { phase: 'ended', code: 'SUBMISSION_CLOSED', message: '搶答已結束，不能再送出。' },
+      ] as const;
+      for (const expected of cases) {
+        const created = await harness.createActivity({ phase: expected.phase });
+        const student = await harness.joinStudent(created.code, 'g1');
+        const teammate = await harness.joinStudent(created.code, 'g1');
+        const teacher = harness.connectTeacher();
+        await harness.connected(teacher);
+        await teacher.emit('teacher:watch', { activityId: created.id });
+        expect(await harness.submit(student, 3, ['0'])).toMatchObject({ ok: false, error: { code: expected.code, message: expected.message } });
+        await settle();
+        for (const client of [student, teammate, teacher]) expect(client.received(client === teacher ? 'teacher:snapshot' : 'student:snapshot')).toHaveLength(0);
+        expect(await harness.eventLines(created.id)).toMatchObject([{ seq: 1, groupId: 'g1', outcome: { kind: 'rejected', reason: expected.code } }]);
+      }
+    });
+  });
 });

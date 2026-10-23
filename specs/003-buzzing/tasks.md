@@ -183,14 +183,14 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 4
 
-- [ ] T054 [P] [US4] 寫 `server/tests/integration/buzzing-visibility.test.ts`：4 組，第 1 組兩個連線、第 2～4 組各一個連線，加上大螢幕；從加入到活動結束記錄第 1 組連線與大螢幕收到的全部事件與回覆；期間第 2～4 組送出至少 10 筆被接受的提交與 2 筆被拒收的提交，答案使用可以辨識的字串（例如 `G2-Q1-<亂數>`）：所有學生快照與回覆以 strict schema 解析通過；其他組的答案字串出現 0 次；`seq`、`position`、`winnerGroupId`、`entries` 等欄位名稱出現 0 次（SC-002）；每次別組送出後等老師連線收到新快照再多等 200 毫秒，第 1 組連線與大螢幕收到的訊息數都不變；第 1 組快照的 `revision` 只在本組送出、階段切換與題目敘述切換時遞增
-- [ ] T055 [P] [US4] 在 `server/tests/unit/activities/snapshots.test.ts` 加入：同一個活動，事件紀錄中加入其他組被接受的提交與任何被拒收的提交後，第 1 組的學生版快照（不含 `serverTime`）與加入前完全相同；大螢幕版也相同（FR-020、FR-021）
-- [ ] T056 [P] [US4] 在 `web/tests/use-activity-channel.test.tsx` 加入：學生改加入另一組（key 改變）時先清掉快照與版本號，新組別的快照版本號比原本的小也會被採用（R-08）
-- [ ] T057 [P] [US4] 在 `web/tests/student-page.test.tsx` 加入：「搶答中」已送出的題目只顯示「已送出」、送出時間與本組答案，畫面上沒有「第 n 位」「成功」等字樣（US4 情境 2）
+- [X] T054 [P] [US4] 寫 `server/tests/integration/buzzing-visibility.test.ts`：4 組，第 1 組兩個連線、第 2～4 組各一個連線，加上大螢幕；從加入到活動結束記錄第 1 組連線與大螢幕收到的全部事件與回覆；期間第 2～4 組送出至少 10 筆被接受的提交與 2 筆被拒收的提交，答案使用可以辨識的字串（例如 `G2-Q1-<亂數>`）：所有學生快照與回覆以 strict schema 解析通過；其他組的答案字串出現 0 次；`seq`、`position`、`winnerGroupId`、`entries` 等欄位名稱出現 0 次（SC-002）；每次別組送出後等老師連線收到新快照再多等 200 毫秒，第 1 組連線與大螢幕收到的訊息數都不變；第 1 組快照的 `revision` 只在本組送出、階段切換與題目敘述切換時遞增
+- [X] T055 [P] [US4] 在 `server/tests/unit/activities/snapshots.test.ts` 加入：同一個活動，事件紀錄中加入其他組被接受的提交與任何被拒收的提交後，第 1 組的學生版快照（不含 `serverTime`）與加入前完全相同；大螢幕版也相同（FR-020、FR-021）
+- [X] T056 [P] [US4] 在 `web/tests/use-activity-channel.test.tsx` 加入：學生改加入另一組（key 改變）時先清掉快照與版本號，新組別的快照版本號比原本的小也會被採用（R-08）
+- [X] T057 [P] [US4] 在 `web/tests/student-page.test.tsx` 加入：「搶答中」已送出的題目只顯示「已送出」、送出時間與本組答案，畫面上沒有「第 n 位」「成功」等字樣（US4 情境 2）
 
 ### Implementation for User Story 4
 
-- [ ] T058 [US4] 依 T054～T057 的結果補齊並記錄在程式註解中：學生收到的作答資料只經過 `toStudentSnapshot` 與 `toMyAnswer` 產生（`student:submit` 的成功回覆、`ALREADY_SUBMITTED` 的 `details.answer` 都用 `toMyAnswer`，不直接放入事件）；被接受的提交只以 `{ teacherAndGroup }` 廣播；`web/src/realtime/useActivityChannel.ts` 學生的 key 含 `groupId`（換組時清掉快照與版本號），測試失敗時修正
+- [X] T058 [US4] 依 T054～T057 的結果補齊並記錄在程式註解中：學生收到的作答資料只經過 `toStudentSnapshot` 與 `toMyAnswer` 產生（`student:submit` 的成功回覆、`ALREADY_SUBMITTED` 的 `details.answer` 都用 `toMyAnswer`，不直接放入事件）；被接受的提交只以 `{ teacherAndGroup }` 廣播；`web/src/realtime/useActivityChannel.ts` 學生的 key 含 `groupId`（換組時清掉快照與版本號），測試失敗時修正
 
 **Checkpoint**：四個 P1 的 user story 都可以獨立操作；R9 的伺服器端過濾有自動測試證明
 
@@ -204,13 +204,13 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 5
 
-- [ ] T059 [P] [US5] 在 `server/tests/integration/buzzing-submit.test.ts` 加入：「準備中」送出回覆 `SUBMISSION_NOT_OPEN`（「搶答還沒開始。」）、「已結束」送出回覆 `SUBMISSION_CLOSED`（「搶答已結束，不能再送出。」），兩種都寫進事件檔（有序號、記錄原因），任何連線都沒有收到新快照
-- [ ] T060 [P] [US5] 在 `server/tests/integration/buzzing-order.test.ts` 加入結束的邊界：老師的 `teacher:change-phase`（結束）與學生的 `student:submit` 在同一個事件迴圈內送出，兩種送出順序各重複 20 次；提交被接受時，結束的回覆快照 `answers` 含這筆提交；被拒收時原因是 `SUBMISSION_CLOSED` 且結束的回覆快照不含這筆（FR-005、US5 情境 3）；結束之後再送出 100 筆，100% 被拒收，老師矩陣不變（SC-006）
-- [ ] T061 [P] [US5] 在 `web/tests/student-page.test.tsx` 加入：「準備中」只有等待畫面、沒有作答區；「已結束」時作答區鎖住，顯示「搶答已結束」與本組已送出的題目與答案（結果由 004 補上）；送出途中活動結束、伺服器回覆 `SUBMISSION_CLOSED` 時顯示伺服器的訊息
+- [X] T059 [P] [US5] 在 `server/tests/integration/buzzing-submit.test.ts` 加入：「準備中」送出回覆 `SUBMISSION_NOT_OPEN`（「搶答還沒開始。」）、「已結束」送出回覆 `SUBMISSION_CLOSED`（「搶答已結束，不能再送出。」），兩種都寫進事件檔（有序號、記錄原因），任何連線都沒有收到新快照
+- [X] T060 [P] [US5] 在 `server/tests/integration/buzzing-order.test.ts` 加入結束的邊界：老師的 `teacher:change-phase`（結束）與學生的 `student:submit` 在同一個事件迴圈內送出，兩種送出順序各重複 20 次；提交被接受時，結束的回覆快照 `answers` 含這筆提交；被拒收時原因是 `SUBMISSION_CLOSED` 且結束的回覆快照不含這筆（FR-005、US5 情境 3）；結束之後再送出 100 筆，100% 被拒收，老師矩陣不變（SC-006）
+- [X] T061 [P] [US5] 在 `web/tests/student-page.test.tsx` 加入：「準備中」只有等待畫面、沒有作答區；「已結束」時作答區鎖住，顯示「搶答已結束」與本組已送出的題目與答案（結果由 004 補上）；送出途中活動結束、伺服器回覆 `SUBMISSION_CLOSED` 時顯示伺服器的訊息
 
 ### Implementation for User Story 5
 
-- [ ] T062 [US5] 修改 `web/src/pages/student/StudentPhaseView.tsx`：「已結束」顯示「搶答已結束」與本組已送出的題目和答案（唯讀清單，沒有輸入框與「送出」）；`AnswerCard.tsx` 收到 `SUBMISSION_NOT_OPEN`、`SUBMISSION_CLOSED` 時顯示伺服器的 `message` 與 `hint`，不清除輸入
+- [X] T062 [US5] 修改 `web/src/pages/student/StudentPhaseView.tsx`：「已結束」顯示「搶答已結束」與本組已送出的題目和答案（唯讀清單，沒有輸入框與「送出」）；`AnswerCard.tsx` 收到 `SUBMISSION_NOT_OPEN`、`SUBMISSION_CLOSED` 時顯示伺服器的 `message` 與 `hint`，不清除輸入
 
 **Checkpoint**：US5 測試通過；「結束」與送出同時發生時，結果與伺服器的處理順序一致
 

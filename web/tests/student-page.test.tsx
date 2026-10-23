@@ -224,4 +224,74 @@ describe('學生頁面（User Story 2）', () => {
     expect(screen.getByText('送出時間 14:07:01')).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
+
+  it('已送出的題目只顯示「已送出」、送出時間與本組答案，沒有「第 n 位」「成功」等字樣（003 US4 情境 2）', async () => {
+    writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
+    stubFetch(() => 'network-error');
+    renderStudent();
+    const socket = await connect(joinOk);
+    await screen.findByRole('heading', { name: '等待老師開始' });
+    const myAnswers = [{ questionNumber: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }];
+    act(() => {
+      socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 3, myAnswers }));
+    });
+    const list = screen.getByRole('list', { name: '本回合的題目' });
+    expect(list.textContent).toContain('已送出');
+    expect(list.textContent).toContain('送出時間 14:07:01');
+    expect(list.textContent).toContain('CPU');
+    expect(document.body.textContent).not.toMatch(/第 \d+ 位|成功|順位|名次/u);
+  });
+
+  describe('依階段（003 US5、tasks T061）', () => {
+    async function joined(snapshot: StudentSnapshot, respond?: FakeSocket['respond']) {
+      writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
+      stubFetch(() => 'network-error');
+      renderStudent();
+      return connect(
+        respond ??
+          (async (event) => (event === 'student:join' ? { ok: true, activityId: ACTIVITY_ID, group: { id: 'g1', name: '第 1 組' }, snapshot } : { ok: true })),
+      );
+    }
+
+    it('準備中只有等待畫面，沒有作答區', async () => {
+      await joined(studentSnapshot('g1'));
+      await screen.findByRole('heading', { name: '等待老師開始' });
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: '送出' })).toBeNull();
+    });
+
+    it('已結束時作答區鎖住，顯示「搶答已結束」與本組已送出的題目和答案', async () => {
+      const myAnswers = [
+        { questionNumber: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' },
+      ];
+      await joined(studentSnapshot('g1', { phase: 'ended', revision: 4, myAnswers }));
+      await screen.findByRole('heading', { name: '搶答已結束' });
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: '送出' })).toBeNull();
+      const list = screen.getByRole('list', { name: '本組送出的答案' });
+      expect(list.textContent).toContain('第 1 題');
+      expect(list.textContent).toContain('送出時間 14:07:01');
+      expect(list.textContent).toContain('CPU');
+    });
+
+    it('已結束且本組沒有送出時說明沒有送出任何題目', async () => {
+      await joined(studentSnapshot('g1', { phase: 'ended', revision: 3 }));
+      expect(await screen.findByText('本組這次沒有送出任何題目。')).toBeTruthy();
+    });
+
+    it('送出途中活動結束、伺服器回覆 SUBMISSION_CLOSED 時顯示伺服器的訊息，輸入保留', async () => {
+      const running = studentSnapshot('g1', { phase: 'running', revision: 2 });
+      await joined(running, async (event) => {
+        if (event === 'student:join') return { ok: true, activityId: ACTIVITY_ID, group: { id: 'g1', name: '第 1 組' }, snapshot: running };
+        return { ok: false, error: { code: 'SUBMISSION_CLOSED', message: '搶答已結束，不能再送出。', hint: '結果會由老師公布。' } };
+      });
+      fireEvent.change(await screen.findByLabelText('第 1 題 答案'), { target: { value: 'CPU' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: '送出' }));
+      });
+      expect(screen.getByText('搶答已結束，不能再送出。')).toBeTruthy();
+      expect(screen.getByText('結果會由老師公布。')).toBeTruthy();
+      expect(screen.getByLabelText<HTMLInputElement>('第 1 題 答案').value).toBe('CPU');
+    });
+  });
 });

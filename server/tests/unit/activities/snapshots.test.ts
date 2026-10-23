@@ -216,4 +216,24 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       expect(JSON.stringify(snapshot)).not.toContain('description');
     });
   });
+
+  describe('別組與被拒收的提交不改變第 1 組與大螢幕的快照（003 FR-020、FR-021、tasks T055）', () => {
+    it('加入其他組被接受的提交與任何被拒收的提交後，第 1 組的學生版與大螢幕版（不含 serverTime）完全相同', () => {
+      const running = activityInPhase('running');
+      const base = [submissionEvent({ seq: 1, groupId: 'g1', questionNumber: 3 })];
+      const more = [
+        ...base,
+        submissionEvent({ seq: 2, groupId: 'g2', questionNumber: 3, answers: ['G2-SECRET'] }),
+        submissionEvent({ seq: 3, groupId: 'g1', questionNumber: 3, answers: ['G1-REJECTED'], outcome: { kind: 'rejected', reason: 'ALREADY_SUBMITTED' } }),
+        submissionEvent({ seq: 4, groupId: 'g3', questionNumber: 1, answers: ['', 'x'], outcome: { kind: 'rejected', reason: 'GROUP_INCOMPLETE' } }),
+      ];
+      const later = new Date(SERVER_TIME.getTime() + 60_000);
+      const { serverTime: _a, ...before } = toStudentSnapshot(stateOf(running, base), 'g1', SERVER_TIME);
+      const { serverTime: _b, ...after } = toStudentSnapshot(stateOf(running, more), 'g1', later);
+      expect(after).toEqual(before);
+      const { serverTime: _c, ...screenBefore } = toScreenSnapshot(stateOf(running, base), SERVER_TIME);
+      const { serverTime: _d, ...screenAfter } = toScreenSnapshot(stateOf(running, more), later);
+      expect(screenAfter).toEqual(screenBefore);
+    });
+  });
 });

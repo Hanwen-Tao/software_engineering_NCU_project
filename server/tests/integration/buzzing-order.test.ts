@@ -88,4 +88,64 @@ describe('判定先後（003 research R-03、tasks T044）', () => {
     expect(first).toMatchObject({ ok: true });
     expect(await harness.eventLines(id)).toHaveLength(1);
   });
+
+  describe('結束的邊界（FR-005、US5 情境 3、SC-006、tasks T060）', () => {
+    type PhaseAck = { ok: true; snapshot: unknown };
+
+    /** 老師的「結束」與學生的送出在同一個事件迴圈內送出；`submitFirst` 決定誰先送。 */
+    async function race(submitFirst: boolean) {
+      const { id, code } = await harness.createActivity({ phase: 'running' });
+      const student = await harness.joinStudent(code, 'g1');
+      const teacher = harness.connectTeacher();
+      await harness.connected(teacher);
+      await teacher.emit('teacher:watch', { activityId: id });
+      const end = () => teacher.emit('teacher:change-phase', { activityId: id, to: 'ended' }) as Promise<PhaseAck>;
+      const submit = () => harness.submit(student, 3, ['0']) as Promise<Ack>;
+      const [endAck, submitAck] = submitFirst
+        ? await Promise.all([submit(), end()]).then(([s, e]) => [e, s] as const)
+        : await Promise.all([end(), submit()]);
+      for (const client of [student, teacher]) client.close();
+      return { endAck, submitAck, lines: (await harness.eventLines(id)) as Line[] };
+    }
+
+    it('兩種送出順序各 20 次：被接受時結束的回覆快照含這筆，被拒收時原因是 SUBMISSION_CLOSED 且不含', async () => {
+      const outcomes = { accepted: 0, rejected: 0 };
+      for (const submitFirst of [true, false]) {
+        for (let round = 0; round < 20; round += 1) {
+          const { endAck, submitAck, lines } = await race(submitFirst);
+          expect(endAck.ok).toBe(true);
+          const matrix = TeacherSnapshotSchema.parse(endAck.snapshot).answers;
+          const entries = matrix.find((row) => row.questionNumber === 3)?.entries ?? [];
+          if (submitAck.ok) {
+            outcomes.accepted += 1;
+            expect(entries.map((entry) => entry.groupId)).toEqual(['g1']);
+            expect(lines[0]?.outcome).toEqual({ kind: 'accepted' });
+          } else {
+            outcomes.rejected += 1;
+            expect(submitAck.error.code).toBe('SUBMISSION_CLOSED');
+            expect(entries).toEqual([]);
+            expect(lines[0]?.outcome).toEqual({ kind: 'rejected', reason: 'SUBMISSION_CLOSED' });
+          }
+        }
+      }
+      expect(outcomes.accepted + outcomes.rejected).toBe(40);
+    });
+
+    it('結束之後再送出 100 筆，100% 被拒收，老師矩陣不變（SC-006）', async () => {
+      const { id, code } = await harness.createActivity({ phase: 'running' });
+      const students = await Promise.all(['g1', 'g2', 'g3', 'g4'].map((groupId) => harness.joinStudent(code, groupId)));
+      await harness.submit(students[1]!, 3, ['0']);
+      const teacher = harness.connectTeacher();
+      await harness.connected(teacher);
+      const ended = (await teacher.emit('teacher:change-phase', { activityId: id, to: 'ended' })) as PhaseAck;
+      const before = TeacherSnapshotSchema.parse(ended.snapshot).answers;
+
+      const acks = (await Promise.all(Array.from({ length: 100 }, (_, index) => harness.submit(students[index % 4]!, (index % 4) + 1, index % 4 < 2 ? ['A', 'B'] : ['A'])))) as Ack[];
+      expect(acks.filter((ack) => !ack.ok && ack.error.code === 'SUBMISSION_CLOSED')).toHaveLength(100);
+      const watch = (await teacher.emit('teacher:watch', { activityId: id })) as PhaseAck;
+      expect(TeacherSnapshotSchema.parse(watch.snapshot).answers).toEqual(before);
+      expect(teacher.received('teacher:snapshot')).toHaveLength(0);
+      expect(await harness.eventLines(id)).toHaveLength(101);
+    });
+  });
 });
