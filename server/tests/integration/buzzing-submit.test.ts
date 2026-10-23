@@ -124,6 +124,45 @@ describe('學生作答（003 contracts/realtime.md `student:submit`）', () => {
     expect(snapshot.myAnswers).toEqual([{ questionNumber: 3, answers: ['0'], submittedAt: expect.any(String) }]);
   });
 
+  it('換組：離開第 1 組後送出回覆 NOT_STUDENT；改加入第 2 組後的提交算在第 2 組，之後收不到第 1 組的訊息（spec Edge Cases、FR-011、FR-020、tasks T076）', async () => {
+    const switcher = await harness.joinStudent(code, 'g1');
+    await harness.submit(other, 4, ['IP']);
+    expect(await harness.submit(switcher, 3, ['甲'])).toMatchObject({ ok: true });
+    expect(await switcher.emit('student:leave', {})).toMatchObject({ ok: true });
+    expect(await harness.submit(switcher, 4, ['乙'])).toMatchObject({ ok: false, error: { code: 'NOT_STUDENT' } });
+
+    // 加入第 2 組：回覆的快照只有第 2 組送出的第 4 題，沒有剛才在第 1 組送出的第 3 題。
+    const joined = (await switcher.emit('student:join', { code, groupId: 'g2', participantId: 'e'.repeat(32) })) as Ack;
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+    expect(StudentSnapshotSchema.parse(joined.snapshot).myAnswers.map((answer) => [answer.questionNumber, answer.answers])).toEqual([[4, ['IP']]]);
+    expect(await harness.submit(switcher, 3, ['丙'])).toMatchObject({ ok: true, answer: { questionNumber: 3, answers: ['丙'] } });
+    await harness.waitFor(() => snapshotsOf(other).some((snapshot) => snapshot.myAnswers.some((answer) => answer.questionNumber === 3)));
+
+    // 第 1 組再送出一題：第 1 組的兩個連線收到，換到第 2 組的連線收不到。
+    await harness.waitFor(() => snapshotsOf(switcher).length === 2);
+    const received = switcher.events.length;
+    await harness.submit(a, 1, ['CPU', 'OS']);
+    await harness.waitFor(() => b.received('student:snapshot').length === 2);
+    await settle();
+    expect(switcher.events.length).toBe(received);
+
+    const lines = (await harness.eventLines(activityId)) as { seq: number; groupId: string; questionNumber: number }[];
+    expect(lines.map((line) => [line.seq, line.groupId, line.questionNumber])).toEqual([
+      [1, 'g2', 4],
+      [2, 'g1', 3],
+      [3, 'g2', 3],
+      [4, 'g1', 1],
+    ]);
+    const teacher = harness.connectTeacher();
+    await harness.connected(teacher);
+    const watched = (await teacher.emit('teacher:watch', { activityId })) as { snapshot: unknown };
+    expect(TeacherSnapshotSchema.parse(watched.snapshot).answers[2]?.entries.map((entry) => [entry.groupId, entry.answers])).toEqual([
+      ['g1', ['甲']],
+      ['g2', ['丙']],
+    ]);
+  });
+
   describe('老師矩陣（FR-019、tasks T048）', () => {
     async function watchingTeacher(): Promise<RecordedClient> {
       const teacher = harness.connectTeacher();

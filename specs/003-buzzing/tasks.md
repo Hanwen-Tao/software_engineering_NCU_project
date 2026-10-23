@@ -355,3 +355,7 @@ Task: "buzzing/ranking/ranking-rule.ts、speed-rule.ts、index.ts（T045）"
 - 發現 spec、plan 或圖表需要修改時，先停下來回寫文件（憲章原則二）
 - 004 使用 `teacherAnswers` 與事件紀錄產生結果、005 在 `rankingRuleFor` 加入規則、006 在 `ActivityEvent` 加入判錯事件並透過
   `transact()` 寫入；本清單只建立這些擴充點，不實作它們
+
+## Phase 10: Convergence
+
+- [X] T076 在 `server/tests/integration/buzzing-submit.test.ts` 加入換組的測試：同一個連線先以第 1 組送出第 3 題，`student:leave` 後送出回覆 `NOT_STUDENT`，再加入第 2 組送出第 3 題：兩筆分別算在第 1 組與第 2 組（老師矩陣第 3 題有兩組），加入第 2 組的回覆快照只含第 2 組的作答，之後第 1 組送出時這個連線收不到任何訊息 per spec Edge Cases（換組）、FR-011、FR-020 (partial)
