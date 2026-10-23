@@ -181,7 +181,7 @@ describe('學生頁面（User Story 2）', () => {
     expect(screen.queryByRole('list', { name: '本回合的題目' })).toBeNull();
   });
 
-  it('搶答中顯示本回合的全部題號，題組標示小題數，每題保留作答區（FR-018）', async () => {
+  it('搶答中顯示本回合的全部題目，每題一張作答卡片，題組標示小題數（FR-018、003 US1）', async () => {
     writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
     stubFetch(() => 'network-error');
     renderStudent();
@@ -198,13 +198,30 @@ describe('學生頁面（User Story 2）', () => {
     act(() => {
       socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 2, round: { id: 'r1', questions } }));
     });
-    expect(screen.getByText('本回合共 4 題。')).toBeTruthy();
-    const items = within(screen.getByRole('list', { name: '本回合的題目' })).getAllByRole('listitem');
-    expect(items.map((item) => item.textContent)).toEqual([
-      '第 1 題題組（2 小題）作答功能即將開放',
-      '第 2 題題組（2 小題）作答功能即將開放',
-      '第 3 題作答功能即將開放',
-      '第 4 題作答功能即將開放',
-    ]);
+    expect(screen.getByText(/^本回合共 4 題。/u)).toBeTruthy();
+    const list = screen.getByRole('list', { name: '本回合的題目' });
+    const headings = within(list).getAllByRole('heading', { level: 2 });
+    expect(headings.map((heading) => heading.textContent)).toEqual(['第 1 題題組（2 小題）', '第 2 題題組（2 小題）', '第 3 題', '第 4 題']);
+    expect(within(list).getAllByRole('button', { name: '送出' })).toHaveLength(4);
+    expect(within(list).getAllByRole('textbox')).toHaveLength(6);
+  });
+
+  it('搶答中送出答案：送出 student:submit，成功後該題顯示已送出與答案', async () => {
+    writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
+    stubFetch(() => 'network-error');
+    renderStudent();
+    const running = studentSnapshot('g1', { phase: 'running', revision: 2 });
+    const socket = await connect(async (event) => {
+      if (event === 'student:join') return { ok: true, activityId: ACTIVITY_ID, group: { id: 'g1', name: '第 1 組' }, snapshot: running };
+      return { ok: true, answer: { questionNumber: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' } };
+    });
+    fireEvent.change(await screen.findByLabelText('第 1 題 答案'), { target: { value: ' CPU ' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '送出' }));
+    });
+    const submit = socket.emitted.find((item) => item.event === 'student:submit');
+    expect(submit?.payload).toMatchObject({ questionNumber: 1, answers: [' CPU '], submissionId: expect.stringMatching(/^[0-9a-f]{32}$/u) });
+    expect(screen.getByText('送出時間 14:07:01')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

@@ -88,7 +88,7 @@ function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset:
   return (
     <div className="space-y-6">
       <ConnectionBanner status={channel.status} />
-      <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} />
+      <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} socket={channel.socket} connected={channel.status === 'connected'} />
     </div>
   );
 }

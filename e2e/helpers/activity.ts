@@ -23,3 +23,10 @@ export async function joinAsStudent(page: Page, code: string, group: string): Pr
   await page.getByRole('button', { name: group }).click();
   await expect(page.getByRole('heading', { name: '等待老師開始' })).toBeVisible();
 }
+
+/** 老師在控制頁按「開始」或「結束」並確定，等到按鈕狀態更新。 */
+export async function changePhase(page: Page, button: '開始' | '結束'): Promise<void> {
+  await page.getByRole('button', { name: button }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '確定' }).click();
+  await expect(page.getByRole('button', { name: button })).toBeDisabled();
+}

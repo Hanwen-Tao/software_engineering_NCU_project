@@ -12,6 +12,7 @@ import { readTeacherToken } from '../../session/tab-storage';
 import { CREATED_ACTIVITY_STATE_KEY } from './ActivityCreatePage';
 import { ACTIVITY_PAGE_MESSAGES } from './messages';
 import { PhaseControls } from './PhaseControls';
+import { QuestionTextToggle } from './QuestionTextToggle';
 
 /** 從建立頁帶過來的「剛建立的活動」；網址直接開啟或狀態格式不對時為 null。 */
 function readCreated(state: unknown): ActivitySummary | null {
@@ -61,7 +62,12 @@ export function ActivityControlPage() {
         snapshot={channel.snapshot}
         presence={presence ?? channel.snapshot.presence}
         notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
-        controls={<PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />}
+        controls={
+          <>
+            <PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
+            <QuestionTextToggle snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
+          </>
+        }
       />
     </div>
   );
