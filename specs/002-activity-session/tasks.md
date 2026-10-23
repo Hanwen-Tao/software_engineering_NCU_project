@@ -341,3 +341,8 @@ Task: "activities/keyed-serial-queue.ts（T065）"
 - 每個任務或一組相關任務完成後提交
 - 發現 spec、plan 或圖表需要修改時，先停下來回寫文件（憲章原則二）
 - 003～006 會在 `snapshots.ts`、`broadcaster.ts`、`activity-channel.ts`、`useActivityChannel` 加入自己的內容；本清單只建立這些位置
+
+## Phase 9: Convergence
+
+- [ ] T091 在 `server/tests/integration/realtime-sync.test.ts` 把階段同步的量測擴充為連續 3 個活動、每個活動「開始」「結束」兩次切換，老師與 2 組各 2 個學生連線（5 個頁面）加上大螢幕全部在 1 秒內收到新快照 per SC-001 (partial)
+- [ ] T092 檢視大螢幕「準備中」顯示學生加入網址的 `JoinHint`（`web/src/pages/screen/ScreenPage.tsx`）：保留時在 plan.md 記錄理由（D5、憲章原則八）並在 `web/tests/screen-page.test.tsx` 補上本機位址不顯示、區網位址顯示的測試；不保留時移除 per US5 (unrequested)
