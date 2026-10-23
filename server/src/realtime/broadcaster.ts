@@ -1,4 +1,5 @@
-import type { Activity, TeacherSnapshot } from '@buzzer/shared';
+import type { TeacherSnapshot } from '@buzzer/shared';
+import type { ActivityState } from '../activities/activity-service';
 import { toScreenSnapshot, toStudentSnapshot, toTeacherSnapshot } from '../activities/snapshots';
 import type { PresenceTracker } from './presence';
 import { groupRoom, screenRoom, teacherRoom } from './rooms';
@@ -9,13 +10,19 @@ export interface BroadcastResult {
   teacher: TeacherSnapshot;
 }
 
-/** 改變活動狀態的服務在保存成功後呼叫（contracts/realtime.md「廣播器」）。 */
+/**
+ * 廣播對象（003 research R-08）：階段切換與題目敘述切換送給所有人；被接受的提交只送給老師與送出的那一組，
+ * 其他組與大螢幕收不到任何訊息，連「有人送出了」都不知道（R9）。
+ */
+export type BroadcastAudience = 'everyone' | { teacherAndGroup: string };
+
+/** 改變活動狀態的服務在保存成功後呼叫（contracts/realtime.md「廣播」）。 */
 export interface ActivityBroadcast {
-  broadcast(activity: Activity): BroadcastResult;
+  broadcast(state: ActivityState, audience: BroadcastAudience): BroadcastResult;
 }
 
 /**
- * 產生老師版 1 份、每組學生版各 1 份、大螢幕版 1 份快照，分別送到對應房間（002 research R-03、R-05）。
+ * 產生老師版 1 份、每組學生版各 1 份、大螢幕版 1 份快照，依廣播對象送到對應房間（002 research R-03、R-05）。
  * 沒有包含所有學生的房間，學生只會收到自己組別的快照。即時通道建立後才 `attach`，在那之前只產生不送出
  * （只測 HTTP API 時）。
  */
@@ -33,16 +40,18 @@ export class ActivityBroadcaster implements ActivityBroadcast {
     this.#io = io;
   }
 
-  broadcast(activity: Activity): BroadcastResult {
+  broadcast(state: ActivityState, audience: BroadcastAudience): BroadcastResult {
+    const { activity } = state;
     const serverTime = this.#clock();
-    const teacher = toTeacherSnapshot(activity, this.#presence.countsFor(activity), serverTime);
+    const teacher = toTeacherSnapshot(state, this.#presence.countsFor(activity), serverTime);
     const io = this.#io;
     if (io !== null) {
       io.to(teacherRoom(activity.id)).emit('teacher:snapshot', teacher);
-      for (const group of activity.groups) {
-        io.to(groupRoom(activity.id, group.id)).emit('student:snapshot', toStudentSnapshot(activity, group.id, serverTime));
+      const groups = audience === 'everyone' ? activity.groups : activity.groups.filter((group) => group.id === audience.teacherAndGroup);
+      for (const group of groups) {
+        io.to(groupRoom(activity.id, group.id)).emit('student:snapshot', toStudentSnapshot(state, group.id, serverTime));
       }
-      io.to(screenRoom(activity.id)).emit('screen:snapshot', toScreenSnapshot(activity, serverTime));
+      if (audience === 'everyone') io.to(screenRoom(activity.id)).emit('screen:snapshot', toScreenSnapshot(state, serverTime));
     }
     return { teacher };
   }

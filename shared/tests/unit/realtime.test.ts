@@ -3,7 +3,9 @@ import {
   API_ERROR_STATUS,
   AckFailureSchema,
   ChangePhaseRequestSchema,
+  MyAnswerSchema,
   CreateActivityRequestSchema,
+  RoundQuestionViewSchema,
   ScreenSnapshotSchema,
   StudentActivityResponseSchema,
   StudentIdentitySchema,
@@ -22,7 +24,7 @@ const publicInfo = {
     { id: 'g1', order: 1, name: '第 1 組' },
     { id: 'g2', order: 2, name: '第 2 組' },
   ],
-  round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2 }] },
+  round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] }] },
   revision: 1,
   serverTime: '2026-11-03T06:00:00.000Z',
 } as const;
@@ -34,7 +36,7 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, presence: { activityId: 'a', online: {} } }).success).toBe(false);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, otherGroups: [] }).success).toBe(false);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, myGroup: { id: 'g1', name: '第 1 組', answers: [] } }).success).toBe(false);
-    const withDescription = { ...snapshot, round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, description: '題組' }] } };
+    const withDescription = { ...snapshot, round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'], description: '題組' }] } };
     expect(StudentSnapshotSchema.safeParse(withDescription).success).toBe(false);
   });
 
@@ -47,7 +49,7 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
   it('老師版另外有題目敘述、切換紀錄與線上人數', () => {
     const snapshot = {
       ...publicInfo,
-      round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, description: '題組' }] },
+      round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'], description: '題組' }] },
       createdAt: '2026-11-03T06:00:00.000Z',
       transitions: [],
       questionSetName: 'T2-group - 學習單',
@@ -108,5 +110,37 @@ describe('002 的 HTTP API schema（contracts/http-api.md）', () => {
     const body = { activityId: 'a', code: 'K7M2QX', name: 'x', phase: 'preparing', groups: [{ id: 'g1', order: 1, name: '第 1 組' }] };
     expect(StudentActivityResponseSchema.safeParse(body).success).toBe(true);
     expect(StudentActivityResponseSchema.safeParse({ ...body, questionSetId: 'q' }).success).toBe(false);
+  });
+});
+
+describe('003 的快照擴充與錯誤代碼（003 data-model、contracts/realtime.md）', () => {
+  it('回合題目的小題標籤數量必須等於小題數', () => {
+    expect(RoundQuestionViewSchema.safeParse({ number: 3, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }).success).toBe(true);
+    expect(RoundQuestionViewSchema.safeParse({ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）'] }).success).toBe(false);
+    const teacher = TeacherSnapshotSchema.shape.round.shape.questions.element;
+    expect(teacher.safeParse({ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: [null], description: null }).success).toBe(false);
+  });
+
+  it('本組的作答狀態沒有序號、順位與成功與否（FR-020）', () => {
+    const answer = { questionNumber: 3, answers: ['0'], submittedAt: '2026-11-03T06:07:01.120Z' };
+    expect(MyAnswerSchema.safeParse(answer).success).toBe(true);
+    expect(MyAnswerSchema.safeParse({ ...answer, seq: 41 }).success).toBe(false);
+    expect(MyAnswerSchema.safeParse({ ...answer, position: 1 }).success).toBe(false);
+    expect(MyAnswerSchema.safeParse({ ...answer, winner: true }).success).toBe(false);
+  });
+
+  it('新增的 10 個錯誤代碼與 HTTP 狀態', () => {
+    expect(API_ERROR_STATUS).toMatchObject({
+      NOT_STUDENT: 403,
+      SUBMISSION_NOT_OPEN: 409,
+      SUBMISSION_CLOSED: 409,
+      QUESTION_NOT_IN_ROUND: 404,
+      ALREADY_SUBMITTED: 409,
+      ANSWER_COUNT_MISMATCH: 422,
+      ANSWER_EMPTY: 422,
+      GROUP_INCOMPLETE: 422,
+      ANSWER_TOO_LONG: 422,
+      ACTIVITY_ENDED: 409,
+    });
   });
 });

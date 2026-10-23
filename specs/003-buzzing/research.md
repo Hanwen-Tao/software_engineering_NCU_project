@@ -55,7 +55,8 @@
     `buzzing-service.ts`（作答與題目敘述開關的流程）、`buzzing-handlers.ts`（即時事件）、`messages.ts`。
   - 保存、記憶體與廣播仍集中在 002 的 `ActivityService`。新增
     `transact(activityId, decide)`：在該活動的 `KeyedSerialQueue` 內讀出目前狀態，交給 `decide` 決定要「保存新的活動」
-    「附加一筆事件」或兩者都不要，再依序保存 → 更新記憶體 → 依指定對象廣播，最後回傳 `decide` 的結果。
+    「附加一筆事件」或兩者都不要，再依序保存 → 更新記憶體 → 依指定對象廣播，最後回傳 `decide` 的結果
+    （連同處理後的狀態與老師版快照，data-model「記憶體中的活動狀態」）。
     `changePhase` 也改成透過 `transact`，同一套檢查（schema 驗證、只增不改、先保存再廣播）只寫一次。
   - 答案正規化、字數與答案檢查放在 `shared/src/answers.ts`，畫面的提示與伺服器的判斷使用同一份規則（R-07）。
 - **Rationale**：003 的規則（驗證、排名、可見性）都是純函式，容易測試；把保存與廣播留在一個地方，事件紀錄「只增不改」

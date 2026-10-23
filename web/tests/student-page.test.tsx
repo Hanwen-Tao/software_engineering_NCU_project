@@ -29,7 +29,7 @@ function studentSnapshot(groupId: string, overrides: Partial<StudentSnapshot> = 
     name: '計算機概論學習單',
     phase: 'preparing',
     groups: GROUPS,
-    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1 }] },
+    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }] },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     myGroup: { id: group.id, name: group.name },
@@ -186,14 +186,14 @@ describe('學生頁面（User Story 2）', () => {
     await screen.findByRole('heading', { name: '等待老師開始' });
     expect(screen.queryByRole('list', { name: '本回合的題目' })).toBeNull();
 
-    const questions = [
-      { number: 1, type: 'group', subQuestionCount: 2 },
-      { number: 2, type: 'group', subQuestionCount: 2 },
-      { number: 3, type: 'single', subQuestionCount: 1 },
-      { number: 4, type: 'single', subQuestionCount: 1 },
-    ] as const;
+    const questions: StudentSnapshot['round']['questions'] = [
+      { number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] },
+      { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] },
+      { number: 3, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] },
+      { number: 4, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] },
+    ];
     act(() => {
-      socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 2, round: { id: 'r1', questions: [...questions] } }));
+      socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 2, round: { id: 'r1', questions } }));
     });
     expect(screen.getByText('本回合共 4 題。')).toBeTruthy();
     const items = within(screen.getByRole('list', { name: '本回合的題目' })).getAllByRole('listitem');

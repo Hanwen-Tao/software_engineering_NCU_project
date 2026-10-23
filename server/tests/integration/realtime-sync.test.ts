@@ -214,10 +214,10 @@ describe('即時同步（002 contracts/realtime.md）', () => {
       await changeAndMeasure(room.teachers[0]!, 'running', room);
 
       const expectedQuestions = [
-        { number: 1, type: 'group', subQuestionCount: 2 },
-        { number: 2, type: 'group', subQuestionCount: 2 },
-        { number: 3, type: 'single', subQuestionCount: 1 },
-        { number: 4, type: 'single', subQuestionCount: 1 },
+        { number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] },
+        { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] },
+        { number: 3, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] },
+        { number: 4, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] },
       ];
       for (const [index, client] of room.students.entries()) {
         const snapshot = StudentSnapshotSchema.parse(client.received('student:snapshot').at(-1));

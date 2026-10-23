@@ -67,6 +67,16 @@ export const PhaseTransitionSchema = z.object({
 });
 export type PhaseTransition = z.infer<typeof PhaseTransitionSchema>;
 
+/** 「顯示題目敘述」的一次切換（003 data-model「QuestionTextToggle」、FR-002、D8）。 */
+export const QuestionTextToggleSchema = z.object({
+  /** 切換後是否顯示。 */
+  show: z.boolean(),
+  /** 伺服器時間。 */
+  at: z.iso.datetime(),
+  by: TransitionBySchema,
+});
+export type QuestionTextToggle = z.infer<typeof QuestionTextToggleSchema>;
+
 /** 建立活動時複製的題目集內容；之後題目集被修改或刪除都不影響活動（spec 假設）。 */
 export const ActivityQuestionSetSchema = z.object({
   /** 原題目集編號，只供查閱。 */
@@ -82,9 +92,24 @@ export type ActivityQuestionSet = z.infer<typeof ActivityQuestionSetSchema>;
 /** 活動名稱：去除前後空白後 1～100 字（FR-005），規則與題目集名稱相同。 */
 export const ActivityNameSchema = QuestionSetNameSchema;
 
-export const ActivitySchema = z
+/**
+ * 活動檔的版本：002 為 1；003 加入 `questionTextToggles` 後為 2。
+ * 讀到 1 版的檔案時補上空的切換紀錄並視為 2 版，下一次保存時寫成 2 版（003 research R-14）。
+ */
+export const ACTIVITY_SCHEMA_VERSION = 2;
+
+function upgradeActivity(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null) return input;
+  const record = input as Record<string, unknown>;
+  if (record.schemaVersion === 1 && !('questionTextToggles' in record)) {
+    return { ...record, schemaVersion: ACTIVITY_SCHEMA_VERSION, questionTextToggles: [] };
+  }
+  return input;
+}
+
+const ActivityObjectSchema = z
   .object({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(ACTIVITY_SCHEMA_VERSION),
     id: z.uuid(),
     code: ActivityCodeSchema,
     name: ActivityNameSchema,
@@ -98,6 +123,8 @@ export const ActivitySchema = z
     questionSet: ActivityQuestionSetSchema,
     /** 原始 .xlsx 副本的檔名；來源是 Google 試算表或原始檔已不存在時為 `null`。 */
     sourceFile: z.string().min(1).nullable(),
+    /** 「顯示題目敘述」的切換紀錄，依時間排序；目前的設定是最後一筆（003）。 */
+    questionTextToggles: z.array(QuestionTextToggleSchema),
   })
   .superRefine((activity, ctx) => {
     let expected: Phase = 'preparing';
@@ -140,8 +167,27 @@ export const ActivitySchema = z
         }
       });
     });
+
+    // 與目前相同的切換不寫紀錄，所以 show 依序是 true、false、true…（003 data-model）。
+    let previousToggleAt = '';
+    activity.questionTextToggles.forEach((toggle, index) => {
+      if (toggle.show !== (index % 2 === 0)) {
+        ctx.addIssue({ code: 'custom', message: '題目敘述的切換紀錄必須從「顯示」開始交替', path: ['questionTextToggles', index, 'show'] });
+      }
+      if (toggle.at < previousToggleAt) {
+        ctx.addIssue({ code: 'custom', message: '題目敘述的切換紀錄必須依時間排序', path: ['questionTextToggles', index, 'at'] });
+      }
+      previousToggleAt = toggle.at;
+    });
   });
+
+export const ActivitySchema = z.preprocess(upgradeActivity, ActivityObjectSchema);
 export type Activity = z.infer<typeof ActivitySchema>;
+
+/** 目前是否顯示題目敘述：最後一筆切換紀錄的 `show`，沒有紀錄時為關閉（FR-002）。 */
+export function currentShowQuestionText(activity: Pick<Activity, 'questionTextToggles'>): boolean {
+  return activity.questionTextToggles.at(-1)?.show ?? false;
+}
 
 /** 活動清單的一列（FR-011）。 */
 export const ActivitySummarySchema = z.object({

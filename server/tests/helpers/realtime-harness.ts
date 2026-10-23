@@ -1,15 +1,15 @@
-import { randomInt } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { randomBytes, randomInt } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ClientToServerEvents, ServerToClientEvents } from '@buzzer/shared';
+import type { ClientToServerEvents, Phase, ServerToClientEvents } from '@buzzer/shared';
 import { type Socket, io as connectClient } from 'socket.io-client';
 import { createLogger } from '../../src/logger';
 import type { RealtimeServer } from '../../src/realtime/socket';
 import { type BuiltServer, buildServer } from '../../src/server';
 import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
-import { FakeQuestionSetRepository } from './fake-question-set-repository';
+import { FakeQuestionSetRepository, T2_QUESTION_SET_ID } from './fake-question-set-repository';
 
 export type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -32,6 +32,19 @@ export interface RecordedClient {
   received(event: string): unknown[];
   close(): void;
 }
+
+/** `createActivity` 的選項（003 tasks T021）。 */
+export interface CreateActivityOptions {
+  /** 組別名稱，預設 4 組（「第 1 組」～「第 4 組」）。 */
+  groups?: string[];
+  /** 建立後直接透過服務切換到這個階段，預設「準備中」。 */
+  phase?: Phase;
+}
+
+/** 測試直接透過服務切換階段時使用的老師登入編號。 */
+const HARNESS_TEACHER = { sessionId: '0f1e2d3c-4b5a-4968-8776-655443322110' };
+
+let participantSequence = 0;
 
 export interface HarnessOptions {
   /** 假時鐘的起點，預設 2026-11-03 14:00（台北時間）。 */
@@ -116,9 +129,46 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     return client;
   }
 
+  /** 以 T2 建立活動，需要時直接透過服務切換階段（003 tasks T021）。 */
+  async function createActivity(options: CreateActivityOptions = {}): Promise<{ id: string; code: string }> {
+    const groups = options.groups ?? ['第 1 組', '第 2 組', '第 3 組', '第 4 組'];
+    const created = await server.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups });
+    const phase = options.phase ?? 'preparing';
+    if (phase !== 'preparing') await server.activities.changePhase(created.id, 'running', HARNESS_TEACHER);
+    if (phase === 'ended') await server.activities.changePhase(created.id, 'ended', HARNESS_TEACHER);
+    return { id: created.id, code: created.code };
+  }
+
+  /** 以學生身分加入某一組；每次使用新的分頁代碼。加入失敗時丟出錯誤。 */
+  async function joinStudent(code: string, groupId: string): Promise<RecordedClient> {
+    const client = connect();
+    await waitFor(() => client.socket.connected);
+    const participantId = (++participantSequence).toString(16).padStart(32, '0');
+    const ack = (await client.emit('student:join', { code, groupId, participantId })) as { ok: boolean };
+    if (!ack.ok) throw new Error(`加入失敗：${JSON.stringify(ack)}`);
+    return client;
+  }
+
   return {
     dataDir,
     questionSets,
+    createActivity,
+    joinStudent,
+    /** 送出答案並等待回覆；沒有給提交編號時產生新的 32 個十六進位字元。 */
+    submit(client: RecordedClient, questionNumber: number, answers: string[], submissionId = randomBytes(16).toString('hex')): Promise<unknown> {
+      return client.emit('student:submit', { questionNumber, answers, submissionId });
+    },
+    /** 事件紀錄檔的每一行（已解析）；檔案不存在時為空陣列。 */
+    async eventLines(activityId: string): Promise<unknown[]> {
+      const text = await readFile(join(dataDir, 'activities', `${activityId}.events.jsonl`), 'utf8').catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return '';
+        throw error;
+      });
+      return text
+        .split('\n')
+        .filter((line) => line !== '')
+        .map((line) => JSON.parse(line) as unknown);
+    },
     teacherPin,
     get port() {
       return port;

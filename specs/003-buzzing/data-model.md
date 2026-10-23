@@ -116,6 +116,9 @@
 
 `change` 為 `null` 時什麼都不寫。一次只會有 `activity` 或 `event` 其中一個（每個操作只寫一個檔案，research R-04）。
 
+`transact` 回傳 `{ result, state, broadcast }`：`decide` 的結果、處理完之後的狀態，以及廣播器回傳的老師版快照（沒有廣播時為 `null`）。
+伺服器自己組成的活動或事件不符合 schema 時視為程式錯誤，回覆 `INTERNAL_ERROR`，什麼都不寫。
+
 ## RankingRule（排名規則）
 
 ```text

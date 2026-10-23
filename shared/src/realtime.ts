@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ActivityCodeSchema, GroupIdSchema, PhaseSchema, PhaseTransitionSchema } from './activity';
 import { ApiErrorCodeSchema } from './api/errors';
+import type { SetQuestionTextRequest, SubmitAnswerRequest } from './buzzing';
 import { QuestionTypeSchema } from './guided-notes';
 
 /**
@@ -55,12 +56,20 @@ export type AckCallback<T extends object> = (response: Ack<T>) => void;
 export const GroupViewSchema = z.strictObject({ id: GroupIdSchema, order: z.number().int().positive(), name: z.string() });
 export type GroupView = z.infer<typeof GroupViewSchema>;
 
-/** 回合中的一題：只有題號、類型與小題數，作答格資訊留在伺服器（004 使用）。 */
-export const RoundQuestionViewSchema = z.strictObject({
+const roundQuestionShape = {
   number: z.number().int().positive(),
   type: QuestionTypeSchema,
   subQuestionCount: z.number().int().positive(),
-});
+  /** 小題標籤（例如「（1）」），依小題順序，沒有標籤時為 `null`；學生頁的輸入框需要（003 data-model）。 */
+  subQuestionLabels: z.array(z.string().nullable()),
+};
+
+const labelsMatchCount = (question: { subQuestionCount: number; subQuestionLabels: unknown[] }) =>
+  question.subQuestionLabels.length === question.subQuestionCount;
+const labelsMismatch = { message: '小題標籤的數量必須等於小題數', path: ['subQuestionLabels'] };
+
+/** 回合中的一題：只有題號、類型、小題數與小題標籤，作答格資訊留在伺服器（004 使用）。 */
+export const RoundQuestionViewSchema = z.strictObject(roundQuestionShape).refine(labelsMatchCount, labelsMismatch);
 export type RoundQuestionView = z.infer<typeof RoundQuestionViewSchema>;
 
 /** 三種角色都看得到的公開資訊。 */
@@ -88,7 +97,7 @@ export const TeacherSnapshotSchema = z.object({
   ...publicShape,
   round: z.object({
     id: z.string().min(1),
-    questions: z.array(RoundQuestionViewSchema.extend({ description: z.string().nullable() })),
+    questions: z.array(z.object({ ...roundQuestionShape, description: z.string().nullable() }).refine(labelsMatchCount, labelsMismatch)),
   }),
   createdAt: z.iso.datetime(),
   transitions: z.array(PhaseTransitionSchema),
@@ -107,6 +116,17 @@ export type StudentSnapshot = z.infer<typeof StudentSnapshotSchema>;
 /** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）。 */
 export const ScreenSnapshotSchema = z.strictObject(publicShape);
 export type ScreenSnapshot = z.infer<typeof ScreenSnapshotSchema>;
+
+// ── 作答狀態（003 data-model「快照的修改」）──────────────────────────────
+
+/** 本組某題被接受的提交：只有題號、正規化後的答案與送出時間，沒有序號、順位與成功與否（FR-020）。 */
+export const MyAnswerSchema = z.strictObject({
+  questionNumber: z.number().int().positive(),
+  answers: z.array(z.string()),
+  /** 伺服器收到的時間。 */
+  submittedAt: z.iso.datetime(),
+});
+export type MyAnswer = z.infer<typeof MyAnswerSchema>;
 
 /** 學生身分，保存在分頁的 sessionStorage（FR-013、002 research R-02）。 */
 export const StudentIdentitySchema = z.object({
@@ -132,6 +152,10 @@ export interface ClientToServerEvents {
   'student:join': (request: StudentJoinRequest, ack: AckCallback<StudentJoinResult>) => void;
   'student:leave': (request: StudentLeaveRequest, ack: AckCallback<Record<never, never>>) => void;
   'screen:watch': (request: ScreenWatchRequest, ack: AckCallback<{ snapshot: ScreenSnapshot }>) => void;
+  /** 003：學生送出答案；組別與活動取自連線（contracts/realtime.md）。 */
+  'student:submit': (request: SubmitAnswerRequest, ack: AckCallback<{ answer: MyAnswer }>) => void;
+  /** 003：老師的「顯示題目敘述」開關。 */
+  'teacher:set-question-text': (request: SetQuestionTextRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
 }
 
 /** 伺服器送給畫面的事件，依角色分成不同名稱，只送到各自的房間（002 research R-03）。 */

@@ -16,7 +16,7 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
       { id: 'g1', order: 1, name: '第 1 組' },
       { id: 'g2', order: 2, name: '第 2 組' },
     ],
-    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1 }] },
+    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }] },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     ...overrides,

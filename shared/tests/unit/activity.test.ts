@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY_CODE_ALPHABET, ActivitySchema, ActivitySummarySchema, PHASE_LABELS, PhaseTransitionSchema } from '../../src';
+import { ACTIVITY_CODE_ALPHABET, ActivitySchema, ActivitySummarySchema, PHASE_LABELS, PhaseTransitionSchema, currentShowQuestionText } from '../../src';
 import { TEACHER_SESSION_ID, sampleActivity } from '../helpers/activity-sample';
 
 const started = { from: 'preparing', to: 'running', at: '2026-11-03T06:05:00.000Z', by: { kind: 'teacher', teacherSessionId: TEACHER_SESSION_ID } } as const;
@@ -63,5 +63,36 @@ describe('Activity schema（002 data-model）', () => {
   it('活動摘要與階段名稱', () => {
     expect(ActivitySummarySchema.safeParse({ id: sampleActivity().id, name: 'x', code: 'K7M2QX', phase: 'preparing', createdAt: '2026-11-03T06:00:00.000Z', groupCount: 4, questionCount: 4 }).success).toBe(true);
     expect(PHASE_LABELS).toEqual({ preparing: '準備中', running: '搶答中', ended: '已結束' });
+  });
+});
+
+describe('題目敘述的切換紀錄與 1 版升級（003 data-model）', () => {
+  const by = { kind: 'teacher', teacherSessionId: TEACHER_SESSION_ID } as const;
+  const show = (on: boolean, minute: number) => ({ show: on, at: `2026-11-03T06:${String(minute).padStart(2, '0')}:00.000Z`, by });
+
+  it('1 版的活動（沒有切換紀錄）解析為 2 版、切換紀錄為空', () => {
+    const { questionTextToggles: _, ...rest } = sampleActivity();
+    const parsed = ActivitySchema.parse({ ...rest, schemaVersion: 1 });
+    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.questionTextToggles).toEqual([]);
+  });
+
+  it('2 版必須有切換紀錄；1 版卻帶切換紀錄時失敗', () => {
+    const { questionTextToggles: _, ...rest } = sampleActivity();
+    expect(ActivitySchema.safeParse(rest).success).toBe(false);
+    expect(ActivitySchema.safeParse({ ...sampleActivity(), schemaVersion: 1 }).success).toBe(false);
+  });
+
+  it('切換紀錄從「顯示」開始交替、依時間排序', () => {
+    expect(ActivitySchema.safeParse(sampleActivity({ revision: 3, questionTextToggles: [show(true, 1), show(false, 2)] })).success).toBe(true);
+    expect(ActivitySchema.safeParse(sampleActivity({ questionTextToggles: [show(false, 1)] })).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ questionTextToggles: [show(true, 1), show(true, 2)] })).success).toBe(false);
+    expect(ActivitySchema.safeParse(sampleActivity({ questionTextToggles: [show(true, 3), show(false, 2)] })).success).toBe(false);
+  });
+
+  it('目前的設定是最後一筆，沒有紀錄時為關閉', () => {
+    expect(currentShowQuestionText(sampleActivity())).toBe(false);
+    expect(currentShowQuestionText(sampleActivity({ questionTextToggles: [show(true, 1)] }))).toBe(true);
+    expect(currentShowQuestionText(sampleActivity({ questionTextToggles: [show(true, 1), show(false, 2)] }))).toBe(false);
   });
 });

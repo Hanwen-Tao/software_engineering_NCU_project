@@ -25,8 +25,8 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
     round: {
       id: 'r1',
       questions: [
-        { number: 1, type: 'single', subQuestionCount: 1, description: '電腦的中央處理器英文縮寫是什麼？' },
-        { number: 2, type: 'group', subQuestionCount: 2, description: null },
+        { number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null], description: '電腦的中央處理器英文縮寫是什麼？' },
+        { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'], description: null },
       ],
     },
     revision: 1,
