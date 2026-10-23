@@ -26,7 +26,8 @@ describe('事件紀錄與重新啟動後保留（tasks T064）', () => {
     await harness.stop();
   });
 
-  it('重新啟動前後：事件、序號、老師矩陣相同；已送出的組不能再送；序號接著編；重送回覆相同', async () => {
+  // 重新啟動與自動重新連線最多等 10 秒，測試本身的逾時要比它長。
+  it('重新啟動前後：事件、序號、老師矩陣相同；已送出的組不能再送；序號接著編；重送回覆相同', { timeout: 30_000 }, async () => {
     const { id: activityId, code } = await harness.createActivity({ phase: 'running' });
     const student = harness.connect();
     const studentAcks = rejoining(student, 'student:join', { code, groupId: 'g1', participantId: 'ab'.repeat(16) });

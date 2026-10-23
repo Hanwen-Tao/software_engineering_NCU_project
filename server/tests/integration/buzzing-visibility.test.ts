@@ -21,7 +21,8 @@ describe('學生只收到本組的資料（tasks T054）', () => {
     await harness.stop();
   });
 
-  it('別組送出時，第 1 組與大螢幕收不到任何訊息；收到的內容沒有別組的答案、序號與順位', async () => {
+  // 每筆送出後固定等 200 毫秒，共 14 筆，本機約 3 秒；GitHub Actions 較慢，放寬到 30 秒。
+  it('別組送出時，第 1 組與大螢幕收不到任何訊息；收到的內容沒有別組的答案、序號與順位', { timeout: 30_000 }, async () => {
     const { id: activityId, code } = await harness.createActivity({ phase: 'running' });
     const teacher = harness.connectTeacher();
     await harness.connected(teacher);

@@ -5,6 +5,9 @@ import { type RealtimeHarness, type RecordedClient, startRealtimeHarness } from 
 type Ack = { ok: true; answer: unknown } | { ok: false; error: { code: string; details?: Record<string, unknown> } };
 type Line = { seq: number; groupId: string; questionNumber: number; outcome: { kind: string; reason?: string } };
 
+/** 重複多次的測試在本機約 1～3 秒；GitHub Actions 的機器較慢，預設的 5 秒不夠。 */
+const LOOP_TIMEOUT_MS = 30_000;
+
 /**
  * 先後與同時送出（003 SC-001、SC-004、FR-010）。harness 使用假時鐘，`receivedAt` 都相同，
  * 所以一律以事件檔的序號（伺服器處理的順序）判斷先後。
@@ -27,7 +30,7 @@ describe('判定先後（003 research R-03、tasks T044）', () => {
     return teacher;
   }
 
-  it('兩組在同一個事件迴圈內送出同一題：重複 50 次，成功組都是事件檔中序號較小的那一組（SC-001）', async () => {
+  it('兩組在同一個事件迴圈內送出同一題：重複 50 次，成功組都是事件檔中序號較小的那一組（SC-001）', { timeout: LOOP_TIMEOUT_MS }, async () => {
     const winners = new Set<string>();
     for (let round = 0; round < 50; round += 1) {
       const { id, code } = await harness.createActivity({ phase: 'running' });
@@ -55,7 +58,7 @@ describe('判定先後（003 research R-03、tasks T044）', () => {
     expect(winners.size).toBeGreaterThanOrEqual(1);
   });
 
-  it('同組兩個連線同時送出同一題的不同答案：重複 20 次，每次只接受一筆，另一筆是 ALREADY_SUBMITTED，兩頁最後的答案相同（SC-004）', async () => {
+  it('同組兩個連線同時送出同一題的不同答案：重複 20 次，每次只接受一筆，另一筆是 ALREADY_SUBMITTED，兩頁最後的答案相同（SC-004）', { timeout: LOOP_TIMEOUT_MS }, async () => {
     for (let round = 0; round < 20; round += 1) {
       const { id, code } = await harness.createActivity({ phase: 'running' });
       const a = await harness.joinStudent(code, 'g1');
@@ -108,7 +111,7 @@ describe('判定先後（003 research R-03、tasks T044）', () => {
       return { endAck, submitAck, lines: (await harness.eventLines(id)) as Line[] };
     }
 
-    it('兩種送出順序各 20 次：被接受時結束的回覆快照含這筆，被拒收時原因是 SUBMISSION_CLOSED 且不含', async () => {
+    it('兩種送出順序各 20 次：被接受時結束的回覆快照含這筆，被拒收時原因是 SUBMISSION_CLOSED 且不含', { timeout: LOOP_TIMEOUT_MS }, async () => {
       const outcomes = { accepted: 0, rejected: 0 };
       for (const submitFirst of [true, false]) {
         for (let round = 0; round < 20; round += 1) {
