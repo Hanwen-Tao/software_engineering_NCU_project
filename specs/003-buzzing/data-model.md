@@ -158,7 +158,7 @@ RankingRule    = { id: 'speed'; rank(input: RankingInput): QuestionRanking[] }
 
 `MyAnswer`：`{ questionNumber, answers: string[]（正規化後）, submittedAt }`，**沒有**序號、順位、成功與否（FR-020）。
 `QuestionText`：`{ number, description: string | null, subQuestions: (string | null)[] }`（題組的各小題敘述；
-001 沒有擷取到的為 `null`）。
+001 沒有擷取到的為 `null`；001 的題目敘述是字串，沒有擷取到時為空字串，這裡轉成 `null`）。
 
 ### 大螢幕版 `ScreenSnapshot`
 

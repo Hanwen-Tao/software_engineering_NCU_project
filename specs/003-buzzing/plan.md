@@ -125,7 +125,8 @@ specs/003-buzzing/
 ├── contracts/
 │   └── realtime.md            # student:submit、teacher:set-question-text、快照與廣播、錯誤代碼
 ├── checklists/
-│   └── requirements.md
+│   ├── requirements.md            # spec 品質檢查（/speckit-specify）
+│   └── requirements-quality.md    # 需求品質檢查表（/speckit-checklist，品質關卡 1）
 ├── tasks.md                   # /speckit-tasks 產生
 └── diagram-verification.md    # converge 時產生
 ```
@@ -169,9 +170,12 @@ server/src/
 └── server.ts                        ～ 組裝 BuzzingService 與事件處理
 server/tests/
 ├── helpers/realtime-harness.ts      ～ 學生加入與送出的輔助函式
-├── unit/buzzing/                    ＋ submission-rules、answer-views、speed-rule
+├── helpers/event-sample.ts          ＋ 產生事件的輔助函式；～ fake-activity-repository、recording-broadcaster、activity-sample
+├── unit/buzzing/                    ＋ submission-rules、answer-views、speed-rule、buzzing-service
+├── unit/realtime/broadcaster.test.ts ＋ 廣播對象
 ├── unit/storage/jsonl-file.test.ts  ＋
-├── unit/activities/                 ～ snapshots（版本號、過濾）、activity-service（transact、只增不改）、json-file-activity-repository（事件紀錄）
+├── unit/activities/                 ～ snapshots（版本號、過濾）、json-file-activity-repository（事件紀錄）；
+│                                       ＋ activity-service-transact（transact、只增不改）
 └── integration/                     ＋ buzzing-submit、buzzing-order、buzzing-visibility、buzzing-scale、
                                         buzzing-restart、buzzing-question-text
 
@@ -188,10 +192,12 @@ web/src/
 │   ├── AnswerMatrix.tsx             ＋
 │   ├── QuestionTextToggle.tsx       ＋
 │   └── messages.ts                  ～
-└── realtime/useActivityChannel.ts   ～ 換組時清掉快照與版本號
-web/tests/                           ＋ answer-card、answer-sheet、answer-matrix、question-text-toggle；～ student-page、activity-control-page
+└── realtime/useActivityChannel.ts   （確認）學生的 key 已含組別，換組時清掉快照與版本號；只補測試
+web/tests/                           ＋ answer-card、answer-sheet、answer-matrix、question-text-toggle、use-submit-answer、random-id；
+                                        ～ student-page、activity-control-page、use-activity-channel
 
 e2e/buzzing.spec.ts                  ＋ 同組兩個分頁、T2 題組、老師矩陣、其他組不變、結束後拒收
+e2e/helpers/activity.ts              ＋ 從 002 的 activity-session.spec.ts 移出的建立活動與學生加入步驟
 
 docs/
 ├── traceability.md                  ～ 003 的列；R1 加「003（只有學生能送出）」、E4-3 加「003（不送答案）」

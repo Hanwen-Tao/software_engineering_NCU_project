@@ -31,7 +31,7 @@
 | `ANSWER_COUNT_MISMATCH` | 答案數量和小題數不同 | `{ expected, actual }` | 是 |
 | `ANSWER_EMPTY` | 單題的答案只有空白字元 | — | 是 |
 | `GROUP_INCOMPLETE` | 題組有小題只有空白字元 | `{ missing: string[] }`（小題標籤，沒有標籤時為「第 n 小題」） | 是 |
-| `ANSWER_TOO_LONG` | 正規化後超過 200 字 | `{ max: 200, tooLong: { label: string \| null, length: number }[] }` | 是 |
+| `ANSWER_TOO_LONG` | 正規化後超過 200 字 | `{ max: 200, tooLong: { label: string \| null, length: number }[] }`（題組為小題標籤，沒有標籤時為「第 n 小題」；單題為 `null`） | 是 |
 | `INTERNAL_ERROR` | 保存失敗 | — | 否（記憶體與檔案都不變） |
 
 - 重送：`submissionId` 已出現過時，不論內容為何，回覆與第一次相同的結果（接受或同一個錯誤），不給新序號、不寫紀錄、不廣播
