@@ -164,7 +164,7 @@ server/tests/
 ├── unit/buzzing/                    ＋ cap-rule.test.ts；～ speed-rule.test.ts、answer-views.test.ts
 ├── unit/fairness/                   ＋ fairness-service.test.ts
 ├── unit/activities/                 ～ snapshots.test.ts、activity-service-create.test.ts、json-file-activity-repository.test.ts（3 版保存）
-└── integration/                     ＋ fairness-rule.test.ts、fairness-judging.test.ts；～ activities-api.test.ts
+└── integration/                     ＋ fairness-rule.test.ts、fairness-judging.test.ts；～ activities-api.test.ts、buzzing-scale.test.ts（兩種規則）
 
 web/src/pages/
 ├── teacher/

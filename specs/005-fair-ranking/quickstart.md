@@ -32,7 +32,8 @@
 5. 檢查 `data/activities/<活動編號>.json`：`rankingRule` 是 `"cap"`，`rankingRuleChanges` 有兩筆（cap → speed、speed → cap），
    時間都早於「開始」的切換紀錄。
 
-自動測試：`fairness-rule.test.ts`（開始後、已結束、學生、大螢幕各重複送出，全部被拒）、`web/tests/activity-control-page.test.tsx`。
+自動測試：`fairness-rule.test.ts`（開始後、已結束、學生、大螢幕各重複送出，全部被拒）、`web/tests/ranking-rule-control.test.tsx`、
+`web/tests/activity-control-page.test.tsx`。
 
 ## 情境 C：均分上限的範例（US2 情境 2；US3 情境 1；FR-006、FR-010、FR-011、FR-015）
 

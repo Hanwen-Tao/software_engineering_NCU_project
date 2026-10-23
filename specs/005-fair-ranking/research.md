@@ -208,7 +208,7 @@
     「成功組的最終順位是 1」「被跳過的提交沒有最終順位且有跳過原因」「遞補成功的提交有遞補說明」「純速度與均分上限在沒有任何組
     達到上限時結果相同」。不新增套件，用簡單的線性同餘亂數。
   - `speed-rule.test.ts`：新欄位（最終順位等於原始順位、沒有說明）。
-  - `ranking-rule-service.test.ts`（或併入既有的服務測試）：準備中更改、相同規則不寫紀錄、開始後拒絕、紀錄與版本號。
+  - `server/tests/unit/fairness/fairness-service.test.ts`：準備中更改、相同規則不寫紀錄、開始後拒絕、紀錄與版本號。
   - `snapshots.test.ts`：三種快照的 `rankingRule`；學生版與大螢幕版沒有跳過與說明；版本號公式。
 - **單元測試（shared）**：`fairness.test.ts`：`capFor`、說明句子；`activity.test.ts`：1、2 版升級為 3 版、規則更改紀錄的檢查。
 - **整合測試（真實 Socket.IO）**：`fairness-rule.test.ts`：建立時選規則、準備中更改後 1 秒內三種連線都收到新快照、開始後與非老師

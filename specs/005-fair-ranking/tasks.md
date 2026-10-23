@@ -92,7 +92,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 - [ ] T015 [P] [US1] 在 `server/tests/unit/activities/activity-service-create.test.ts` 加入：請求沒有 `rankingRule` 時為 `speed`、帶 `cap` 時為 `cap`，紀錄都是空的；在 `server/tests/integration/activities-api.test.ts` 加入：`POST /api/teacher/activities` 帶 `"rankingRule": "cap"` 回覆 201、活動檔的 `rankingRule` 為 `cap`；帶 `"fastest"` 回覆 400 `VALIDATION_ERROR`、沒有建立活動（contracts/http-api.md）
 - [ ] T016 [P] [US1] 寫 `server/tests/integration/fairness-rule.test.ts`（真實 Socket.IO、`realtime-harness`）：老師、第 1 組與第 2 組學生、大螢幕各一個連線；準備中改成均分上限 → 1 秒內四個連線都收到 `rankingRule` 為 `{ id: 'cap', cap: n }` 的快照、學生版與大螢幕版的 `revision` 比之前大；改成相同的規則 → 沒有任何連線收到新快照；按「開始」後送更改 20 次、「結束」後送 20 次 → 全部 `RANKING_RULE_LOCKED`、規則不變、沒有廣播；學生與大螢幕連線各送 20 次 → 全部 `NOT_TEACHER`；沒有憑證的連線 → `TEACHER_AUTH_REQUIRED`；`rule` 不正確 → `VALIDATION_ERROR`（SC-004）；同一個老師連線不等待回覆連續送出「開始」與「更改」→ 更改被拒；連續送出「更改」與「開始」→ 兩者都成功、活動以新規則進入搶答中（R-02）；重新啟動伺服器後規則與紀錄不變（FR-004）
 - [ ] T017 [P] [US1] 在 `web/tests/activity-create-page.test.tsx` 加入：「排名規則」預設選「純速度」；改選「均分上限」後顯示「每組最多成功 n 題」，n 隨選擇的題目集題數與組數即時改變（T2：2 組 2、3 組 2、5 組 1）；送出的請求帶 `rankingRule: 'cap'`；沒有改時帶 `'speed'`
-- [ ] T018 [P] [US1] 寫 `web/tests/ranking-rule-control.test.tsx`：準備中顯示兩個單選、目前的規則被選取；選另一個時送出 `teacher:set-ranking-rule`（`activityId`、`rule`），等待回覆時兩個單選停用；斷線時停用；回覆錯誤時顯示 `message` 與 `hint`、選取回到快照中的規則；搶答中與已結束只顯示唯讀文字「排名規則：均分上限（每組最多成功 2 題）」，沒有單選；在 `web/tests/student-page.test.tsx` 與 `web/tests/screen-page.test.tsx` 加入：準備中與搶答中都顯示「排名規則：純速度」或「排名規則：均分上限（每組最多成功 2 題）」，快照的規則改變時文字跟著改變
+- [ ] T018 [P] [US1] 寫 `web/tests/ranking-rule-control.test.tsx`：準備中顯示兩個單選、目前的規則被選取；選另一個時送出 `teacher:set-ranking-rule`（`activityId`、`rule`），等待回覆時兩個單選停用；斷線時停用；回覆錯誤時顯示 `message` 與 `hint`、選取回到快照中的規則；搶答中與已結束只顯示唯讀文字「排名規則：均分上限（每組最多成功 2 題）」，沒有單選；在 `web/tests/activity-control-page.test.tsx` 加入：控制頁在準備中與搶答中都有「排名規則」區塊；在 `web/tests/student-page.test.tsx` 與 `web/tests/screen-page.test.tsx` 加入：準備中與搶答中都顯示「排名規則：純速度」或「排名規則：均分上限（每組最多成功 2 題）」，快照的規則改變時文字跟著改變
 
 ### Implementation for User Story 1
 
@@ -142,7 +142,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 - [ ] T030 [P] [US3] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入：均分上限、範例的事件下，第 3 題的兩格依序為 `{ g1, position 1, finalPosition null, skipped true, note「第 1 組已達上限 2 題」}`、`{ g2, position 2, finalPosition 1, skipped false, note「遞補：第 1 組已達上限」}`；只送到序號 5 時第 3 題的 `noWinnerNote` 為「唯一送出的第 1 組已達上限 2 題」；組名是「紅隊」「藍隊」時說明使用組名（FR-011、SC-005 的資料部分）
 - [ ] T031 [P] [US3] 在 `web/tests/answer-matrix.test.tsx` 加入：被跳過的格子顯示「已達上限（跳過）」標籤與說明，不只靠顏色；遞補成功的格子顯示「第 2 位」「最終第 1 位」「成功」與說明；最終順位等於原始順位時不顯示「最終第 m 位」；`noWinnerNote` 不是 null 時成功組欄顯示「—」與原因；純速度的快照畫面與 003 相同（沒有任何新的文字）
-- [ ] T032 [P] [US3] 寫 `server/tests/integration/fairness-judging.test.ts`（真實 Socket.IO）：T2、2 組、均分上限；第 1、2 組各兩個學生連線與一個大螢幕連線記錄收到的全部內容；依範例送出 → 老師矩陣的成功組依序是 `g1、g1、g2、g2`，第 3 題兩格的 `finalPosition`、`skipped`、`note` 與 T030 相同；第 1 組送出第 3 題時，第 1 組學生收到的快照中沒有 `finalPosition`、`skipped`、`note`、`noWinnerNote` 欄位，也沒有「已達上限」「遞補」的字串（FR-013）；大螢幕收到的內容同樣沒有；按「結束」後老師矩陣保留同樣的內容
+- [ ] T032 [P] [US3] 寫 `server/tests/integration/fairness-judging.test.ts`（真實 Socket.IO）：T2、2 組、均分上限；第 1、2 組各兩個學生連線與一個大螢幕連線記錄收到的全部內容；依範例送出 → 老師矩陣的成功組依序是 `g1、g1、g2、g2`，第 3 題兩格的 `finalPosition`、`skipped`、`note` 與 T030 相同；第 1 組送出第 3 題時，第 1 組學生收到的快照中沒有 `finalPosition`、`skipped`、`note`、`noWinnerNote` 欄位，也沒有「已達上限」「遞補」的字串（FR-013）；大螢幕收到的內容同樣沒有；按「結束」後老師矩陣保留同樣的內容；把 003 的 `server/tests/integration/buzzing-scale.test.ts` 改成純速度與均分上限各跑一次，均分上限下每筆被接受的提交仍在 1 秒內出現在老師與同組頁面（plan Performance Goals）
 
 ### Implementation for User Story 3
 
