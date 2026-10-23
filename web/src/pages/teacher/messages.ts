@@ -51,3 +51,14 @@ export const QUESTION_TEXT_MESSAGES = {
     hint: '請確認網路連線；連線恢復後畫面會顯示目前的設定。',
   },
 };
+
+/** 老師的「題 × 組」矩陣（003 FR-019）。 */
+export const ANSWER_MATRIX_MESSAGES = {
+  title: '作答狀況（題 × 組）',
+  note: '每格是該組被接受的答案與順位；順位與成功組依伺服器收到的先後，「—」表示還沒送出。時間是台北時間。',
+  question: '題目',
+  winner: '成功組',
+  position: (position: number) => `第 ${position} 位`,
+  success: '成功',
+  notSubmitted: '還沒送出',
+};

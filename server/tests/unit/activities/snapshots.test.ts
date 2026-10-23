@@ -194,6 +194,17 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       expect(snapshot.questionTexts?.[2]?.description).toBe(t2QuestionSet().questions[2]?.description);
     });
 
+    it('老師版有「題 × 組」矩陣，以 TeacherSnapshotSchema 解析通過', () => {
+      const snapshot = toTeacherSnapshot(stateOf(running, events), emptyPresence(running), SERVER_TIME);
+      expect(TeacherSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(snapshot.answers.map((row) => [row.questionNumber, row.winnerGroupId, row.entries.map((entry) => entry.groupId)])).toEqual([
+        [1, null, []],
+        [2, null, []],
+        [3, 'g1', ['g1']],
+        [4, 'g2', ['g2']],
+      ]);
+    });
+
     it('老師版有 showQuestionText', () => {
       expect(toTeacherSnapshot(stateOf(running), emptyPresence(running), SERVER_TIME).showQuestionText).toBe(false);
       expect(toTeacherSnapshot(stateOf(shown), emptyPresence(shown), SERVER_TIME).showQuestionText).toBe(true);

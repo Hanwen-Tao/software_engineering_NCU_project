@@ -36,6 +36,10 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
     questionSetName: 'T2-group - 學習單',
     presence: { activityId: ACTIVITY_ID, online: { g1: 0, g2: 0, g3: 0, g4: 0 } },
     showQuestionText: false,
+    answers: [
+      { questionNumber: 1, winnerGroupId: null, entries: [] },
+      { questionNumber: 2, winnerGroupId: null, entries: [] },
+    ],
     ...overrides,
   };
 }

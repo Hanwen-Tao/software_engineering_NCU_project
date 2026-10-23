@@ -137,14 +137,14 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 2
 
-- [ ] T042 [P] [US2] 寫 `server/tests/unit/buzzing/speed-rule.test.ts`：第 1 題第 2 組 `seq` 41、第 1 組 `seq` 42 → `winner` 為 `{ groupId: 'g2', seq: 41 }`，`entries` 的 `position` 為 1、2；被拒收的提交不影響順位；沒有被接受提交的題目 `entries` 為空、`winner` 為 `null`（FR-013）；輸出依 `questionNumbers` 的順序每題一筆；輸入的事件順序打亂時仍依 `seq` 排序；同一個輸入重算 100 次結果完全相同（FR-015、SC-001 後半）；輸入以 `Object.freeze` 凍結時不出錯（不修改輸入）；`rankingRuleFor(activity)` 回傳 `id` 為 `'speed'` 的規則
-- [ ] T043 [P] [US2] 在 `server/tests/unit/buzzing/buzzing-service.test.ts` 加入重送：同一個 `submissionId` 第二次送達時，接受的回傳同一個 `MyAnswer`、拒收的丟出同一個代碼與 `details`，不給新序號、不附加、不廣播（FR-010）；重送時內容不同也回覆第一次的結果；同一組不同 `submissionId`、相同內容的第二筆是 `ALREADY_SUBMITTED`（有新的序號）
-- [ ] T044 [P] [US2] 寫 `server/tests/integration/buzzing-order.test.ts`：兩組在同一個事件迴圈內（不等回覆）送出同一題，兩筆在本機幾乎同時到達伺服器，間隔遠小於 SC-001 的 10 毫秒；重複 50 次（每次新的活動），成功組都是事件檔中序號較小的那一組（SC-001，以伺服器的序號客觀判斷先後；harness 使用假時鐘，所以不以 `receivedAt` 判斷先後或間隔）；同組兩個連線同時送出同一題的不同答案，重複 20 次，每次只有一筆被接受、另一筆是 `ALREADY_SUBMITTED` 且 `details.answer` 等於被接受的答案，兩個連線最後收到的 `myAnswers` 相同（SC-004）；同一個 `submissionId` 連續送出兩次，兩個回覆相同、事件檔只有一行（FR-010）
+- [X] T042 [P] [US2] 寫 `server/tests/unit/buzzing/speed-rule.test.ts`：第 1 題第 2 組 `seq` 41、第 1 組 `seq` 42 → `winner` 為 `{ groupId: 'g2', seq: 41 }`，`entries` 的 `position` 為 1、2；被拒收的提交不影響順位；沒有被接受提交的題目 `entries` 為空、`winner` 為 `null`（FR-013）；輸出依 `questionNumbers` 的順序每題一筆；輸入的事件順序打亂時仍依 `seq` 排序；同一個輸入重算 100 次結果完全相同（FR-015、SC-001 後半）；輸入以 `Object.freeze` 凍結時不出錯（不修改輸入）；`rankingRuleFor(activity)` 回傳 `id` 為 `'speed'` 的規則
+- [X] T043 [P] [US2] 在 `server/tests/unit/buzzing/buzzing-service.test.ts` 加入重送：同一個 `submissionId` 第二次送達時，接受的回傳同一個 `MyAnswer`、拒收的丟出同一個代碼與 `details`，不給新序號、不附加、不廣播（FR-010）；重送時內容不同也回覆第一次的結果；同一組不同 `submissionId`、相同內容的第二筆是 `ALREADY_SUBMITTED`（有新的序號）
+- [X] T044 [P] [US2] 寫 `server/tests/integration/buzzing-order.test.ts`：兩組在同一個事件迴圈內（不等回覆）送出同一題，兩筆在本機幾乎同時到達伺服器，間隔遠小於 SC-001 的 10 毫秒；重複 50 次（每次新的活動），成功組都是事件檔中序號較小的那一組（SC-001，以伺服器的序號客觀判斷先後；harness 使用假時鐘，所以不以 `receivedAt` 判斷先後或間隔）；同組兩個連線同時送出同一題的不同答案，重複 20 次，每次只有一筆被接受、另一筆是 `ALREADY_SUBMITTED` 且 `details.answer` 等於被接受的答案，兩個連線最後收到的 `myAnswers` 相同（SC-004）；同一個 `submissionId` 連續送出兩次，兩個回覆相同、事件檔只有一行（FR-010）
 
 ### Implementation for User Story 2
 
-- [ ] T045 [P] [US2] 建立 `server/src/buzzing/ranking/ranking-rule.ts`（data-model「RankingRule」：`RankingInput { events, questionNumbers, groups }`、`RankingEntry { groupId, seq, position }`、`QuestionRanking { questionNumber, entries, winner: { groupId, seq } | null }`、`RankingRule { id: 'speed'; rank(input) }`）、`server/src/buzzing/ranking/speed-rule.ts`（純函式，不讀時間、不讀檔、不修改輸入）與 `server/src/buzzing/ranking/index.ts`（`rankingRuleFor(activity)`，本次一律回傳純速度規則；005 在這裡加入「均分上限」，FR-014）
-- [ ] T046 [US2] 在 `server/src/buzzing/buzzing-service.ts` 的 `decide` 最前面加入重送辨識：在記憶體的事件紀錄中找相同 `submissionId` 的提交（data-model「衍生資料」，線性掃描），找到時 `change: null`，接受的回傳 `toMyAnswer`，拒收的以 `server/src/buzzing/submission-rules.ts` 新增的 `describeRejection(state, event)` 由保存的事件重建同一個錯誤與 `details`（R-05）
+- [X] T045 [P] [US2] 建立 `server/src/buzzing/ranking/ranking-rule.ts`（data-model「RankingRule」：`RankingInput { events, questionNumbers, groups }`、`RankingEntry { groupId, seq, position }`、`QuestionRanking { questionNumber, entries, winner: { groupId, seq } | null }`、`RankingRule { id: 'speed'; rank(input) }`）、`server/src/buzzing/ranking/speed-rule.ts`（純函式，不讀時間、不讀檔、不修改輸入）與 `server/src/buzzing/ranking/index.ts`（`rankingRuleFor(activity)`，本次一律回傳純速度規則；005 在這裡加入「均分上限」，FR-014）
+- [X] T046 [US2] 在 `server/src/buzzing/buzzing-service.ts` 的 `decide` 最前面加入重送辨識：在記憶體的事件紀錄中找相同 `submissionId` 的提交（data-model「衍生資料」，線性掃描），找到時 `change: null`，接受的回傳 `toMyAnswer`，拒收的以 `server/src/buzzing/submission-rules.ts` 的 `describeRejection(reason, input)` 由保存的事件重建同一個錯誤與 `details`（R-05；US1 的 T036 已一併實作）
 
 **Checkpoint**：US2 的測試通過；`buzzing-order.test.ts` 連續執行 5 次都通過
 
@@ -158,16 +158,16 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 3
 
-- [ ] T047 [P] [US3] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入 `teacherAnswers(state)`：依回合題目順序每題一筆 `{ questionNumber, winnerGroupId, entries }`，`entries` 依 `position` 排序，每筆有 `groupId`、`position`、`seq`、正規化後的 `answers` 與 `submittedAt`；還沒送出的組別不在 `entries` 中；被拒收的提交不出現；`winnerGroupId` 與 `rankingRuleFor(activity).rank` 的結果相同；在 `server/tests/unit/activities/snapshots.test.ts` 加入老師版的 `answers`，以 `TeacherSnapshotSchema` 解析通過
-- [ ] T048 [P] [US3] 在 `server/tests/integration/buzzing-submit.test.ts` 加入「老師矩陣」：開兩個老師連線；第 2 組送出第 3 題後 1 秒內兩個老師連線都收到 `answers` 中第 3 題 `entries` 為 `[{ groupId: 'g2', position: 1, … }]`、`winnerGroupId: 'g2'` 的快照，內容相同；第 4 組再送出第 3 題後順位 2、成功組仍是第 2 組；第 1 組送出第 2 題後該筆的 `answers` 有兩個小題的答案；`teacher:watch` 的回覆快照含完整矩陣（FR-022）
-- [ ] T049 [P] [US3] 寫 `web/tests/answer-matrix.test.tsx`：列為題目、欄為組別；已送出的格子顯示「第 n 位」與答案，題組依小題標籤分行；成功組的格子有「成功」文字（不只靠顏色）；沒送出的格子顯示「—」；每題最右邊顯示成功組的組名，沒有成功組時顯示「—」；10 組時表格可以左右捲動、題號欄固定
-- [ ] T050 [P] [US3] 在 `web/tests/activity-control-page.test.tsx` 加入：「準備中」不顯示矩陣、「搶答中」與「已結束」顯示矩陣（已結束保留最後的內容，FR-019）；收到新的老師版快照後矩陣更新
+- [X] T047 [P] [US3] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入 `teacherAnswers(state)`：依回合題目順序每題一筆 `{ questionNumber, winnerGroupId, entries }`，`entries` 依 `position` 排序，每筆有 `groupId`、`position`、`seq`、正規化後的 `answers` 與 `submittedAt`；還沒送出的組別不在 `entries` 中；被拒收的提交不出現；`winnerGroupId` 與 `rankingRuleFor(activity).rank` 的結果相同；在 `server/tests/unit/activities/snapshots.test.ts` 加入老師版的 `answers`，以 `TeacherSnapshotSchema` 解析通過
+- [X] T048 [P] [US3] 在 `server/tests/integration/buzzing-submit.test.ts` 加入「老師矩陣」：開兩個老師連線；第 2 組送出第 3 題後 1 秒內兩個老師連線都收到 `answers` 中第 3 題 `entries` 為 `[{ groupId: 'g2', position: 1, … }]`、`winnerGroupId: 'g2'` 的快照，內容相同；第 4 組再送出第 3 題後順位 2、成功組仍是第 2 組；第 1 組送出第 2 題後該筆的 `answers` 有兩個小題的答案；`teacher:watch` 的回覆快照含完整矩陣（FR-022）
+- [X] T049 [P] [US3] 寫 `web/tests/answer-matrix.test.tsx`：列為題目、欄為組別；已送出的格子顯示「第 n 位」與答案，題組依小題標籤分行；成功組的格子有「成功」文字（不只靠顏色）；沒送出的格子顯示「—」；每題最右邊顯示成功組的組名，沒有成功組時顯示「—」；10 組時表格可以左右捲動、題號欄固定
+- [X] T050 [P] [US3] 在 `web/tests/activity-control-page.test.tsx` 加入：「準備中」不顯示矩陣、「搶答中」與「已結束」顯示矩陣（已結束保留最後的內容，FR-019）；收到新的老師版快照後矩陣更新
 
 ### Implementation for User Story 3
 
-- [ ] T051 [US3] 修改 `shared/src/realtime.ts`：新增 `TeacherAnswerEntrySchema { groupId, position, seq, answers: string[], submittedAt }` 與 `TeacherQuestionAnswersSchema { questionNumber, winnerGroupId: string | null, entries }`，`TeacherSnapshotSchema` 加入 `answers`；在 `server/src/buzzing/answer-views.ts` 新增 `teacherAnswers(state)`（以 `rankingRuleFor(state.activity)` 計算，判定結果不保存，R-06）；`server/src/activities/snapshots.ts` 的老師版加入 `answers`
-- [ ] T052 [US3] 建立 `web/src/pages/teacher/AnswerMatrix.tsx`（T049）：適合教室投影，答案與順位至少 18px、成功組以底色加「成功」文字標示（憲章原則八）；組別多時表格左右捲動、題號欄固定
-- [ ] T053 [US3] 在 `web/src/pages/teacher/ActivityControlPage.tsx` 的「搶答中」與「已結束」顯示 `AnswerMatrix`（T050）；002 的題目清單保留在「準備中」
+- [X] T051 [US3] 修改 `shared/src/realtime.ts`：新增 `TeacherAnswerEntrySchema { groupId, position, seq, answers: string[], submittedAt }` 與 `TeacherQuestionAnswersSchema { questionNumber, winnerGroupId: string | null, entries }`，`TeacherSnapshotSchema` 加入 `answers`；在 `server/src/buzzing/answer-views.ts` 新增 `teacherAnswers(state)`（以 `rankingRuleFor(state.activity)` 計算，判定結果不保存，R-06）；`server/src/activities/snapshots.ts` 的老師版加入 `answers`
+- [X] T052 [US3] 建立 `web/src/pages/teacher/AnswerMatrix.tsx`（T049）：適合教室投影，答案與順位至少 18px、成功組以底色加「成功」文字標示（憲章原則八）；組別多時表格左右捲動、題號欄固定
+- [X] T053 [US3] 在 `web/src/pages/teacher/ActivityControlPage.tsx` 的「搶答中」與「已結束」顯示 `AnswerMatrix`（T050）；002 的題目清單保留在「準備中」
 
 **Checkpoint**：三個 P1 的作答流程完成，可以展示「送出 → 判定 → 老師看到」
 

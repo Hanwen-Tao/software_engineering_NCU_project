@@ -55,8 +55,10 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
       questionSetName: 'T2-group - 學習單',
       presence: { activityId: publicInfo.activityId, online: { g1: 2, g2: 0 } },
       showQuestionText: false,
+      answers: [{ questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 41, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' }] }],
     };
     expect(TeacherSnapshotSchema.safeParse(snapshot).success).toBe(true);
+    expect(TeacherSnapshotSchema.safeParse({ ...snapshot, answers: undefined }).success).toBe(false);
   });
 
   it('切換階段只接受前進到搶答中或已結束', () => {

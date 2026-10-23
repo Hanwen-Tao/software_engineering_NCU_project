@@ -155,6 +155,16 @@ describe('BuzzingService.submit（003 research R-02～R-05）', () => {
       expect((await caught(submit(3, ['1'], id))).toBody()).toEqual(first.toBody());
     });
 
+    it('同一組以不同的提交編號再送一次相同內容：是新的一筆提交，回覆 ALREADY_SUBMITTED（有新的序號）', async () => {
+      const { submit, repository } = await setup();
+      await submit(3, ['0'], '1'.repeat(32));
+      expect((await caught(submit(3, ['0'], '2'.repeat(32)))).code).toBe('ALREADY_SUBMITTED');
+      expect(repository.appends.map((append) => [append.event.seq, append.event.outcome.kind])).toEqual([
+        [1, 'accepted'],
+        [2, 'rejected'],
+      ]);
+    });
+
     it('別組送來同一個提交編號：回覆 VALIDATION_ERROR，不回覆別組的答案、不寫紀錄', async () => {
       const { submit, repository } = await setup();
       const id = 'e'.repeat(32);

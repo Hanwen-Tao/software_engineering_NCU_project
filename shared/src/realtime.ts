@@ -115,6 +115,27 @@ export const QuestionTextSchema = z.strictObject({
 });
 export type QuestionText = z.infer<typeof QuestionTextSchema>;
 
+/** 老師矩陣的一格：某組某題被接受的提交（003 data-model「老師版」）。 */
+export const TeacherAnswerEntrySchema = z.object({
+  groupId: GroupIdSchema,
+  /** 順位，從 1 起；依排名規則計算，不保存。 */
+  position: z.number().int().positive(),
+  seq: z.number().int().positive(),
+  /** 正規化後的答案，依小題順序。 */
+  answers: z.array(z.string()),
+  submittedAt: z.iso.datetime(),
+});
+export type TeacherAnswerEntry = z.infer<typeof TeacherAnswerEntrySchema>;
+
+/** 老師矩陣的一列：一題的成功組與各組的作答；沒有出現在 `entries` 的組別就是還沒送出（FR-019）。 */
+export const TeacherQuestionAnswersSchema = z.object({
+  questionNumber: z.number().int().positive(),
+  winnerGroupId: GroupIdSchema.nullable(),
+  /** 依 `position` 排序。 */
+  entries: z.array(TeacherAnswerEntrySchema),
+});
+export type TeacherQuestionAnswers = z.infer<typeof TeacherQuestionAnswersSchema>;
+
 export const TeacherSnapshotSchema = z.object({
   ...publicShape,
   round: z.object({
@@ -127,6 +148,8 @@ export const TeacherSnapshotSchema = z.object({
   presence: PresenceSchema,
   /** 學生頁目前是否顯示題目敘述（老師頁一律顯示，003 FR-002）。 */
   showQuestionText: z.boolean(),
+  /** 「題 × 組」矩陣，依回合題目順序每題一筆（003 FR-019）。 */
+  answers: z.array(TeacherQuestionAnswersSchema),
 });
 export type TeacherSnapshot = z.infer<typeof TeacherSnapshotSchema>;
 

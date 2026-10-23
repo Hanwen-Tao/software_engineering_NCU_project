@@ -1,4 +1,4 @@
-import { StudentSnapshotSchema } from '@buzzer/shared';
+import { StudentSnapshotSchema, TeacherSnapshotSchema } from '@buzzer/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type RealtimeHarness, type RecordedClient, startRealtimeHarness } from '../helpers/realtime-harness';
 
@@ -122,5 +122,53 @@ describe('學生作答（003 contracts/realtime.md `student:submit`）', () => {
     if (!ack.ok) return;
     const snapshot = StudentSnapshotSchema.parse(ack.snapshot);
     expect(snapshot.myAnswers).toEqual([{ questionNumber: 3, answers: ['0'], submittedAt: expect.any(String) }]);
+  });
+
+  describe('老師矩陣（FR-019、tasks T048）', () => {
+    async function watchingTeacher(): Promise<RecordedClient> {
+      const teacher = harness.connectTeacher();
+      await harness.connected(teacher);
+      await teacher.emit('teacher:watch', { activityId });
+      return teacher;
+    }
+    const latestMatrix = (teacher: RecordedClient) => TeacherSnapshotSchema.parse(teacher.received('teacher:snapshot').at(-1)).answers;
+
+    it('提交被接受後 1 秒內兩個老師連線都收到相同的矩陣；順位與成功組依伺服器序號', async () => {
+      const teachers = [await watchingTeacher(), await watchingTeacher()];
+      const started = Date.now();
+      await harness.submit(other, 3, ['0']);
+      for (const teacher of teachers) await harness.waitFor(() => teacher.received('teacher:snapshot').length === 1, 1_000);
+      expect(Date.now() - started).toBeLessThan(1_000);
+      const [first, second] = teachers.map(latestMatrix);
+      expect(first).toEqual(second);
+      expect(first?.[2]).toEqual({
+        questionNumber: 3,
+        winnerGroupId: 'g2',
+        entries: [{ groupId: 'g2', position: 1, seq: 1, answers: ['0'], submittedAt: expect.any(String) }],
+      });
+
+      const fourth = await harness.joinStudent(code, 'g4');
+      await harness.submit(fourth, 3, ['1']);
+      await harness.waitFor(() => teachers[0]!.received('teacher:snapshot').length === 2);
+      expect(latestMatrix(teachers[0]!)[2]).toMatchObject({ winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1 }, { groupId: 'g4', position: 2 }] });
+
+      await harness.submit(a, 2, ['演算法', ' 堆疊 ']);
+      await harness.waitFor(() => teachers[0]!.received('teacher:snapshot').length === 3);
+      expect(latestMatrix(teachers[0]!)[1]?.entries).toEqual([{ groupId: 'g1', position: 1, seq: 3, answers: ['演算法', '堆疊'], submittedAt: expect.any(String) }]);
+    });
+
+    it('teacher:watch 的回覆快照含完整矩陣（FR-022）', async () => {
+      await harness.submit(a, 3, ['0']);
+      await harness.submit(other, 3, ['0']);
+      const teacher = harness.connectTeacher();
+      await harness.connected(teacher);
+      const ack = (await teacher.emit('teacher:watch', { activityId })) as { ok: true; snapshot: unknown };
+      const snapshot = TeacherSnapshotSchema.parse(ack.snapshot);
+      expect(snapshot.answers[2]?.entries.map((entry) => [entry.groupId, entry.position])).toEqual([
+        ['g1', 1],
+        ['g2', 2],
+      ]);
+      expect(snapshot.revision).toBe(2 + 2);
+    });
   });
 });

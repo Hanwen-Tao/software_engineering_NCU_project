@@ -1,5 +1,5 @@
 import { type Activity, type Presence, type ScreenSnapshot, type StudentSnapshot, type TeacherSnapshot, currentShowQuestionText } from '@buzzer/shared';
-import { myAnswers, questionDescription, questionTexts } from '../buzzing/answer-views';
+import { myAnswers, questionDescription, questionTexts, teacherAnswers } from '../buzzing/answer-views';
 import type { ActivityState } from './activity-service';
 import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
 
@@ -61,7 +61,7 @@ export function emptyPresence(activity: Activity): Presence {
   return { activityId: activity.id, online: Object.fromEntries(activity.groups.map((group) => [group.id, 0])) };
 }
 
-/** 老師版：公開資訊加上題目敘述、建立時間、切換紀錄、題目集名稱與各組線上人數。 */
+/** 老師版：公開資訊加上題目敘述、建立時間、切換紀錄、題目集名稱、各組線上人數與「題 × 組」矩陣。 */
 export function toTeacherSnapshot(state: ActivityState, presence: Presence, serverTime: Date): TeacherSnapshot {
   const { activity } = state;
   const view = publicView(activity, teacherRevision(state), serverTime);
@@ -80,6 +80,7 @@ export function toTeacherSnapshot(state: ActivityState, presence: Presence, serv
     questionSetName: activity.questionSet.name,
     presence,
     showQuestionText: currentShowQuestionText(activity),
+    answers: teacherAnswers(state),
   };
 }
 
