@@ -216,14 +216,14 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 5
 
-- [ ] T077 [P] [US5] 在 `server/tests/unit/activities/snapshots.test.ts` 加入大螢幕版：只有公開資訊，沒有題目敘述、`myGroup`、`presence`，以 `ScreenSnapshotSchema`（strict）解析通過（FR-028）
-- [ ] T078 [P] [US5] 在 `server/tests/integration/realtime-sync.test.ts` 加入 `screen:watch`：正確代碼回覆大螢幕版快照、不存在回覆 `ACTIVITY_CODE_NOT_FOUND`；老師切換階段時大螢幕 1 秒內收到；大螢幕連線送出任何老師事件都被拒絕
-- [ ] T079 [P] [US5] 寫 `web/tests/screen-page.test.tsx`：`/screen` 輸入代碼後前往 `/screen/<代碼>`；顯示活動名稱、代碼、階段與組別清單，沒有任何按鈕；代碼不存在時顯示「找不到這個活動代碼」並回到輸入畫面
+- [X] T077 [P] [US5] 在 `server/tests/unit/activities/snapshots.test.ts` 加入大螢幕版：只有公開資訊，沒有題目敘述、`myGroup`、`presence`，以 `ScreenSnapshotSchema`（strict）解析通過（FR-028）
+- [X] T078 [P] [US5] 在 `server/tests/integration/realtime-sync.test.ts` 加入 `screen:watch`：正確代碼回覆大螢幕版快照、不存在回覆 `ACTIVITY_CODE_NOT_FOUND`；老師切換階段時大螢幕 1 秒內收到；大螢幕連線送出任何老師事件都被拒絕
+- [X] T079 [P] [US5] 寫 `web/tests/screen-page.test.tsx`：`/screen` 輸入代碼後前往 `/screen/<代碼>`；顯示活動名稱、代碼、階段與組別清單，沒有任何按鈕；代碼不存在時顯示「找不到這個活動代碼」並回到輸入畫面
 
 ### Implementation for User Story 5
 
-- [ ] T080 [US5] 在 `server/src/activities/snapshots.ts` 加入 `toScreenSnapshot(activity, serverTime)`，`broadcaster.ts` 改用它；在 `activity-channel.ts` 加入 `screen:watch`（正規化代碼 → 離開原本的房間 → 加入 `a:<activityId>:screen` → 回覆快照）
-- [ ] T081 [US5] 建立 `web/src/pages/screen/ScreenEntryPage.tsx`（`/screen`）與 `web/src/pages/screen/ScreenPage.tsx`（`/screen/:code`，網址帶代碼，重新整理不必再輸入）：深色背景、高對比，階段與代碼至少 64px（憲章原則八），不在老師 `Layout` 之內；首頁的「大螢幕」按鈕連到 `/screen`
+- [X] T080 [US5] 在 `server/src/activities/snapshots.ts` 加入 `toScreenSnapshot(activity, serverTime)`，`broadcaster.ts` 改用它；在 `activity-channel.ts` 加入 `screen:watch`（正規化代碼 → 離開原本的房間 → 加入 `a:<activityId>:screen` → 回覆快照）
+- [X] T081 [US5] 建立 `web/src/pages/screen/ScreenEntryPage.tsx`（`/screen`）與 `web/src/pages/screen/ScreenPage.tsx`（`/screen/:code`，網址帶代碼，重新整理不必再輸入）：深色背景、高對比，階段與代碼至少 64px（憲章原則八），不在老師 `Layout` 之內；首頁的「大螢幕」按鈕連到 `/screen`
 
 **Checkpoint**：五個 user story 都可以獨立操作
 
@@ -234,7 +234,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 **Purpose**：跨角色端對端測試、規模測試、文件、追溯與人工驗證
 
 - [ ] T082 [P] 寫 `server/tests/integration/realtime-scale.test.ts`：10 組各 5 個學生連線，加上老師與大螢幕共 52 個連線；老師開始與結束時，全部連線都在 1 秒內收到新的快照（SC-002）
-- [ ] T083 寫 `e2e/activity-session.spec.ts`（同一個瀏覽器環境，每個頁面有自己的 sessionStorage）：老師輸入 PIN、建立活動 → 4 個學生頁分別加入 4 組 → 大螢幕頁輸入代碼 → 老師開始，所有頁面顯示「搶答中」→ 每個學生頁各重新整理 10 次，每次都仍是原本的組別與目前階段（SC-003）→ 新開的學生頁直接看到「搶答中」→ 第二個老師分頁輸入 PIN 後看到相同階段 → 老師結束，所有頁面顯示「已結束」（憲章原則六：老師加至少兩組學生）
+- [X] T083 寫 `e2e/activity-session.spec.ts`（同一個瀏覽器環境，每個頁面有自己的 sessionStorage）：老師輸入 PIN、建立活動 → 4 個學生頁分別加入 4 組 → 大螢幕頁輸入代碼 → 老師開始，所有頁面顯示「搶答中」→ 每個學生頁各重新整理 10 次，每次都仍是原本的組別與目前階段（SC-003）→ 新開的學生頁直接看到「搶答中」→ 第二個老師分頁輸入 PIN 後看到相同階段 → 老師結束，所有頁面顯示「已結束」（憲章原則六：老師加至少兩組學生）
 - [ ] T084 [P] 更新 `README.md`：老師 PIN 的設定方式（`.env` 的 `TEACHER_PIN`，或使用啟動時顯示的 PIN）、啟動訊息的說明、身分選擇首頁的網址；改用 `HOST=0.0.0.0` 讓其他電腦連線時，提醒設定較長的 `TEACHER_PIN`（R-01）；並在 001 的 `specs/001-guided-notes-import/quickstart.md` 第 4、5 節與 `docs/manual-tests/001-guided-notes-import.md` 加上「開啟老師頁面時先輸入老師 PIN」
 - [ ] T085 [P] 在 `docs/traceability.md` 填入 002 的對應列：R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3 → FR 編號 → 程式位置 → 測試檔 → 人工測試項目；PR #7 已在 R6、R11、D12 的「子功能」欄寫入多個子功能的分工，填寫時保留那些文字，避免合併衝突
 - [ ] T086 [P] 建立 `docs/manual-tests/002-activity-session.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，包括 SC-006 的兩項計時（學生從打開學生頁到看到等待畫面不超過 30 秒、老師從選擇題目集到取得活動代碼不超過 1 分鐘），結果欄留給非負責人的組員填寫

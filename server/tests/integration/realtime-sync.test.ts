@@ -217,6 +217,31 @@ describe('即時同步（002 contracts/realtime.md）', () => {
       expect(harness.activities.getById(activityId)).toMatchObject({ phase: 'running', revision: 2 });
     });
 
+    it('screen:watch：正確代碼（不分大小寫、前後空白）回覆大螢幕版快照並加入大螢幕房間；代碼不存在回覆 ACTIVITY_CODE_NOT_FOUND', async () => {
+      const screen = harness.connect();
+      await harness.connected(screen);
+      const ack = (await screen.emit('screen:watch', { code: `  ${code.toLowerCase()} ` })) as Ack;
+      expect(ack.ok).toBe(true);
+      if (!ack.ok) return;
+      expect(ScreenSnapshotSchema.parse(ack.snapshot)).toMatchObject({ activityId, code, phase: 'preparing', revision: 1 });
+      const rooms = [...harness.io.sockets.sockets.values()].map((socket) => [...socket.rooms].filter((room) => room.startsWith('a:')));
+      expect(rooms).toEqual([[`a:${activityId}:screen`]]);
+
+      const other = harness.connect();
+      await harness.connected(other);
+      expect(await other.emit('screen:watch', { code: 'ZZZZZZ' })).toMatchObject({ ok: false, error: { code: 'ACTIVITY_CODE_NOT_FOUND', message: '找不到這個活動代碼。' } });
+      expect(await other.emit('screen:watch', { code: '' })).toMatchObject({ ok: false, error: { code: 'VALIDATION_ERROR' } });
+    });
+
+    it('大螢幕連線送出老師事件都被拒絕，也收不到線上人數', async () => {
+      const screen = await watchingScreen();
+      expect(await screen.emit('teacher:watch', { activityId })).toMatchObject({ ok: false, error: { code: 'TEACHER_AUTH_REQUIRED' } });
+      expect(await screen.emit('teacher:change-phase', { activityId, to: 'running' })).toMatchObject({ ok: false, error: { code: 'NOT_TEACHER' } });
+      await student('g1');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(screen.events).toEqual([]);
+    });
+
     it('沒有加入的組別、其他活動的連線都不會收到廣播', async () => {
       const otherId = (await harness.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups: ['A', 'B'] })).id;
       const otherTeacher = harness.connectTeacher();

@@ -1,6 +1,6 @@
-import { StudentSnapshotSchema, TeacherSnapshotSchema } from '@buzzer/shared';
+import { ScreenSnapshotSchema, StudentSnapshotSchema, TeacherSnapshotSchema } from '@buzzer/shared';
 import { describe, expect, it } from 'vitest';
-import { emptyPresence, toStudentSnapshot, toTeacherSnapshot } from '../../../src/activities/snapshots';
+import { emptyPresence, toScreenSnapshot, toStudentSnapshot, toTeacherSnapshot } from '../../../src/activities/snapshots';
 import { sampleActivity } from '../../helpers/activity-sample';
 import { t2QuestionSet } from '../../helpers/fake-question-set-repository';
 
@@ -76,6 +76,29 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
 
     it('組別不存在時丟出錯誤', () => {
       expect(() => toStudentSnapshot(sampleActivity(), 'g9', SERVER_TIME)).toThrow('沒有組別 g9');
+    });
+  });
+
+  describe('大螢幕版（FR-028、FR-029）', () => {
+    it('只有公開資訊：名稱、代碼、階段、組別、題號與版本號；以 strict schema 解析通過', () => {
+      const activity = sampleActivity({ revision: 4 });
+      const snapshot = toScreenSnapshot(activity, SERVER_TIME);
+      expect(ScreenSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'name', 'phase', 'revision', 'round', 'serverTime']);
+      expect(snapshot).toMatchObject({ code: activity.code, name: activity.name, phase: 'preparing', revision: 4, serverTime: SERVER_TIME.toISOString() });
+      expect(snapshot.groups.map((group) => group.name)).toEqual(['第 1 組', '第 2 組', '第 3 組', '第 4 組']);
+    });
+
+    it('不含題目敘述、作答格、myGroup、線上人數、切換紀錄與題目集名稱', () => {
+      const snapshot = toScreenSnapshot(sampleActivity(), SERVER_TIME);
+      const text = JSON.stringify(snapshot);
+      for (const question of t2QuestionSet().questions) {
+        expect(text).not.toContain(question.description);
+      }
+      for (const key of ['myGroup', 'presence', 'transitions', 'description', 'cells', 'answer']) {
+        expect(text).not.toContain(key);
+      }
+      expect(text).not.toContain('T2-group - 學習單');
     });
   });
 });

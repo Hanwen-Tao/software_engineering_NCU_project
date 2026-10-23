@@ -22,7 +22,7 @@ async function joinAsStudent(page: Page, code: string, group: string): Promise<v
 }
 
 // 002 的完整流程（quickstart）。題目集由 scripts/seed-question-set.mjs 放入（T2：4 題）。
-// User Story 4～5 的重新連線與大螢幕在 T083 加入。
+// 同一個瀏覽器環境中每個分頁有自己的 sessionStorage，所以老師、學生與大螢幕可以開在同一個 context。
 
 test('老師輸入 PIN → 建立活動 → 控制頁顯示代碼、4 組與準備中，活動清單最前面是這個活動', async ({ page }) => {
   // 名稱加上時間，重複執行（沿用已啟動的伺服器）時也不會和上一次的活動混淆。
@@ -131,6 +131,75 @@ test('老師開始與結束：確認對話方塊、兩個老師分頁與兩組�
   for (const student of students) {
     await expect(student.getByRole('heading', { name: '搶答已結束' })).toBeVisible();
   }
+});
+
+test('完整流程：4 組學生與大螢幕 → 開始 → 每個學生頁重新整理 10 次仍是原本組別 → 中途加入 → 第二個老師分頁 → 結束（T083）', async ({ page, context }) => {
+  test.slow();
+  const code = await createActivity(page, `E2E 完整 ${Date.now()}`);
+  const groups = ['第 1 組', '第 2 組', '第 3 組', '第 4 組'];
+  const students: Page[] = [];
+  for (const group of groups) {
+    const student = await context.newPage();
+    await joinAsStudent(student, code, group);
+    students.push(student);
+  }
+
+  const screen = await context.newPage();
+  await screen.goto('/');
+  await screen.getByRole('link', { name: /大螢幕/ }).click();
+  await screen.getByLabel('活動代碼').fill(code.toLowerCase());
+  await screen.getByRole('button', { name: '顯示' }).click();
+  await expect(screen).toHaveURL(new RegExp(`/screen/${code}$`, 'u'));
+  await expect(screen.getByText(code, { exact: true })).toBeVisible();
+  await expect(screen.getByText('準備中')).toBeVisible();
+  await expect(screen.getByRole('list', { name: '組別' }).getByRole('listitem')).toHaveText(groups);
+  await expect(screen.getByRole('button')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '開始' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '確定' }).click();
+  await expect(screen.getByText('搶答中')).toBeVisible();
+  for (const student of students) {
+    await expect(student.getByRole('heading', { name: '搶答進行中' })).toBeVisible();
+  }
+
+  // SC-003：每個學生頁重新整理 10 次，每次都回到原本的組別與目前階段。
+  for (const [index, student] of students.entries()) {
+    for (let time = 0; time < 10; time += 1) {
+      await student.reload();
+      await expect(student.getByRole('heading', { name: '搶答進行中' })).toBeVisible();
+      await expect(student.getByText(groups[index]!, { exact: true })).toBeVisible();
+    }
+  }
+  const presence = page.getByRole('list', { name: '各組線上人數' });
+  for (const group of groups) {
+    await expect(presence.getByRole('listitem').filter({ hasText: group })).toContainText('線上 1 個頁面');
+  }
+
+  // 搶答中才加入的學生頁直接看到「搶答中」。
+  const late = await context.newPage();
+  await late.goto('/student');
+  await late.getByLabel('活動代碼').fill(code);
+  await late.getByRole('button', { name: '下一步' }).click();
+  await late.getByRole('button', { name: '第 3 組' }).click();
+  await expect(late.getByRole('heading', { name: '搶答進行中' })).toBeVisible();
+  await expect(late.getByRole('list', { name: '本回合的題目' }).getByRole('listitem')).toHaveCount(4);
+
+  // 重新整理大螢幕不必再輸入代碼。
+  await screen.reload();
+  await expect(screen.getByText('搶答中')).toBeVisible();
+
+  const otherTeacher = await context.newPage();
+  await otherTeacher.goto(page.url());
+  await enterTeacherPin(otherTeacher);
+  await expect(otherTeacher.getByText('搶答中', { exact: true })).toBeVisible();
+
+  await otherTeacher.getByRole('button', { name: '結束' }).click();
+  await otherTeacher.getByRole('dialog').getByRole('button', { name: '確定' }).click();
+  for (const student of [...students, late]) {
+    await expect(student.getByRole('heading', { name: '搶答已結束' })).toBeVisible();
+  }
+  await expect(screen.getByText('已結束', { exact: true })).toBeVisible();
+  await expect(page.getByText('已結束', { exact: true })).toBeVisible();
 });
 
 test('學生輸入不存在的代碼時顯示找不到', async ({ page }) => {
