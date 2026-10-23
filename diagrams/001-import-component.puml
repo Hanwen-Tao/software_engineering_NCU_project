@@ -1,0 +1,67 @@
+@startuml 001-import-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 001 Guided Notes 匯入：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+
+package "老師端畫面" {
+  [匯入畫面] as ImportPage
+  [題目集清單] as SetListPage
+}
+
+package "伺服器" {
+  [老師 API\n（/api/teacher）] as TeacherApi
+  [匯入服務] as ImportService
+  [預覽暫存\n（記憶體，30 分鐘到期）] as PreviewStore
+  () "學習單來源" as SourceIF
+  [Google 試算表來源] as GoogleSource
+  [xlsx 來源] as XlsxSource
+  [Guided Notes 解析器] as Parser
+  [題號正規化] as Normalizer
+  [設定\n（表頭關鍵字、憑證位置）] as Config
+  [題目集儲存庫] as Repository
+}
+
+cloud "Google 試算表服務" as GoogleSheets
+artifact "上傳的 .xlsx 檔" as XlsxFile
+database "本機資料\n（題目集、原始 .xlsx）" as LocalData
+
+package "後續子功能（本子功能不實作）" #EEEEEE {
+  [活動服務（002）] as Activity
+  [匯出服務（004）] as Export
+}
+
+Teacher --> ImportPage : 貼網址／上傳檔案\n切換工作表、確認或取消
+Teacher --> SetListPage : 檢視題目集\n（刪除待決策單 2-12）
+ImportPage --> TeacherApi : 預覽、建立題目集
+SetListPage --> TeacherApi : 列出、刪除
+TeacherApi --> ImportService
+TeacherApi --> Repository : 列出、取得、刪除
+ImportService --> SourceIF : 讀取活頁簿
+GoogleSource -up- SourceIF
+XlsxSource -up- SourceIF
+GoogleSource --> GoogleSheets : 唯讀
+XlsxSource --> XlsxFile : 唯讀
+ImportService --> Parser : 儲存格網格
+ImportService --> PreviewStore : 保存、取出、移除預覽
+Parser --> Normalizer
+Parser ..> Config : 表頭關鍵字
+GoogleSource ..> Config : 憑證位置
+ImportService --> Repository : 保存題目集
+Repository --> LocalData
+Activity ..> Repository : 選用題目集
+Export ..> Repository : 讀取作答格位置
+Export ..> SourceIF : 匯出前重新讀表
+
+note bottom of Parser
+  只處理「儲存格網格」，不知道資料來自哪裡，
+  所以兩種來源的解析結果一定相同（E4-4）。
+  不寫死任何儲存格位置（憲章原則四）。
+end note
+
+note right of TeacherApi
+  002 在這個前綴加上
+  老師 PIN 驗證（R1）。
+end note
+@enduml

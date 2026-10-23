@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* 投影在教室前方也要看得清楚：基本字級 18px、高對比配色（憲章原則八）。 */
+@layer base {
+  html {
+    font-size: 18px;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  }
+
+  a {
+    color: var(--color-blue-800);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: var(--color-blue-950);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-amber-500);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,193 @@
+import { randomInt } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ClientToServerEvents, ServerToClientEvents } from '@buzzer/shared';
+import { type Socket, io as connectClient } from 'socket.io-client';
+import { createLogger } from '../../src/logger';
+import type { RealtimeServer } from '../../src/realtime/socket';
+import { type BuiltServer, buildServer } from '../../src/server';
+import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
+import { FakeQuestionSetRepository } from './fake-question-set-repository';
+
+export type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+/** 某條連線收到的一個伺服器事件。 */
+export interface ReceivedEvent {
+  event: string;
+  payload: unknown;
+}
+
+/** 測試用的連線：記錄收到的全部事件與回覆。 */
+export interface RecordedClient {
+  socket: ClientSocket;
+  /** 依收到的順序記錄伺服器送來的全部事件。 */
+  events: ReceivedEvent[];
+  /** 依送出的順序記錄全部回覆。 */
+  acks: unknown[];
+  /** 送出事件並等待回覆（逾時 2 秒）。 */
+  emit(event: string, payload: unknown): Promise<unknown>;
+  /** 收到的某一種事件的內容。 */
+  received(event: string): unknown[];
+  close(): void;
+}
+
+export interface HarnessOptions {
+  /** 假時鐘的起點，預設 2026-11-03 14:00（台北時間）。 */
+  start?: string;
+}
+
+const ACK_TIMEOUT_MS = 2_000;
+
+/**
+ * 即時通道的整合測試工具（002 research R-11）：在連接埠 0 啟動完整伺服器
+ * （暫存資料目錄、記憶體題目集、假時鐘、依序產生的編號），建立 socket.io-client 連線並記錄收到的全部內容。
+ * `restart()` 以同一個資料目錄與連接埠重新啟動，模擬伺服器重新啟動（老師憑證全部失效）。
+ */
+export async function startRealtimeHarness(options: HarnessOptions = {}) {
+  const dataDir = await mkdtemp(join(tmpdir(), 'buzzer-realtime-'));
+  const logger = createLogger('silent');
+  const questionSets = new FakeQuestionSetRepository();
+  const teacherPin = String(randomInt(10_000_000, 100_000_000));
+  let now = new Date(options.start ?? '2026-11-03T06:00:00.000Z').getTime();
+  const clock = () => new Date(now);
+  let sequence = 0;
+  const newId = () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`;
+
+  const clients: RecordedClient[] = [];
+  let teacherAuth = new TeacherAuth(teacherPin);
+  let server: BuiltServer = await build();
+  let port = await listen(server, 0);
+
+  async function build(): Promise<BuiltServer> {
+    return buildServer({
+      dataDir,
+      webDistDir: null,
+      logger,
+      google: { status: { enabled: false, reason: 'NO_CREDENTIALS' }, source: () => { throw new Error('測試不使用 Google'); } },
+      parseOptions: {},
+      teacherAuth,
+      clock,
+      newId,
+      randomInt,
+      questionSets,
+    });
+  }
+
+  async function stopServer(): Promise<void> {
+    await closeServer(server.io);
+  }
+
+  /** 以正確 PIN 取得目前這個伺服器實例的老師憑證。 */
+  function teacherToken(): string {
+    const session = teacherAuth.login(teacherPin);
+    if (session === null) throw new Error('測試用 PIN 應該正確');
+    return session.token;
+  }
+
+  function connect(auth?: { teacherToken: string }): RecordedClient {
+    const socket: ClientSocket = connectClient(`http://127.0.0.1:${port}`, {
+      transports: ['websocket'],
+      forceNew: true,
+      reconnectionDelay: 50,
+      reconnectionDelayMax: 100,
+      ...(auth === undefined ? {} : { auth }),
+    });
+    const events: ReceivedEvent[] = [];
+    const acks: unknown[] = [];
+    socket.onAny((event: string, payload: unknown) => {
+      events.push({ event, payload });
+    });
+    const client: RecordedClient = {
+      socket,
+      events,
+      acks,
+      async emit(event, payload) {
+        const untyped = socket as unknown as Socket;
+        const ack: unknown = await untyped.timeout(ACK_TIMEOUT_MS).emitWithAck(event, payload);
+        acks.push(ack);
+        return ack;
+      },
+      received: (event) => events.filter((item) => item.event === event).map((item) => item.payload),
+      close: () => socket.disconnect(),
+    };
+    clients.push(client);
+    return client;
+  }
+
+  return {
+    dataDir,
+    questionSets,
+    teacherPin,
+    get port() {
+      return port;
+    },
+    get io(): RealtimeServer {
+      return server.io;
+    },
+    /** 目前這個伺服器實例的活動服務（重新啟動後是新的實例）。 */
+    get activities() {
+      return server.activities;
+    },
+    /** 目前這個伺服器實例啟動時讀回活動的結果。 */
+    get loadReport() {
+      return server.loadReport;
+    },
+    advance(ms: number) {
+      now += ms;
+    },
+    teacherToken,
+    /** 以老師憑證連線。 */
+    connectTeacher: (): RecordedClient => connect({ teacherToken: teacherToken() }),
+    /** 學生或大螢幕：不帶憑證。 */
+    connect,
+    /** 等到已連線。 */
+    async connected(client: RecordedClient): Promise<void> {
+      await waitFor(() => client.socket.connected);
+    },
+    waitFor,
+    /** 以同一個資料目錄與連接埠重新啟動（記憶體中的狀態與老師憑證都消失）。 */
+    async restart(): Promise<void> {
+      await stopServer();
+      teacherAuth = new TeacherAuth(teacherPin);
+      server = await build();
+      port = await listen(server, port);
+    },
+    async stop(): Promise<void> {
+      for (const client of clients) client.close();
+      await stopServer();
+      await rm(dataDir, { recursive: true, force: true });
+    },
+  };
+}
+
+export type RealtimeHarness = Awaited<ReturnType<typeof startRealtimeHarness>>;
+
+/** 每 10 毫秒檢查一次，直到條件成立；超過逾時就失敗。 */
+export async function waitFor(condition: () => boolean, timeoutMs = 2_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) {
+      throw new Error(`等待逾時（${timeoutMs} 毫秒）`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+function listen(server: BuiltServer, port: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    server.httpServer.once('error', reject);
+    server.httpServer.listen(port, '127.0.0.1', () => {
+      server.httpServer.off('error', reject);
+      resolve((server.httpServer.address() as AddressInfo).port);
+    });
+  });
+}
+
+/** 關閉 Socket.IO 時會一併斷開全部連線並關閉 HTTP 伺服器。 */
+function closeServer(io: RealtimeServer): Promise<void> {
+  return new Promise((resolve, reject) => {
+    io.close((error) => (error === undefined ? resolve() : reject(error)));
+  });
+}

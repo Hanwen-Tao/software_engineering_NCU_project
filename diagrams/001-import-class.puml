@@ -1,0 +1,181 @@
+@startuml 001-import-class
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam classAttributeIconSize 0
+hide empty members
+title 001 Guided Notes 匯入：類別圖（領域概念）
+
+interface "學習單來源\nGuidedNotesSource" as GuidedNotesSource {
+  +讀取活頁簿() : 活頁簿快照
+}
+class "Google 試算表來源\nGoogleSheetsSource" as GoogleSheetsSource {
+  -試算表ID
+}
+class "xlsx 來源\nXlsxSource" as XlsxSource {
+  -檔名
+  -原始檔案
+}
+GuidedNotesSource <|.. GoogleSheetsSource
+GuidedNotesSource <|.. XlsxSource
+
+class "活頁簿快照\nWorkbookSnapshot" as WorkbookSnapshot {
+  標題
+}
+class "工作表快照\nSheetSnapshot" as SheetSnapshot {
+  名稱
+  工作表代碼（gid，可無）
+  隱藏 : 是／否
+}
+WorkbookSnapshot "1" *-- "1..*" SheetSnapshot
+
+class "儲存格網格\nCellGrid" as CellGrid {
+  工作表名稱
+  最後一列
+  最後一欄
+  +取值(列, 欄) : 文字、數值或空值
+  +左上角(列, 欄) : 列與欄
+  +所屬合併範圍(列, 欄) : 合併範圍
+}
+class "合併範圍\nMergedRange" as MergedRange {
+  左上角
+  右下角
+}
+SheetSnapshot "1" *-- "1" CellGrid
+CellGrid "1" *-- "0..*" MergedRange
+
+class "儲存格位置\nCellRef" as CellRef {
+  工作表名稱
+  列
+  欄
+  A1表示法
+}
+
+class "匯入服務\nImportService" as ImportService {
+  +匯入能力() : Google 是否可用、.xlsx 上限
+  +預覽Google(網址) : 匯入預覽
+  +預覽xlsx(檔名, 檔案) : 匯入預覽
+  +切換工作表(預覽編號, 工作表名稱) : 匯入預覽
+  +建立題目集(預覽編號, 名稱) : 題目集摘要
+  +取消(預覽編號)
+}
+class "匯入預覽\nImportPreview" as ImportPreview {
+  預覽編號
+  到期時間
+  選定工作表
+  建議名稱
+}
+class "預覽暫存\nPreviewStore" as PreviewStore {
+  +保存(預覽)
+  +取得(預覽編號) : 匯入預覽
+  +更新(預覽編號, 選定工作表與結果)
+  +取出(預覽編號) : 匯入預覽（同時移除）
+  +移除(預覽編號)
+}
+class "Guided Notes 解析器\nGuidedNotesParser" as GuidedNotesParser {
+  +解析(儲存格網格, 解析設定) : 解析結果
+  +尋找表頭(儲存格網格, 解析設定) : 表頭定位
+  -偵測標記()
+  -逐列掃描()
+  -檢查重複與警告()
+}
+class "解析設定\nParseOptions" as ParseOptions {
+  題號關鍵字
+  題目關鍵字
+  作答關鍵字
+  表頭搜尋列數 = 20
+  標記文字 = "{{答}}"
+}
+class "題號正規化\nQuestionNumberNormalizer" as QuestionNumberNormalizer {
+  +正規化(原始值) : 整數或無法辨識
+}
+class "表頭定位\nHeaderLayout" as HeaderLayout {
+  模式 : 表頭／標記
+  表頭列
+  題號欄
+  題目欄（可無）
+  作答範圍（第一欄為作答欄）
+}
+class "解析結果\nParseResult" as ParseResult {
+  成功 : 是／否
+  統計（題數、單題數、題組數、作答格數）
+}
+class "解析訊息\nParseIssue" as ParseIssue {
+  代碼
+  等級 : 警告／錯誤
+  訊息
+}
+class "題目\nQuestion" as Question {
+  題號 : 整數
+  題號原值
+  類型 : 題型
+  敘述
+}
+class "小題\nSubQuestion" as SubQuestion {
+  順序
+  標籤（例如「（1）」，可無）
+  匯入時原值
+  敘述（可無）
+}
+enum "題型\nQuestionType" as QuestionType {
+  單題
+  題組
+}
+class "題目集\nQuestionSet" as QuestionSet {
+  編號
+  名稱
+  匯入時間
+}
+class "來源資訊\nSourceInfo" as SourceInfo {
+  類型 : Google 試算表／xlsx
+  試算表ID或檔名
+  工作表名稱
+}
+interface "題目集儲存庫\nQuestionSetRepository" as QuestionSetRepository {
+  +儲存(題目集, 原始檔案)
+  +列出() : 題目集摘要[]
+  +取得(編號) : 題目集
+  +取得原始檔案(編號) : 檔案
+  +刪除(編號)（待決策單 2-12）
+}
+class "JSON 檔案儲存庫\nJsonFileQuestionSetRepository" as JsonFileQuestionSetRepository {
+  -資料目錄
+}
+QuestionSetRepository <|.. JsonFileQuestionSetRepository
+
+ImportService --> GuidedNotesSource
+ImportService --> GuidedNotesParser
+ImportService --> PreviewStore
+ImportService --> QuestionSetRepository
+ImportService ..> ImportPreview : 產生
+PreviewStore o-- "0..*" ImportPreview
+ImportPreview *-- "1" WorkbookSnapshot : 快照
+ImportPreview *-- "1" ParseResult : 選定工作表的結果
+GuidedNotesSource ..> WorkbookSnapshot : 產生
+GuidedNotesParser ..> CellGrid : 讀取
+GuidedNotesParser --> ParseOptions
+GuidedNotesParser --> QuestionNumberNormalizer
+GuidedNotesParser ..> ParseResult : 產生
+ParseResult *-- "0..1" HeaderLayout
+ParseResult *-- "0..*" Question
+ParseResult *-- "0..*" ParseIssue
+ParseIssue --> "0..*" CellRef : 相關位置
+Question "1" *-- "1..*" SubQuestion
+Question --> QuestionType
+Question --> "1" CellRef : 題號格
+SubQuestion --> "1" CellRef : 作答格
+SubQuestion --> "0..1" CellRef : 標籤格
+QuestionSet *-- "1" SourceInfo
+QuestionSet *-- "1" HeaderLayout
+QuestionSet "1" *-- "1..*" Question
+QuestionSetRepository o-- "0..*" QuestionSet
+
+note right of SubQuestion
+  單題 = 只有一個小題；題組 = 兩個以上（Q6）。
+  作答格是合併儲存格時記錄左上角（Q5）。
+  標籤格「（n）」右邊、作答範圍內的空白格才是作答格；
+  右邊沒有格子時，作答格就是標籤格（Q7）。
+end note
+note bottom of CellGrid
+  兩種來源都只在合併範圍的左上角放值，
+  其餘格子為空值，解析結果才會相同（FR-004）。
+end note
+@enduml

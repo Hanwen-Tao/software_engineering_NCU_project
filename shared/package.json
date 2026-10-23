@@ -1,0 +1,16 @@
+{
+  "name": "@buzzer/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "前後端共用的型別與 zod schema",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

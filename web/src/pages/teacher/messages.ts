@@ -1,0 +1,42 @@
+/** 以 MB 顯示；不是整數時無條件進位到小數一位，避免 5 MB 多一點的檔案顯示成「5.0 MB」。 */
+const toMb = (bytes: number) => {
+  const mb = bytes / 1024 / 1024;
+  return Number.isInteger(mb) ? `${mb} MB` : `${(Math.ceil(mb * 10) / 10).toFixed(1)} MB`;
+};
+
+/** 匯入頁自己顯示的訊息；伺服器回傳的錯誤直接顯示伺服器的訊息。 */
+export const IMPORT_PAGE_MESSAGES = {
+  fileTooLarge: (fileName: string, size: number, maxBytes: number) => ({
+    message: `檔案太大：「${fileName}」有 ${toMb(size)}，上限是 ${toMb(maxBytes)}。`,
+    hint: '請刪掉不需要的工作表或圖片後另存新檔，再重新上傳。',
+  }),
+  previewExpired: '預覽已過期，請重新讀取。',
+  cancelled: '已取消匯入，沒有建立題目集。',
+};
+
+/** 老師 PIN 畫面自己顯示的訊息（002 FR-001、FR-002）；PIN 錯誤時直接顯示伺服器的訊息。 */
+export const TEACHER_GATE_MESSAGES = {
+  intro: '老師頁面需要老師 PIN。PIN 是 .env 裡 TEACHER_PIN 的值；沒有設定時，請看啟動系統的終端機視窗。',
+  expired: '老師身分已失效（例如系統重新啟動），請重新輸入老師 PIN。',
+  checking: '正在確認老師身分…',
+};
+
+/** 活動頁面自己顯示的訊息；伺服器回傳的錯誤直接顯示伺服器的訊息。 */
+export const ACTIVITY_PAGE_MESSAGES = {
+  noQuestionSets: '還沒有題目集。請先匯入學習單，建立題目集。',
+  created: (code: string) => `已建立活動，活動代碼是 ${code}。請把代碼告訴學生。`,
+  connecting: '正在取得活動狀態…',
+  codeHint: '學生在首頁選「學生」，輸入這個代碼並選擇組別。',
+  presenceNote: '線上人數是開著學生頁面的分頁數；同一位學生開多個分頁會分別計算。',
+  /** 切換階段前的確認（FR-021）：說明切換到哪個階段、會發生什麼事與不能復原。 */
+  phaseConfirm: {
+    running: { title: '要切換到「搶答中」嗎？', body: '開始搶答後，學生就可以作答，不能回到準備中。' },
+    ended: { title: '要切換到「已結束」嗎？', body: '結束後所有作答都不再接受，不能重新開始。' },
+  },
+  irreversible: '切換後不能復原。',
+  phaseOffline: '連線恢復後才能切換階段。',
+  phaseNoResponse: {
+    message: '沒有收到伺服器的回應，不確定階段是否已經切換。',
+    hint: '請確認網路連線；連線恢復後畫面會自動顯示目前的階段，再決定要不要重按。',
+  },
+};
