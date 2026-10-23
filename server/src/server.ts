@@ -12,6 +12,7 @@ import { JsonFileQuestionSetRepository } from './question-sets/json-file-questio
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
 import type { RandomInt } from './random';
 import { createActivityHandlers, registerActivityChannel } from './realtime/activity-channel';
+import { ActivityBroadcaster } from './realtime/broadcaster';
 import { PresenceTracker } from './realtime/presence';
 import { type RealtimeServer, attachRealtime } from './realtime/socket';
 import type { TeacherAuth } from './teacher-auth/teacher-auth';
@@ -37,6 +38,8 @@ export interface BuiltApp {
   importService: ImportService;
   questionSets: QuestionSetRepository;
   activities: ActivityService;
+  presence: PresenceTracker;
+  broadcaster: ActivityBroadcaster;
 }
 
 export interface BuiltServer extends BuiltApp {
@@ -60,6 +63,9 @@ export async function buildApp(deps: ServerDeps): Promise<BuiltApp> {
     newId,
     logger,
   });
+  const presence = new PresenceTracker();
+  // 即時通道在 buildServer 才建立，建立後再 attach；只測 HTTP 時廣播器不送出任何事件。
+  const broadcaster = new ActivityBroadcaster(presence, clock);
   const activities = new ActivityService({
     repository: new JsonFileActivityRepository(deps.dataDir, logger),
     questionSets,
@@ -67,11 +73,12 @@ export async function buildApp(deps: ServerDeps): Promise<BuiltApp> {
     newId,
     randomInt: deps.randomInt,
     logger,
+    broadcaster,
   });
   await activities.load();
 
   const app = createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth, activities });
-  return { app, importService, questionSets, activities };
+  return { app, importService, questionSets, activities, presence, broadcaster };
 }
 
 /**
@@ -84,7 +91,7 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
   // Socket.IO 會接管 HTTP 伺服器既有的 request 監聽函式，所以要先以 Express 建立伺服器再加上即時通道。
   const httpServer = createServer(built.app);
   const io = attachRealtime(httpServer, { teacherAuth: deps.teacherAuth, logger: deps.logger });
-  const presence = new PresenceTracker();
-  registerActivityChannel(io, { logger: deps.logger, ...createActivityHandlers({ activities: built.activities, presence, clock: deps.clock }) });
+  built.broadcaster.attach(io);
+  registerActivityChannel(io, { logger: deps.logger, ...createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock }) });
   return { ...built, httpServer, io };
 }

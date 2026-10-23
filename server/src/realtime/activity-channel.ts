@@ -2,7 +2,9 @@ import {
   type AckCallback,
   type AckFailure,
   type Activity,
+  ChangePhaseRequestSchema,
   type ClientToServerEvents,
+  ScreenWatchRequestSchema,
   StudentJoinRequestSchema,
   StudentLeaveRequestSchema,
   TeacherWatchRequestSchema,
@@ -10,13 +12,14 @@ import {
 import type { z } from 'zod';
 import type { ActivityService } from '../activities/activity-service';
 import { ACTIVITY_MESSAGES } from '../activities/messages';
-import { toStudentSnapshot, toTeacherSnapshot } from '../activities/snapshots';
+import { toScreenSnapshot, toStudentSnapshot, toTeacherSnapshot } from '../activities/snapshots';
 import { ApiError } from '../http/api-error';
 import { toApiError } from '../http/error-handler';
 import type { Logger } from '../logger';
+import { TEACHER_AUTH_MESSAGES } from '../teacher-auth/messages';
 import { authRequiredError } from '../teacher-auth/teacher-auth-middleware';
 import type { PresenceTracker } from './presence';
-import { groupRoom, leaveActivityRooms, teacherRoom } from './rooms';
+import { groupRoom, leaveActivityRooms, screenRoom, teacherRoom } from './rooms';
 import type { RealtimeServer, RealtimeSocket } from './socket';
 
 type EventName = keyof ClientToServerEvents;
@@ -109,6 +112,14 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
     socket.nsp.to(teacherRoom(activity.id)).emit('teacher:presence', presence.countsFor(activity));
   };
 
+  const findByCode = (code: string) => {
+    const activity = activities.getByCode(code);
+    if (activity === null) {
+      throw new ApiError('ACTIVITY_CODE_NOT_FOUND', ACTIVITY_MESSAGES.activityCodeNotFound.message, { hint: ACTIVITY_MESSAGES.activityCodeNotFound.hint });
+    }
+    return activity;
+  };
+
   /** 離開目前的活動與角色；原本是學生時更新該活動的線上人數。 */
   const leaveCurrent = (socket: RealtimeSocket) => {
     const membership = socket.data.membership;
@@ -135,13 +146,24 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
           return { snapshot: toTeacherSnapshot(activity, presence.countsFor(activity), clock()) };
         },
       },
+      'teacher:change-phase': {
+        schema: ChangePhaseRequestSchema,
+        handle: async (socket, { activityId, to }) => {
+          // 已經以學生或大螢幕身分加入的連線不能切換（SC-004）；還沒有角色的連線要先有老師憑證。
+          const role = socket.data.membership?.role;
+          if (role === 'student' || role === 'screen') {
+            throw new ApiError('NOT_TEACHER', TEACHER_AUTH_MESSAGES.notTeacher.message, { hint: TEACHER_AUTH_MESSAGES.notTeacher.hint });
+          }
+          const teacher = socket.data.teacher;
+          if (teacher === null) throw authRequiredError();
+          const result = await activities.changePhase(activityId, to, teacher);
+          return { snapshot: result.teacher };
+        },
+      },
       'student:join': {
         schema: StudentJoinRequestSchema,
         handle: (socket, { code, groupId, participantId }) => {
-          const activity = activities.getByCode(code);
-          if (activity === null) {
-            throw new ApiError('ACTIVITY_CODE_NOT_FOUND', ACTIVITY_MESSAGES.activityCodeNotFound.message, { hint: ACTIVITY_MESSAGES.activityCodeNotFound.hint });
-          }
+          const activity = findByCode(code);
           const group = activity.groups.find((candidate) => candidate.id === groupId);
           if (group === undefined) {
             throw new ApiError('GROUP_NOT_FOUND', ACTIVITY_MESSAGES.groupNotFound.message, { hint: ACTIVITY_MESSAGES.groupNotFound.hint });
@@ -163,6 +185,16 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
         handle: (socket) => {
           if (socket.data.membership?.role === 'student') leaveCurrent(socket);
           return {};
+        },
+      },
+      'screen:watch': {
+        schema: ScreenWatchRequestSchema,
+        handle: (socket, { code }) => {
+          const activity = findByCode(code);
+          leaveCurrent(socket);
+          void socket.join(screenRoom(activity.id));
+          socket.data.membership = { role: 'screen', activityId: activity.id };
+          return { snapshot: toScreenSnapshot(activity, clock()) };
         },
       },
     },

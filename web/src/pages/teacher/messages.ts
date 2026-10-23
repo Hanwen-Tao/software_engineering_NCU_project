@@ -28,4 +28,15 @@ export const ACTIVITY_PAGE_MESSAGES = {
   connecting: '正在取得活動狀態…',
   codeHint: '學生在首頁選「學生」，輸入這個代碼並選擇組別。',
   presenceNote: '線上人數是開著學生頁面的分頁數；同一位學生開多個分頁會分別計算。',
+  /** 切換階段前的確認（FR-021）：說明切換到哪個階段、會發生什麼事與不能復原。 */
+  phaseConfirm: {
+    running: { title: '要切換到「搶答中」嗎？', body: '開始搶答後，學生就可以作答，不能回到準備中。' },
+    ended: { title: '要切換到「已結束」嗎？', body: '結束後所有作答都不再接受，不能重新開始。' },
+  },
+  irreversible: '切換後不能復原。',
+  phaseOffline: '連線恢復後才能切換階段。',
+  phaseNoResponse: {
+    message: '沒有收到伺服器的回應，不確定階段是否已經切換。',
+    hint: '請確認網路連線；連線恢復後畫面會自動顯示目前的階段，再決定要不要重按。',
+  },
 };

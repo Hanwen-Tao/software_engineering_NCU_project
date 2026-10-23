@@ -1,4 +1,4 @@
-import { StudentSnapshotSchema } from '@buzzer/shared';
+import { ScreenSnapshotSchema, StudentSnapshotSchema, TeacherSnapshotSchema } from '@buzzer/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { T2_QUESTION_SET_ID } from '../helpers/fake-question-set-repository';
 import { type RealtimeHarness, type RecordedClient, startRealtimeHarness } from '../helpers/realtime-harness';
@@ -121,6 +121,115 @@ describe('即時同步（002 contracts/realtime.md）', () => {
       await student('g1');
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(first.client.events).toEqual([]);
+    });
+  });
+  describe('階段切換（User Story 3）', () => {
+    /** SC-001：老師切換後，所有頁面都要在 1 秒內收到新的快照。 */
+    const SYNC_LIMIT_MS = 1_000;
+
+    async function watchingScreen(): Promise<RecordedClient> {
+      const screen = harness.connect();
+      await harness.connected(screen);
+      await screen.emit('screen:watch', { code });
+      return screen;
+    }
+
+    /** 老師 2 個連線、第 1 組與第 2 組各 2 個學生連線、大螢幕 1 個，共 7 個連線。 */
+    async function classroom() {
+      const teachers = [await watchingTeacher(), await watchingTeacher()];
+      const students = [(await student('g1')).client, (await student('g1')).client, (await student('g2')).client, (await student('g2')).client];
+      const screen = await watchingScreen();
+      return { teachers, students, screen };
+    }
+
+    /** 送出切換並量測到所有連線都收到對應快照為止的時間（毫秒）。 */
+    async function changeAndMeasure(
+      sender: RecordedClient,
+      to: 'running' | 'ended',
+      room: { teachers: RecordedClient[]; students: RecordedClient[]; screen: RecordedClient },
+    ): Promise<{ ack: Ack; elapsed: number }> {
+      const count = (client: RecordedClient, event: string) => client.received(event).filter((payload) => (payload as { phase: string }).phase === to).length;
+      const startedAt = performance.now();
+      const ack = (await sender.emit('teacher:change-phase', { activityId, to })) as Ack;
+      await harness.waitFor(
+        () =>
+          room.teachers.every((client) => count(client, 'teacher:snapshot') === 1) &&
+          room.students.every((client) => count(client, 'student:snapshot') === 1) &&
+          count(room.screen, 'screen:snapshot') === 1,
+        SYNC_LIMIT_MS * 2,
+      );
+      return { ack, elapsed: performance.now() - startedAt };
+    }
+
+    it('開始與結束：7 個連線都在 1 秒內收到新的快照，回覆的快照和廣播相同', async () => {
+      const room = await classroom();
+
+      const started = await changeAndMeasure(room.teachers[1]!, 'running', room);
+      expect(started.ack.ok).toBe(true);
+      expect(started.elapsed).toBeLessThan(SYNC_LIMIT_MS);
+      if (!started.ack.ok) return;
+      const ackSnapshot = TeacherSnapshotSchema.parse(started.ack.snapshot);
+      expect(ackSnapshot).toMatchObject({ phase: 'running', revision: 2 });
+      expect(ackSnapshot.transitions).toEqual([{ from: 'preparing', to: 'running', at: '2026-11-03T06:00:00.000Z', by: { kind: 'teacher', teacherSessionId: expect.any(String) } }]);
+      for (const teacher of room.teachers) {
+        expect(teacher.received('teacher:snapshot')).toEqual([started.ack.snapshot]);
+      }
+
+      harness.advance(60_000);
+      const ended = await changeAndMeasure(room.teachers[0]!, 'ended', room);
+      expect(ended.ack).toMatchObject({ ok: true, snapshot: { phase: 'ended', revision: 3 } });
+      expect(ended.elapsed).toBeLessThan(SYNC_LIMIT_MS);
+      if (!ended.ack.ok) return;
+      expect(room.teachers[0]!.received('teacher:snapshot').at(-1)).toEqual(ended.ack.snapshot);
+    });
+
+    it('學生與大螢幕收到的題號列表為 T2 的第 1～4 題，題組的小題數為 2', async () => {
+      const room = await classroom();
+      await changeAndMeasure(room.teachers[0]!, 'running', room);
+
+      const expectedQuestions = [
+        { number: 1, type: 'group', subQuestionCount: 2 },
+        { number: 2, type: 'group', subQuestionCount: 2 },
+        { number: 3, type: 'single', subQuestionCount: 1 },
+        { number: 4, type: 'single', subQuestionCount: 1 },
+      ];
+      for (const [index, client] of room.students.entries()) {
+        const snapshot = StudentSnapshotSchema.parse(client.received('student:snapshot').at(-1));
+        expect(snapshot.phase).toBe('running');
+        expect(snapshot.round.questions).toEqual(expectedQuestions);
+        expect(snapshot.myGroup.id).toBe(index < 2 ? 'g1' : 'g2');
+      }
+      const screenSnapshot = ScreenSnapshotSchema.parse(room.screen.received('screen:snapshot').at(-1));
+      expect(screenSnapshot.round.questions).toEqual(expectedQuestions);
+    });
+
+    it('兩個老師連線同時送出開始：只有一個成功，另一個回覆 PHASE_ALREADY_CURRENT，只廣播一次', async () => {
+      const room = await classroom();
+      const acks = (await Promise.all(room.teachers.map((teacher) => teacher.emit('teacher:change-phase', { activityId, to: 'running' })))) as Ack[];
+
+      expect(acks.filter((ack) => ack.ok)).toHaveLength(1);
+      expect(acks.filter((ack) => !ack.ok)).toMatchObject([{ ok: false, error: { code: 'PHASE_ALREADY_CURRENT' } }]);
+      await harness.waitFor(() => room.students.every((client) => client.received('student:snapshot').length === 1));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      for (const teacher of room.teachers) expect(teacher.received('teacher:snapshot')).toHaveLength(1);
+      for (const client of room.students) expect(client.received('student:snapshot')).toHaveLength(1);
+      expect(room.screen.received('screen:snapshot')).toHaveLength(1);
+      expect(harness.activities.getById(activityId)).toMatchObject({ phase: 'running', revision: 2 });
+    });
+
+    it('沒有加入的組別、其他活動的連線都不會收到廣播', async () => {
+      const otherId = (await harness.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups: ['A', 'B'] })).id;
+      const otherTeacher = harness.connectTeacher();
+      await harness.connected(otherTeacher);
+      await otherTeacher.emit('teacher:watch', { activityId: otherId });
+      const idle = harness.connect();
+      await harness.connected(idle);
+      const room = await classroom();
+
+      await changeAndMeasure(room.teachers[0]!, 'running', room);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(otherTeacher.received('teacher:snapshot')).toEqual([]);
+      expect(idle.events).toEqual([]);
     });
   });
 });

@@ -1,16 +1,16 @@
 import { type ActivitySummary, ActivitySummarySchema, type Presence, type TeacherSnapshot } from '@buzzer/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { reportTeacherAuthRequired } from '../../api/client';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { Notice } from '../../components/Notice';
-import { PhaseBadge } from '../../components/PhaseBadge';
 import { summarize } from '../../format';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { useActivityChannel } from '../../realtime/useActivityChannel';
 import { readTeacherToken } from '../../session/tab-storage';
 import { CREATED_ACTIVITY_STATE_KEY } from './ActivityCreatePage';
 import { ACTIVITY_PAGE_MESSAGES } from './messages';
+import { PhaseControls } from './PhaseControls';
 
 /** 從建立頁帶過來的「剛建立的活動」；網址直接開啟或狀態格式不對時為 null。 */
 function readCreated(state: unknown): ActivitySummary | null {
@@ -20,8 +20,8 @@ function readCreated(state: unknown): ActivitySummary | null {
 }
 
 /**
- * 活動控制頁（FR-009～FR-011、FR-016～FR-021）：以即時通道取得老師版快照，顯示活動代碼（至少 72px）、
- * 階段、組別與題號。開始與結束由 US3 加入，各組線上人數由 US2 加入。
+ * 活動控制頁（FR-009～FR-011、FR-016、FR-020、FR-021）：以即時通道取得老師版快照，顯示活動代碼（至少 72px）、
+ * 階段與切換按鈕、各組線上人數與題號。
  */
 export function ActivityControlPage() {
   const { activityId = '' } = useParams();
@@ -58,6 +58,7 @@ export function ActivityControlPage() {
       snapshot={channel.snapshot}
       presence={presence ?? channel.snapshot.presence}
       notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
+      controls={<PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />}
     />
   );
 }
@@ -82,14 +83,12 @@ function usePresence(socket: ClientSocket | null, snapshot: TeacherSnapshot | nu
   return presence !== null && presence.activityId === snapshot?.activityId ? presence : null;
 }
 
-function ControlView({ snapshot, presence, notice }: { snapshot: TeacherSnapshot; presence: Presence; notice: string | null }) {
+function ControlView({ snapshot, presence, notice, controls }: { snapshot: TeacherSnapshot; presence: Presence; notice: string | null; controls: ReactNode }) {
   return (
     <section className="space-y-8">
       {notice === null ? null : <Notice tone="success">{notice}</Notice>}
-      <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-3xl font-bold">{snapshot.name}</h1>
-        <PhaseBadge phase={snapshot.phase} size="large" />
-      </div>
+      <h1 className="text-3xl font-bold">{snapshot.name}</h1>
+      {controls}
 
       <div className="rounded-lg border-2 border-slate-900 p-6">
         <h2 className="text-xl font-bold">活動代碼</h2>

@@ -7,6 +7,7 @@ import { createLogger } from '../../../src/logger';
 import { sampleActivity } from '../../helpers/activity-sample';
 import { FakeActivityRepository } from '../../helpers/fake-activity-repository';
 import { FakeQuestionSetRepository, T2_QUESTION_SET_ID, t2QuestionSet } from '../../helpers/fake-question-set-repository';
+import { RecordingBroadcaster } from '../../helpers/recording-broadcaster';
 
 const DEFAULT_GROUPS = ['第 1 組', '第 2 組', '第 3 組', '第 4 組'];
 
@@ -24,6 +25,7 @@ function setup(options: { activities?: FakeActivityRepository; questionSets?: Fa
     newId: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`,
     randomInt,
     logger,
+    broadcaster: new RecordingBroadcaster(),
   });
   return {
     service,

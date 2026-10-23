@@ -162,23 +162,23 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 3
 
-- [ ] T057 [P] [US3] 寫 `server/tests/unit/activities/phase-rules.test.ts`：3 × 3 全部組合依 data-model 的表格回傳成功、`PHASE_ALREADY_CURRENT`、`PHASE_SKIPPED`（「要先開始搶答，才能結束」）或 `PHASE_BACKWARD`（已結束 → 搶答中為「活動已結束，不能重新開始」）
-- [ ] T058 [P] [US3] 寫 `server/tests/unit/activities/keyed-serial-queue.test.ts`：同一個鍵的工作依送入順序一個一個執行、前一個失敗不影響下一個、不同鍵可以同時執行、完成後不留下空的佇列
-- [ ] T059 [P] [US3] 寫 `server/tests/unit/activities/activity-service-phase.test.ts`：切換成功時 `revision` 加 1、新增 `{ from, to, at: 注入的時鐘時間, by: { kind: 'teacher', teacherSessionId } }`、先保存再呼叫廣播器；活動儲存庫保存失敗時回傳 `INTERNAL_ERROR`、記憶體中的階段與版本號不變、不呼叫廣播器；兩個切換要求同時送入時只有一個成功，另一個為 `PHASE_ALREADY_CURRENT`
-- [ ] T060 [P] [US3] 在 `server/tests/integration/realtime-sync.test.ts` 加入階段同步：老師 1 個（另開第二個老師連線）、2 組各 2 個學生連線、大螢幕 1 個；老師開始與結束時，所有連線都在 1 秒內收到新的快照（以實際量測判斷，SC-001）；學生收到的題號列表為 T2 的第 1～4 題、題組的 `subQuestionCount` 為 2；兩個老師連線同時送出開始，只有一個回覆成功；回覆的快照和廣播的內容相同
-- [ ] T061 [P] [US3] 寫 `server/tests/integration/realtime-auth.test.ts`：已加入的學生連線與大螢幕連線送出 `teacher:change-phase` 回覆 `NOT_TEACHER`；沒有憑證或憑證無效、也還沒加入任何角色的連線送出 `teacher:change-phase` 回覆 `TEACHER_AUTH_REQUIRED`；任何不是老師的連線送出 `teacher:watch` 都回覆 `TEACHER_AUTH_REQUIRED`（contracts/realtime.md）；所有連線都沒有收到新的快照，活動檔案的階段不變（SC-004）；內容不符合 schema（例如 `to: 'preparing'`）回覆 `VALIDATION_ERROR`；沒有附回覆函式的事件不改變任何狀態
-- [ ] T062 [P] [US3] 寫 `server/tests/integration/realtime-filtering.test.ts`：4 組各 2 個學生連線，走完加入、開始、結束；記錄每個學生連線收到的全部事件與回覆，以 strict schema 解析全部通過，其中屬於其他組別的 `myGroup` 出現 0 次、題目敘述出現 0 次（SC-005、FR-027）
-- [ ] T063 [P] [US3] 寫 `web/tests/activity-control-page.test.tsx`：準備中只有「開始」可以按、搶答中只有「結束」可以按、已結束兩個都不能按；按下後先出現確認對話方塊，說明要切換到哪個階段與「切換後不能復原」，取消時不送出；伺服器回覆錯誤時顯示訊息與下一步；並在 `web/tests/student-page.test.tsx` 加入搶答中顯示題號列表（題組標示「2 小題」）、已結束自動顯示「搶答已結束」
+- [X] T057 [P] [US3] 寫 `server/tests/unit/activities/phase-rules.test.ts`：3 × 3 全部組合依 data-model 的表格回傳成功、`PHASE_ALREADY_CURRENT`、`PHASE_SKIPPED`（「要先開始搶答，才能結束」）或 `PHASE_BACKWARD`（已結束 → 搶答中為「活動已結束，不能重新開始」）
+- [X] T058 [P] [US3] 寫 `server/tests/unit/activities/keyed-serial-queue.test.ts`：同一個鍵的工作依送入順序一個一個執行、前一個失敗不影響下一個、不同鍵可以同時執行、完成後不留下空的佇列
+- [X] T059 [P] [US3] 寫 `server/tests/unit/activities/activity-service-phase.test.ts`：切換成功時 `revision` 加 1、新增 `{ from, to, at: 注入的時鐘時間, by: { kind: 'teacher', teacherSessionId } }`、先保存再呼叫廣播器；活動儲存庫保存失敗時回傳 `INTERNAL_ERROR`、記憶體中的階段與版本號不變、不呼叫廣播器；兩個切換要求同時送入時只有一個成功，另一個為 `PHASE_ALREADY_CURRENT`
+- [X] T060 [P] [US3] 在 `server/tests/integration/realtime-sync.test.ts` 加入階段同步：老師 1 個（另開第二個老師連線）、2 組各 2 個學生連線、大螢幕 1 個；老師開始與結束時，所有連線都在 1 秒內收到新的快照（以實際量測判斷，SC-001）；學生收到的題號列表為 T2 的第 1～4 題、題組的 `subQuestionCount` 為 2；兩個老師連線同時送出開始，只有一個回覆成功；回覆的快照和廣播的內容相同
+- [X] T061 [P] [US3] 寫 `server/tests/integration/realtime-auth.test.ts`：已加入的學生連線與大螢幕連線送出 `teacher:change-phase` 回覆 `NOT_TEACHER`；沒有憑證或憑證無效、也還沒加入任何角色的連線送出 `teacher:change-phase` 回覆 `TEACHER_AUTH_REQUIRED`；任何不是老師的連線送出 `teacher:watch` 都回覆 `TEACHER_AUTH_REQUIRED`（contracts/realtime.md）；所有連線都沒有收到新的快照，活動檔案的階段不變（SC-004）；內容不符合 schema（例如 `to: 'preparing'`）回覆 `VALIDATION_ERROR`；沒有附回覆函式的事件不改變任何狀態
+- [X] T062 [P] [US3] 寫 `server/tests/integration/realtime-filtering.test.ts`：4 組各 2 個學生連線，走完加入、開始、結束；記錄每個學生連線收到的全部事件與回覆，以 strict schema 解析全部通過，其中屬於其他組別的 `myGroup` 出現 0 次、題目敘述出現 0 次（SC-005、FR-027）
+- [X] T063 [P] [US3] 寫 `web/tests/activity-control-page.test.tsx`：準備中只有「開始」可以按、搶答中只有「結束」可以按、已結束兩個都不能按；按下後先出現確認對話方塊，說明要切換到哪個階段與「切換後不能復原」，取消時不送出；伺服器回覆錯誤時顯示訊息與下一步；並在 `web/tests/student-page.test.tsx` 加入搶答中顯示題號列表（題組標示「2 小題」）、已結束自動顯示「搶答已結束」
 
 ### Implementation for User Story 3
 
-- [ ] T064 [P] [US3] 建立 `server/src/activities/phase-rules.ts`（`checkTransition(from, to)` 純函式，R-06）
-- [ ] T065 [P] [US3] 建立 `server/src/activities/keyed-serial-queue.ts`（以活動編號為鍵的 Promise 佇列；003 共用）
-- [ ] T066 [US3] 建立 `server/src/realtime/broadcaster.ts`：`ActivityBroadcaster.broadcast(activity)` 以三個快照函式產生老師版 1 份、每組學生版各 1 份、大螢幕版 1 份（大螢幕版由 US5 補上之前先送公開資訊），分別送到 `a:<id>:teacher`、`a:<id>:g:<groupId>`、`a:<id>:screen`；不送到任何包含所有學生的房間（R-03、R-05）
-- [ ] T067 [US3] 在 `activity-service.ts` 加入 `changePhase(activityId, to, teacher)`：在 `KeyedSerialQueue` 內「讀目前狀態 → `checkTransition` → 組成新版本（`revision` + 1、加入切換紀錄）→ 保存 → 更新記憶體 → 廣播」，保存失敗時記憶體不變（R-06、R-08）；在 `activity-channel.ts` 加入 `teacher:change-phase`：學生或大螢幕的連線回覆 `NOT_TEACHER`，沒有老師身分回覆 `TEACHER_AUTH_REQUIRED`，成功回覆 `{ ok: true, snapshot }`
-- [ ] T068 [P] [US3] 建立 `web/src/components/ConfirmDialog.tsx`：以 `<dialog>` 實作，標題、說明、「確定」「取消」兩個按鈕，開啟時焦點在「取消」，按 Esc 等於取消（FR-021；001 的 T076 之後也使用）
-- [ ] T069 [US3] 在 `ActivityControlPage.tsx` 加入「開始」「結束」按鈕與確認對話方塊（「開始搶答後，學生就可以作答，不能回到準備中。」／「結束後所有作答都不再接受，不能重新開始。」），送出 `teacher:change-phase`，錯誤以 `ErrorMessage` 顯示；顯示每次切換的時間（台北時間）
-- [ ] T070 [US3] 在 `StudentPhaseView.tsx` 加入搶答中（本回合的全部題號；題組標示小題數；每題保留作答區的位置給 003，目前顯示「作答功能即將開放」）與已結束（「搶答已結束」，結果內容由 004 補上）兩種畫面（FR-018、FR-019）
+- [X] T064 [P] [US3] 建立 `server/src/activities/phase-rules.ts`（`checkTransition(from, to)` 純函式，R-06）
+- [X] T065 [P] [US3] 建立 `server/src/activities/keyed-serial-queue.ts`（以活動編號為鍵的 Promise 佇列；003 共用）
+- [X] T066 [US3] 建立 `server/src/realtime/broadcaster.ts`：`ActivityBroadcaster.broadcast(activity)` 以三個快照函式產生老師版 1 份、每組學生版各 1 份、大螢幕版 1 份（大螢幕版由 US5 補上之前先送公開資訊），分別送到 `a:<id>:teacher`、`a:<id>:g:<groupId>`、`a:<id>:screen`；不送到任何包含所有學生的房間（R-03、R-05）
+- [X] T067 [US3] 在 `activity-service.ts` 加入 `changePhase(activityId, to, teacher)`：在 `KeyedSerialQueue` 內「讀目前狀態 → `checkTransition` → 組成新版本（`revision` + 1、加入切換紀錄）→ 保存 → 更新記憶體 → 廣播」，保存失敗時記憶體不變（R-06、R-08）；在 `activity-channel.ts` 加入 `teacher:change-phase`：學生或大螢幕的連線回覆 `NOT_TEACHER`，沒有老師身分回覆 `TEACHER_AUTH_REQUIRED`，成功回覆 `{ ok: true, snapshot }`
+- [X] T068 [P] [US3] 建立 `web/src/components/ConfirmDialog.tsx`：以 `<dialog>` 實作，標題、說明、「確定」「取消」兩個按鈕，開啟時焦點在「取消」，按 Esc 等於取消（FR-021；001 的 T076 之後也使用）
+- [X] T069 [US3] 在 `ActivityControlPage.tsx` 加入「開始」「結束」按鈕與確認對話方塊（「開始搶答後，學生就可以作答，不能回到準備中。」／「結束後所有作答都不再接受，不能重新開始。」），送出 `teacher:change-phase`，錯誤以 `ErrorMessage` 顯示；顯示每次切換的時間（台北時間）
+- [X] T070 [US3] 在 `StudentPhaseView.tsx` 加入搶答中（本回合的全部題號；題組標示小題數；每題保留作答區的位置給 003，目前顯示「作答功能即將開放」）與已結束（「搶答已結束」，結果內容由 004 補上）兩種畫面（FR-018、FR-019）
 
 **Checkpoint**：US3 測試通過；5 個頁面同時開著，老師開始與結束時全部在 1 秒內更新
 

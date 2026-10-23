@@ -22,7 +22,7 @@ async function joinAsStudent(page: Page, code: string, group: string): Promise<v
 }
 
 // 002 的完整流程（quickstart）。題目集由 scripts/seed-question-set.mjs 放入（T2：4 題）。
-// User Story 2～5 的學生、大螢幕與階段切換在 T083 加入。
+// User Story 4～5 的重新連線與大螢幕在 T083 加入。
 
 test('老師輸入 PIN → 建立活動 → 控制頁顯示代碼、4 組與準備中，活動清單最前面是這個活動', async ({ page }) => {
   // 名稱加上時間，重複執行（沿用已啟動的伺服器）時也不會和上一次的活動混淆。
@@ -80,6 +80,57 @@ test('4 個學生分頁分別加入 4 組；老師看到線上人數；重新整
   await students[0]!.getByRole('button', { name: '離開活動' }).click();
   await expect(students[0]!.getByLabel('活動代碼')).toBeVisible();
   await expect(presence.getByRole('listitem').filter({ hasText: '第 1 組' })).toContainText('線上 0 個頁面');
+});
+
+test('老師開始與結束：確認對話方塊、兩個老師分頁與兩組學生都同步，學生看到題號列表與「搶答已結束」', async ({ page, context }) => {
+  const code = await createActivity(page, `E2E 階段 ${Date.now()}`);
+  const otherTeacher = await context.newPage();
+  await otherTeacher.goto(page.url());
+  await enterTeacherPin(otherTeacher);
+  await expect(otherTeacher.getByRole('button', { name: '開始' })).toBeEnabled();
+
+  const students: Page[] = [];
+  for (const group of ['第 1 組', '第 1 組', '第 2 組', '第 2 組']) {
+    const student = await context.newPage();
+    await joinAsStudent(student, code, group);
+    students.push(student);
+  }
+
+  // 按 Esc 取消：不切換。
+  await page.getByRole('button', { name: '開始' }).click();
+  const startDialog = page.getByRole('dialog', { name: '要切換到「搶答中」嗎？' });
+  await expect(startDialog).toContainText('開始搶答後，學生就可以作答，不能回到準備中。');
+  await expect(startDialog).toContainText('切換後不能復原。');
+  await expect(startDialog.getByRole('button', { name: '取消' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(startDialog).toBeHidden();
+  await expect(page.getByRole('button', { name: '開始' })).toBeEnabled();
+
+  await page.getByRole('button', { name: '開始' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '確定' }).click();
+  for (const teacher of [page, otherTeacher]) {
+    await expect(teacher.getByRole('button', { name: '開始' })).toBeDisabled();
+    await expect(teacher.getByRole('button', { name: '結束' })).toBeEnabled();
+    await expect(teacher.getByRole('list', { name: '階段紀錄' })).toContainText('準備中 → 搶答中');
+  }
+  for (const student of students) {
+    await expect(student.getByRole('heading', { name: '搶答進行中' })).toBeVisible();
+    const questions = student.getByRole('list', { name: '本回合的題目' }).getByRole('listitem');
+    await expect(questions).toHaveCount(4);
+    await expect(questions.first()).toContainText('題組（2 小題）');
+  }
+
+  await otherTeacher.getByRole('button', { name: '結束' }).click();
+  await expect(otherTeacher.getByRole('dialog', { name: '要切換到「已結束」嗎？' })).toContainText('結束後所有作答都不再接受，不能重新開始。');
+  await otherTeacher.getByRole('dialog').getByRole('button', { name: '確定' }).click();
+  for (const teacher of [page, otherTeacher]) {
+    await expect(teacher.getByRole('button', { name: '結束' })).toBeDisabled();
+    await expect(teacher.getByRole('button', { name: '開始' })).toBeDisabled();
+    await expect(teacher.getByRole('list', { name: '階段紀錄' })).toContainText('搶答中 → 已結束');
+  }
+  for (const student of students) {
+    await expect(student.getByRole('heading', { name: '搶答已結束' })).toBeVisible();
+  }
 });
 
 test('學生輸入不存在的代碼時顯示找不到', async ({ page }) => {

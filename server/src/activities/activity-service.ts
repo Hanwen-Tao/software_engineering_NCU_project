@@ -4,16 +4,21 @@ import {
   ActivitySchema,
   type ActivitySummary,
   type CreateActivityRequest,
+  type Phase,
 } from '@buzzer/shared';
 import { ApiError } from '../http/api-error';
 import { IMPORT_MESSAGES } from '../import/messages';
 import type { Logger } from '../logger';
 import type { QuestionSetRepository } from '../question-sets/question-set-repository';
 import type { RandomInt } from '../random';
+import type { ActivityBroadcast, BroadcastResult } from '../realtime/broadcaster';
+import type { TeacherSession } from '../teacher-auth/teacher-auth';
 import { generateActivityCode, normalizeActivityCode } from './activity-code';
 import type { ActivityRepository } from './activity-repository';
 import { checkGroups } from './group-rules';
+import { KeyedSerialQueue } from './keyed-serial-queue';
 import { ACTIVITY_MESSAGES } from './messages';
+import { checkTransition } from './phase-rules';
 
 export interface ActivityServiceDeps {
   repository: ActivityRepository;
@@ -22,6 +27,7 @@ export interface ActivityServiceDeps {
   newId: () => string;
   randomInt: RandomInt;
   logger: Logger;
+  broadcaster: ActivityBroadcast;
 }
 
 /** 本次只有一個回合（D1、D11）。 */
@@ -37,6 +43,8 @@ export class ActivityService {
   readonly #idByCode = new Map<string, string>();
   /** 已產生、還在保存中的代碼，避免兩個同時建立的活動拿到同一個代碼。 */
   readonly #reservedCodes = new Set<string>();
+  /** 同一個活動的修改依序執行（R-06）。 */
+  readonly #queue = new KeyedSerialQueue();
 
   constructor(deps: ActivityServiceDeps) {
     this.#deps = deps;
@@ -99,6 +107,33 @@ export class ActivityService {
     } finally {
       this.#reservedCodes.delete(code);
     }
+  }
+
+  /**
+   * 切換階段（FR-020、FR-023）：在該活動的佇列內「讀目前狀態 → 檢查規則 → 組成新版本 → 保存 → 更新記憶體 → 廣播」。
+   * 保存失敗時記憶體不變、不廣播，錯誤交給呼叫端回覆 `INTERNAL_ERROR`（R-08）。
+   */
+  changePhase(activityId: string, to: Phase, teacher: TeacherSession): Promise<BroadcastResult> {
+    return this.#queue.run(activityId, async () => {
+      const current = this.getById(activityId);
+      if (current === null) {
+        throw new ApiError('ACTIVITY_NOT_FOUND', ACTIVITY_MESSAGES.activityNotFound.message, { hint: ACTIVITY_MESSAGES.activityNotFound.hint });
+      }
+      checkTransition(current.phase, to);
+      const next: Activity = {
+        ...current,
+        revision: current.revision + 1,
+        phase: to,
+        transitions: [
+          ...current.transitions,
+          { from: current.phase, to, at: this.#deps.clock().toISOString(), by: { kind: 'teacher', teacherSessionId: teacher.sessionId } },
+        ],
+      };
+      await this.#deps.repository.save(next);
+      this.#remember(next);
+      this.#deps.logger.info({ id: activityId, from: current.phase, to, revision: next.revision }, '活動階段已切換');
+      return this.#deps.broadcaster.broadcast(next);
+    });
   }
 
   /** 活動清單，依建立時間由新到舊（FR-011）。 */

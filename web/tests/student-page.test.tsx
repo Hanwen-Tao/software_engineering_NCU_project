@@ -1,5 +1,5 @@
 import type { StudentSnapshot } from '@buzzer/shared';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -83,7 +83,7 @@ describe('學生頁面（User Story 2）', () => {
     expect(await screen.findByRole('heading', { name: '等待老師開始' })).toBeTruthy();
     expect(screen.getByText('第 2 組')).toBeTruthy();
     expect(screen.getByText('計算機概論學習單')).toBeTruthy();
-    for (const teacherControl of ['開始搶答', '結束搶答', '建立活動']) {
+    for (const teacherControl of ['開始', '結束', '建立活動']) {
       expect(screen.queryByRole('button', { name: teacherControl })).toBeNull();
     }
     expect(screen.queryByRole('navigation', { name: '老師功能' })).toBeNull();
@@ -150,6 +150,34 @@ describe('學生頁面（User Story 2）', () => {
     act(() => {
       socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'ended', revision: 3 }));
     });
-    expect(screen.getByRole('heading', { name: '活動已結束' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '搶答已結束' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: '本回合的題目' })).toBeNull();
+  });
+
+  it('搶答中顯示本回合的全部題號，題組標示小題數，每題保留作答區（FR-018）', async () => {
+    writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
+    stubFetch(() => 'network-error');
+    renderStudent();
+    const socket = await connect(joinOk);
+    await screen.findByRole('heading', { name: '等待老師開始' });
+    expect(screen.queryByRole('list', { name: '本回合的題目' })).toBeNull();
+
+    const questions = [
+      { number: 1, type: 'group', subQuestionCount: 2 },
+      { number: 2, type: 'group', subQuestionCount: 2 },
+      { number: 3, type: 'single', subQuestionCount: 1 },
+      { number: 4, type: 'single', subQuestionCount: 1 },
+    ] as const;
+    act(() => {
+      socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 2, round: { id: 'r1', questions: [...questions] } }));
+    });
+    expect(screen.getByText('本回合共 4 題。')).toBeTruthy();
+    const items = within(screen.getByRole('list', { name: '本回合的題目' })).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      '第 1 題題組（2 小題）作答功能即將開放',
+      '第 2 題題組（2 小題）作答功能即將開放',
+      '第 3 題作答功能即將開放',
+      '第 4 題作答功能即將開放',
+    ]);
   });
 });

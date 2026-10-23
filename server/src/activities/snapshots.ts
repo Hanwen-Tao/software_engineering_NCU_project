@@ -1,4 +1,4 @@
-import type { Activity, Presence, Round, StudentSnapshot, TeacherSnapshot } from '@buzzer/shared';
+import type { Activity, Presence, Round, ScreenSnapshot, StudentSnapshot, TeacherSnapshot } from '@buzzer/shared';
 
 /**
  * 狀態快照（002 data-model「狀態快照」）：純函式，依角色只放該角色可以看到的資料。
@@ -65,4 +65,9 @@ export function toStudentSnapshot(activity: Activity, groupId: string, serverTim
   const group = activity.groups.find((candidate) => candidate.id === groupId);
   if (group === undefined) throw new Error(`活動 ${activity.id} 沒有組別 ${groupId}`);
   return { ...publicView(activity, serverTime), myGroup: { id: group.id, name: group.name } };
+}
+
+/** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）；004 在結束後加入結果。 */
+export function toScreenSnapshot(activity: Activity, serverTime: Date): ScreenSnapshot {
+  return publicView(activity, serverTime);
 }
