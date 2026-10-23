@@ -144,9 +144,8 @@
 
 - 每個子功能依序執行 specify → clarify → plan → checklist → tasks → analyze → implement → converge。
 - 品質關卡：
-  1. checklist MUST 由非負責人的組員逐項勾選完畢，才可以開始實作需求的 Phase。
-     例外：只建立專案骨架、建置設定與 CI、不實作任何需求的 Setup Phase，可以在勾選前先進行；
-     勾選完畢前，該子功能不得合併到 main。
+  1. checklist MUST 由非負責人的組員逐項勾選完畢，該子功能才可以合併到 main。
+     implement 可以在勾選前開始；勾選時發現的需求問題，依原則二先修改文件，再修改程式與測試。
   2. analyze MUST 沒有 CRITICAL 等級的問題。
   3. implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下一個。
   4. converge MUST 回報 Converged，且已完成圖表一致性驗證並寫成 `diagram-verification.md`。
@@ -160,5 +159,11 @@
   新增原則或大幅擴充為 MINOR，文字修正為 PATCH。每次修改都要記錄原因與日期。
 - 每次 `/speckit-plan` 的 Constitution Check 與每次 Pull Request 審查，MUST 檢查是否符合本憲章。
   違反原則時，必須在 plan 的 Complexity Tracking 說明理由並經組員同意，否則不得合併。
+
+**修訂紀錄**（憲章合併生效前的修訂，版本維持 1.0.0）：
+
+- 2026-10-22：品質關卡 1 加入 Setup Phase 例外，組員勾選 checklist 之前可以先建立專案骨架與 CI。
+- 2026-10-22：品質關卡 1 改為「勾選完畢才可以合併」。組員暫時沒有時間勾選，為了不讓實作停擺，
+  勾選移到合併前；非負責人組員的文件審查仍是合併的必要條件，Setup Phase 例外因此不再需要。
 
 **Version**: 1.0.0 | **Ratified**: 2026-10-21 | **Last Amended**: 2026-10-22
