@@ -9,7 +9,7 @@
 1. Node.js 22.22 以上（`node -v`），已在 repo 根目錄執行過 `npm install`。
 2. 設定老師 PIN（擇一）：
    - 在 `.env` 加上一行 `TEACHER_PIN=<自己決定的 PIN，4～32 個字元>`（`.env` 不會被提交）。
-   - 不設定：每次啟動時終端機會顯示「老師 PIN：xxxxxx」，這個 PIN 只在這次啟動有效。
+   - 不設定：每次啟動時終端機會顯示「老師 PIN（本次啟動產生）：xxxxxx」，這個 PIN 只在這次啟動有效。
 3. 準備至少一個題目集（擇一）：
    - 用 001 的匯入頁面上傳 `tests/fixtures/guided-notes/T2-group.xlsx` 並建立題目集。
    - 001 的匯入功能還沒完成時：`node scripts/seed-question-set.mjs data`（把 T2 題目集放進 `data/question-sets/`）。

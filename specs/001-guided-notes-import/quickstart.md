@@ -63,7 +63,8 @@ npm run check:secrets
 npm run dev
 ```
 
-打開 <http://localhost:5173/teacher/import>。
+打開 <http://localhost:5173/teacher/import>。002 加入老師 PIN 後，開啟老師頁面時要先輸入老師 PIN（`.env` 的 `TEACHER_PIN`，
+沒有設定時使用終端機顯示的 PIN）。
 
 正式模式（Demo 與助教測試用，單一連接埠）：
 
@@ -72,11 +73,12 @@ npm run build
 npm start
 ```
 
-打開 <http://localhost:3000/teacher/import>。終端機會顯示 Google 匯入是否啟用，啟用時顯示服務帳號 email。
+打開 <http://localhost:3000/teacher/import>，先輸入老師 PIN。終端機會顯示 Google 匯入是否啟用（啟用時顯示服務帳號 email）
+與老師 PIN（有設定 `TEACHER_PIN` 時不顯示 PIN 本身）。
 
 ## 5. 人工驗證情境
 
-每個情境記下實際結果與截圖。座標與題數以 `tests/fixtures/guided-notes/README.md` 為準。
+開啟任何老師頁面時先輸入老師 PIN；系統重新啟動後（例如情境 C）要重新輸入。每個情境記下實際結果與截圖。座標與題數以 `tests/fixtures/guided-notes/README.md` 為準。
 
 ### 情境 A：.xlsx 匯入 T1～T4（User Story 2、3；SC-001）
 

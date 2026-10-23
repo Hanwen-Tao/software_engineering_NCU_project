@@ -14,7 +14,8 @@
 2. 情境 A～D、F、H 的 .xlsx 部分不需要 Google 憑證：沒有 `.env` 也可以直接 `npm start`。
 3. 情境 E、G 與第 10 項需要 Google 服務帳號：依[開發手冊](../team/SpecKit開發手冊.md) 3.4 建立，把金鑰檔放在 repo **以外**，
    在 `.env` 設定 `GOOGLE_APPLICATION_CREDENTIALS=金鑰檔的完整路徑` 後重新 `npm start`。金鑰內容不要貼到任何對話或文件。
-4. 瀏覽器開啟 http://127.0.0.1:3000/teacher/import 。
+4. 瀏覽器開啟 http://127.0.0.1:3000/teacher/import ，先輸入老師 PIN（`.env` 的 `TEACHER_PIN`；沒有設定時使用終端機顯示的 PIN）。
+   系統重新啟動後要重新輸入。
 
 ## 測試項目
 

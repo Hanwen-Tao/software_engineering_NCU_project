@@ -233,12 +233,12 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 **Purpose**：跨角色端對端測試、規模測試、文件、追溯與人工驗證
 
-- [ ] T082 [P] 寫 `server/tests/integration/realtime-scale.test.ts`：10 組各 5 個學生連線，加上老師與大螢幕共 52 個連線；老師開始與結束時，全部連線都在 1 秒內收到新的快照（SC-002）
+- [X] T082 [P] 寫 `server/tests/integration/realtime-scale.test.ts`：10 組各 5 個學生連線，加上老師與大螢幕共 52 個連線；老師開始與結束時，全部連線都在 1 秒內收到新的快照（SC-002）
 - [X] T083 寫 `e2e/activity-session.spec.ts`（同一個瀏覽器環境，每個頁面有自己的 sessionStorage）：老師輸入 PIN、建立活動 → 4 個學生頁分別加入 4 組 → 大螢幕頁輸入代碼 → 老師開始，所有頁面顯示「搶答中」→ 每個學生頁各重新整理 10 次，每次都仍是原本的組別與目前階段（SC-003）→ 新開的學生頁直接看到「搶答中」→ 第二個老師分頁輸入 PIN 後看到相同階段 → 老師結束，所有頁面顯示「已結束」（憲章原則六：老師加至少兩組學生）
-- [ ] T084 [P] 更新 `README.md`：老師 PIN 的設定方式（`.env` 的 `TEACHER_PIN`，或使用啟動時顯示的 PIN）、啟動訊息的說明、身分選擇首頁的網址；改用 `HOST=0.0.0.0` 讓其他電腦連線時，提醒設定較長的 `TEACHER_PIN`（R-01）；並在 001 的 `specs/001-guided-notes-import/quickstart.md` 第 4、5 節與 `docs/manual-tests/001-guided-notes-import.md` 加上「開啟老師頁面時先輸入老師 PIN」
-- [ ] T085 [P] 在 `docs/traceability.md` 填入 002 的對應列：R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3 → FR 編號 → 程式位置 → 測試檔 → 人工測試項目；PR #7 已在 R6、R11、D12 的「子功能」欄寫入多個子功能的分工，填寫時保留那些文字，避免合併衝突
-- [ ] T086 [P] 建立 `docs/manual-tests/002-activity-session.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，包括 SC-006 的兩項計時（學生從打開學生頁到看到等待畫面不超過 30 秒、老師從選擇題目集到取得活動代碼不超過 1 分鐘），結果欄留給非負責人的組員填寫
-- [ ] T087 檢查 repo 中沒有任何老師 PIN：`npm run check:secrets` 通過；以 `git grep -n "TEACHER_PIN="` 確認只出現在 `.env.example`（值為空）與文件說明；端對端測試的 PIN 只在執行時產生（憲章原則五）
+- [X] T084 [P] 更新 `README.md`：老師 PIN 的設定方式（`.env` 的 `TEACHER_PIN`，或使用啟動時顯示的 PIN）、啟動訊息的說明、身分選擇首頁的網址；改用 `HOST=0.0.0.0` 讓其他電腦連線時，提醒設定較長的 `TEACHER_PIN`（R-01）；並在 001 的 `specs/001-guided-notes-import/quickstart.md` 第 4、5 節與 `docs/manual-tests/001-guided-notes-import.md` 加上「開啟老師頁面時先輸入老師 PIN」
+- [X] T085 [P] 在 `docs/traceability.md` 填入 002 的對應列：R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3 → FR 編號 → 程式位置 → 測試檔 → 人工測試項目；PR #7 已在 R6、R11、D12 的「子功能」欄寫入多個子功能的分工，填寫時保留那些文字，避免合併衝突
+- [X] T086 [P] 建立 `docs/manual-tests/002-activity-session.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，包括 SC-006 的兩項計時（學生從打開學生頁到看到等待畫面不超過 30 秒、老師從選擇題目集到取得活動代碼不超過 1 分鐘），結果欄留給非負責人的組員填寫
+- [X] T087 檢查 repo 中沒有任何老師 PIN：`npm run check:secrets` 通過；以 `git grep -n "TEACHER_PIN="` 確認只出現在 `.env.example`（值為空）與文件說明；端對端測試的 PIN 只在執行時產生（憲章原則五）
 - [ ] T088 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，並在瀏覽器依情境 A～H 操作一次；把指令與結果寫進 PR 說明（憲章原則六）
 - [ ] T089 converge 時比對 `diagrams/002-session-*.puml` 三張圖與程式，寫成 `specs/002-activity-session/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再重新產生 PNG（憲章原則十）
 - [ ] T090 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/002/`（檔名含日期與步驟，例如 `2026-11-02-claude-implement-phase1-2.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
