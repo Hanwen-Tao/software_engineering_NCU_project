@@ -6,59 +6,68 @@ participant "第 1 組畫面\n（分頁 A）" as G1A
 participant "第 1 組畫面\n（分頁 B）" as G1B
 participant "第 2 組畫面" as G2
 participant "即時通道" as Channel
-participant "提交管線" as Pipeline
+participant "提交管線\n（活動的依序佇列內）" as Pipeline
 participant "事件紀錄" as Log
-participant "判定器\n（純速度規則）" as Judge
 participant "可見性過濾" as Visibility
+participant "判定器\n（純速度規則）" as Judge
 participant "老師畫面\n（作答矩陣）" as Teacher
 
 == 兩組幾乎同時送出第 1 題 ==
-G2 -> Channel : 送出第 1 題
-G1A -> Channel : 送出第 1 題
-Channel -> Pipeline : 第 2 組的提交（先到）
-Pipeline -> Pipeline : 驗證：搶答中、學生頁面、題號、\n不空白、200 字以內、題組都填了
-Pipeline -> Pipeline : 給序號 41
-Pipeline -> Log : 附加 #41（第 2 組，接受）
-Pipeline -> Judge : 重新判定第 1 題
-Judge -> Log : 讀取第 1 題的提交
-Judge --> Pipeline : 第 1 題：第 2 組順位 1，成功
-Pipeline -> Visibility : 狀態改變
+G2 -> Channel : 送出第 1 題（提交編號）
+G1A -> Channel : 送出第 1 題（提交編號）
+Channel -> Pipeline : 第 2 組的提交（先到，先進入佇列）
+Pipeline -> Pipeline : 提交編號沒出現過；給序號 41
+Pipeline -> Pipeline : 判斷：搶答中、題號在本回合、本組未送出、\n題組都填了、不空白、200 字以內 → 接受
+Pipeline -> Log : 附加 #41（第 2 組，接受），寫入磁碟
+Pipeline -> Visibility : 廣播：老師與第 2 組
+Visibility -> Judge : 計算第 1 題的順位
+Judge -> Log : 讀取被接受的提交
+Judge --> Visibility : 第 2 組順位 1，成功
 par 1 秒內送達
   Visibility -> Teacher : 矩陣：第 1 題 × 第 2 組（已送出、順位 1、答案、成功）
-  Visibility -> G2 : 本組第 1 題已送出（本組答案）
+  Visibility -> G2 : 本組第 1 題已送出（本組答案，不含序號與順位）
 end
+Pipeline --> G2 : 回覆：已送出
 note over G1A, G1B
-  第 1 組收不到任何第 2 組的資料（R9）
+  第 1 組收不到任何訊息（R9）：
+  不知道有人送出了
 end note
 
 Channel -> Pipeline : 第 1 組的提交（後到）
-Pipeline -> Pipeline : 驗證通過，給序號 42
-Pipeline -> Log : 附加 #42（第 1 組，接受）
-Pipeline -> Judge : 重新判定第 1 題
-Judge --> Pipeline : 第 1 題：第 2 組順位 1，第 1 組順位 2
-Pipeline -> Visibility : 狀態改變
+Pipeline -> Pipeline : 給序號 42 → 接受
+Pipeline -> Log : 附加 #42（第 1 組，接受），寫入磁碟
+Pipeline -> Visibility : 廣播：老師與第 1 組
+Visibility -> Judge : 計算第 1 題的順位
+Judge --> Visibility : 第 2 組順位 1（成功），第 1 組順位 2
 par 1 秒內送達
   Visibility -> Teacher : 矩陣：第 1 題 × 第 1 組（已送出、順位 2、答案）
   Visibility -> G1A : 本組第 1 題已送出（本組答案，不含順位）
   Visibility -> G1B : 本組第 1 題已送出（本組答案，不含順位）
 end
+Pipeline --> G1A : 回覆：已送出
+
+== 網路重送（同一個提交編號） ==
+G1A -> Channel : 再次送出第 1 題（同一個提交編號）
+Channel -> Pipeline : 第 1 組的提交
+Pipeline -> Log : 查到提交編號（#42）
+Pipeline --> G1A : 回覆與第一次相同：已送出\n（不給新序號、不寫紀錄、不廣播）
 
 == 同組另一個分頁再送同一題 ==
-G1B -> Channel : 送出第 1 題（不同答案）
+G1B -> Channel : 送出第 1 題（不同答案、新的提交編號）
 Channel -> Pipeline : 第 1 組的提交
-Pipeline -> Pipeline : 給序號 43；本組已送出
-Pipeline -> Log : 附加 #43（第 1 組，拒收：本組已送出）
-Pipeline --> G1B : 拒收，顯示本組被接受的答案
+Pipeline -> Pipeline : 給序號 43；本組已送出 → 拒收
+Pipeline -> Log : 附加 #43（第 1 組，拒收：本組已送出），寫入磁碟
+Pipeline --> G1B : 拒收：本組已送出，顯示本組被接受的答案\n（不廣播）
 
 == 結束後送出 ==
 G2 -> Channel : 送出第 2 題
-Channel -> Pipeline : 第 2 組的提交
-Pipeline -> Pipeline : 活動已結束（老師已按「結束」）
-Pipeline -> Log : 附加 #44（拒收：搶答已結束）
+Channel -> Pipeline : 第 2 組的提交（排在老師的「結束」之後）
+Pipeline -> Pipeline : 給序號 44；活動已結束 → 拒收
+Pipeline -> Log : 附加 #44（第 2 組，拒收：搶答已結束），寫入磁碟
 Pipeline --> G2 : 拒收：搶答已結束，不能再送出
 
 note over Pipeline, Judge
-  先後只看伺服器給的序號（R10、D4）；
-  同一份事件紀錄重算，結果永遠相同（D11）。
+  先後只看伺服器給的序號（R10、D4）；提交與階段切換在同一個佇列依收到的順序處理。
+  判定結果不保存，同一份事件紀錄重算，結果永遠相同（D11）。
 end note
 @enduml
