@@ -36,9 +36,9 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 **Purpose**：確認 002 已合併進分支、準備分頁與提交共用的亂數編號、整理端對端測試的共用步驟。不新增套件（R-13）
 
-- [ ] T001 確認 `003-buzzing` 分支已合併 002（含 001）：`npm run typecheck`、`npm test`、`npm run build` 全部通過，把測試數量記在本 Phase 的 AI 對話紀錄中，作為「002 的測試照常通過」的基準（plan「實作順序建議」第 1 階段）
-- [ ] T002 [P] 把 `web/src/session/participant-id.ts` 改名為 `web/src/session/random-id.ts`，函式改名為 `newRandomId()`：「16 個隨機位元組的十六進位字串」，用 `crypto.getRandomValues`，不用 `crypto.randomUUID`（以區網 IP 開啟的 HTTP 頁面不能使用，R-05）；分頁代碼與提交編號共用；更新 `web/src/pages/student/StudentPage.tsx` 的引用；寫 `web/tests/random-id.test.ts`：結果是 32 個小寫十六進位字元、連續產生 100 次不重複、把 `crypto.randomUUID` 換成會丟出錯誤的函式時仍可產生
-- [ ] T003 [P] 把 `e2e/activity-session.spec.ts` 中的 `createActivity(page, name)` 與 `joinAsStudent(page, code, group)` 移到新的 `e2e/helpers/activity.ts` 並匯出，002 的端對端測試改用它們（行為不變），003 的 `e2e/buzzing.spec.ts` 共用
+- [X] T001 確認 `003-buzzing` 分支已合併 002（含 001）：`npm run typecheck`、`npm test`、`npm run build` 全部通過，把測試數量記在本 Phase 的 AI 對話紀錄中，作為「002 的測試照常通過」的基準（plan「實作順序建議」第 1 階段）
+- [X] T002 [P] 把 `web/src/session/participant-id.ts` 改名為 `web/src/session/random-id.ts`，函式改名為 `newRandomId()`：「16 個隨機位元組的十六進位字串」，用 `crypto.getRandomValues`，不用 `crypto.randomUUID`（以區網 IP 開啟的 HTTP 頁面不能使用，R-05）；分頁代碼與提交編號共用；更新 `web/src/pages/student/StudentPage.tsx` 的引用；寫 `web/tests/random-id.test.ts`：結果是 32 個小寫十六進位字元、連續產生 100 次不重複、把 `crypto.randomUUID` 換成會丟出錯誤的函式時仍可產生
+- [X] T003 [P] 把 `e2e/activity-session.spec.ts` 中的 `createActivity(page, name)` 與 `joinAsStudent(page, code, group)` 移到新的 `e2e/helpers/activity.ts` 並匯出，002 的端對端測試改用它們（行為不變），003 的 `e2e/buzzing.spec.ts` 共用
 
 **Checkpoint**：`npm run typecheck`、`npm test` 通過，測試數量與 T001 相同（加上 T002 的新測試）
 

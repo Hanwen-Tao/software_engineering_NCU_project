@@ -5,7 +5,7 @@ import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { type DisplayError, ErrorMessage, toDisplayError } from '../../components/ErrorMessage';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { type ChannelError, useActivityChannel } from '../../realtime/useActivityChannel';
-import { newParticipantId } from '../../session/participant-id';
+import { newRandomId } from '../../session/random-id';
 import { clearStudentIdentity, readStudentIdentity, writeStudentIdentity } from '../../session/tab-storage';
 import { GroupPicker } from './GroupPicker';
 import { JoinForm } from './JoinForm';
@@ -37,7 +37,7 @@ export function StudentPage() {
   }
 
   function pick(activity: StudentActivityResponse, groupId: string) {
-    const identity: StudentIdentity = { code: activity.code, activityId: activity.activityId, groupId, participantId: newParticipantId() };
+    const identity: StudentIdentity = { code: activity.code, activityId: activity.activityId, groupId, participantId: newRandomId() };
     writeStudentIdentity(identity);
     setStep({ kind: 'joined', identity });
   }
