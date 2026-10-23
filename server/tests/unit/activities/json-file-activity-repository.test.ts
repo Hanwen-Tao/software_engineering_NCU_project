@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -134,6 +134,61 @@ describe('JsonFileActivityRepository（002 research R-08）', () => {
       await repository.appendEvent(SAMPLE_ACTIVITY_ID, submissionEvent({ seq: 1 }));
       expect((await readFile(join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.json`))).equals(before)).toBe(true);
       expect((await repository.loadAll()).activities[0]?.events).toHaveLength(1);
+    });
+  });
+
+  describe('紀錄修復（003 research R-11、tasks T063）', () => {
+    const eventsFile = (id = SAMPLE_ACTIVITY_ID) => join(dataDir, 'activities', `${id}.events.jsonl`);
+    const lines = async (id = SAMPLE_ACTIVITY_ID) => (await readFile(eventsFile(id), 'utf8')).split('\n');
+
+    for (const [name, tail] of [
+      ['最後一行沒有換行結尾', () => JSON.stringify(submissionEvent({ seq: 3 }))],
+      ['最後一行是寫到一半的 JSON', () => JSON.stringify(submissionEvent({ seq: 3, answers: ['不能寫進 log 的答案'] })).slice(0, 40)],
+    ] as const) {
+      it(`${name}：截掉這一行，前面的事件照常讀回，log 只記下檔名；之後附加的事件接在完整的最後一行後面`, async () => {
+        await repository.save(sampleActivity({ phase: 'running', revision: 2, transitions: [STARTED] }));
+        await repository.appendEvent(SAMPLE_ACTIVITY_ID, submissionEvent({ seq: 1 }));
+        await repository.appendEvent(SAMPLE_ACTIVITY_ID, submissionEvent({ seq: 2, groupId: 'g2' }));
+        await appendFile(eventsFile(), tail());
+
+        const loaded = await repository.loadAll();
+        expect(loaded.skippedFiles).toEqual([]);
+        expect(loaded.activities[0]?.events.map((event) => event.seq)).toEqual([1, 2]);
+        const warning = warnings.find((entry) => entry.msg === '活動的事件紀錄最後一行不完整，已截掉這一行');
+        expect(warning).toMatchObject({ file: `${SAMPLE_ACTIVITY_ID}.events.jsonl` });
+        expect(JSON.stringify(warnings)).not.toContain('不能寫進 log 的答案');
+
+        await repository.appendEvent(SAMPLE_ACTIVITY_ID, submissionEvent({ seq: 3, groupId: 'g3' }));
+        const after = await lines();
+        expect(after.at(-1)).toBe('');
+        expect(after.slice(0, -1).map((line) => (JSON.parse(line) as { seq: number }).seq)).toEqual([1, 2, 3]);
+        expect((await repository.loadAll()).activities[0]?.events).toHaveLength(3);
+      });
+    }
+
+    it('中間有無效的 JSON 或不符合 schema 的行時，略過整個活動並列在 skippedFiles', async () => {
+      const broken = [
+        `${JSON.stringify(submissionEvent({ seq: 1 }))}\n{不是 JSON\n${JSON.stringify(submissionEvent({ seq: 2 }))}\n`,
+        `${JSON.stringify(submissionEvent({ seq: 1 }))}\n${JSON.stringify({ ...submissionEvent({ seq: 2 }), outcome: { kind: 'maybe' } })}\n`,
+      ];
+      const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+      for (const [index, id] of ids.entries()) {
+        await repository.save(sampleActivity({ id, code: ['A2B3C4', 'D5E6F7'][index]! }));
+        await writeFile(eventsFile(id), broken[index]!);
+      }
+      const loaded = await repository.loadAll();
+      expect(loaded.activities).toEqual([]);
+      expect(loaded.skippedFiles).toEqual(ids.map((id) => `${id}.events.jsonl`));
+      expect(warnings.filter((entry) => entry.msg === '活動的事件紀錄有無效的行，已略過這個活動').map((entry) => entry.line)).toEqual([2, 2]);
+    });
+
+    it('只有事件檔、沒有活動檔時忽略並記錄 log', async () => {
+      await repository.save(sampleActivity());
+      await repository.appendEvent(OTHER_ID, submissionEvent({ seq: 1 }));
+      const loaded = await repository.loadAll();
+      expect(loaded.activities.map((entry) => entry.activity.id)).toEqual([SAMPLE_ACTIVITY_ID]);
+      expect(loaded.skippedFiles).toEqual([]);
+      expect(warnings).toContainEqual(expect.objectContaining({ msg: '事件紀錄沒有對應的活動檔，已忽略', file: `${OTHER_ID}.events.jsonl` }));
     });
   });
 });

@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { type Activity, type ActivityEvent, ActivityEventSchema, ActivitySchema } from '@buzzer/shared';
 import type { Logger } from '../logger';
 import { JsonFileError, isNotFound, readJsonFile, writeFileAtomic, writeJsonAtomic } from '../storage/json-file';
-import { appendJsonLine, readJsonLines } from '../storage/jsonl-file';
+import { appendJsonLine, readJsonLines, truncateFile } from '../storage/jsonl-file';
 import type { ActivityRepository, LoadedActivities, LoadedActivity } from './activity-repository';
+
+const EVENTS_SUFFIX = '.events.jsonl';
 
 /**
  * 以 JSON 檔保存活動（002 research R-08、約定 4）：`<DATA_DIR>/activities/<id>.json`，
@@ -32,6 +34,10 @@ export class JsonFileActivityRepository implements ActivityRepository {
       .filter((file) => file.endsWith('.json'))
       .map((file) => file.slice(0, -'.json'.length))
       .sort();
+    const known = new Set(ids);
+    for (const file of files.filter((name) => name.endsWith(EVENTS_SUFFIX)).sort()) {
+      if (!known.has(file.slice(0, -EVENTS_SUFFIX.length))) this.logger.warn({ file }, '事件紀錄沒有對應的活動檔，已忽略');
+    }
     const results = await Promise.all(ids.map((id) => this.load(id)));
     return {
       activities: results.flatMap((result) => (result.loaded === null ? [] : [result.loaded])),
@@ -56,7 +62,7 @@ export class JsonFileActivityRepository implements ActivityRepository {
   }
 
   private eventsPath(activityId: string): string {
-    return join(this.dir, `${activityId}.events.jsonl`);
+    return join(this.dir, `${activityId}${EVENTS_SUFFIX}`);
   }
 
   /** 讀回一個活動與它的事件紀錄；任何一個有問題就略過整個活動，回傳要提示的檔名。 */
@@ -64,24 +70,26 @@ export class JsonFileActivityRepository implements ActivityRepository {
     const activity = await this.read(id);
     if (activity === null) return { file: `${id}.json`, loaded: null };
     const events = await this.readEvents(activity);
-    if (events === null) return { file: `${id}.events.jsonl`, loaded: null };
+    if (events === null) return { file: `${id}${EVENTS_SUFFIX}`, loaded: null };
     return { file: `${id}.json`, loaded: { activity, events } };
   }
 
   /**
    * 讀回事件紀錄並確認「序號從 1 開始連續、組別存在於活動、提交編號不重複」（003 data-model「事件紀錄」）。
-   * 不符合時回傳 `null`：判定結果可能和當機前不同，所以不讀回這個活動（research R-11）。
+   * 最後一行寫到一半（寫入時當機）：那一筆還沒有回覆給任何人，截掉後照常讀回（research R-11）。
+   * 中間有無效的行或不一致時回傳 `null`：判定結果可能和當機前不同，所以不讀回這個活動。
    */
   private async readEvents(activity: Activity): Promise<ActivityEvent[] | null> {
-    const file = `${activity.id}.events.jsonl`;
+    const file = `${activity.id}${EVENTS_SUFFIX}`;
     const result = await readJsonLines(this.eventsPath(activity.id), ActivityEventSchema);
     if (result.kind === 'invalid') {
       this.logger.warn({ file, line: result.line }, '活動的事件紀錄有無效的行，已略過這個活動');
       return null;
     }
     if (result.tail === 'incomplete') {
-      this.logger.warn({ file }, '活動的事件紀錄最後一行不完整，已略過這個活動');
-      return null;
+      // 只記錄檔名，不記錄內容（可能含答案，憲章原則五）。
+      await truncateFile(this.eventsPath(activity.id), result.validBytes);
+      this.logger.warn({ file, events: result.values.length }, '活動的事件紀錄最後一行不完整，已截掉這一行');
     }
     const problem = findEventProblem(activity, result.values);
     if (problem !== null) {

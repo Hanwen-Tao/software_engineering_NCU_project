@@ -226,13 +226,13 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 6
 
-- [ ] T063 [P] [US6] 在 `server/tests/unit/activities/json-file-activity-repository.test.ts` 加入紀錄修復（R-11）：最後一行沒有換行結尾或是寫到一半的 JSON 時，截掉這一行、前面的事件照常讀回、log 記下檔名，之後附加的事件接在完整的最後一行後面；中間有無效的行或不符合 schema 的行時，略過整個活動並列在 `skippedFiles`；只有事件檔、沒有活動檔時忽略並記錄 log
-- [ ] T064 [P] [US6] 寫 `server/tests/integration/buzzing-restart.test.ts`：搶答中的活動送出 5 筆被接受與 1 筆被拒收的提交 → 停止伺服器 → 以同一個資料目錄重新啟動：事件數、每筆的序號、老師版快照的 `answers`（成功組與順位）與重新啟動前完全相同；仍開著的學生連線自動重新加入後，`myAnswers` 含本組已送出的題目；已送出的組再送同一題回覆 `ALREADY_SUBMITTED`；下一筆提交的序號是 7；重新啟動前的 `submissionId` 再送一次，回覆與第一次相同（SC-007、FR-017）；事件檔每一行都有 `raw` 與 `normalized`，被拒收的那一行記錄原因（US6 情境 1）
-- [ ] T065 [P] [US6] 在 `web/tests/student-page.test.tsx` 加入：重新整理（以含 `myAnswers` 的快照重新掛載）後已送出的題目仍顯示「已送出」與答案、不能再送；連線中斷時顯示 002 的「連線中斷，正在重新連線」，「送出」停用並說明恢復後再送出，已輸入的內容保留
+- [X] T063 [P] [US6] 在 `server/tests/unit/activities/json-file-activity-repository.test.ts` 加入紀錄修復（R-11）：最後一行沒有換行結尾或是寫到一半的 JSON 時，截掉這一行、前面的事件照常讀回、log 記下檔名，之後附加的事件接在完整的最後一行後面；中間有無效的行或不符合 schema 的行時，略過整個活動並列在 `skippedFiles`；只有事件檔、沒有活動檔時忽略並記錄 log
+- [X] T064 [P] [US6] 寫 `server/tests/integration/buzzing-restart.test.ts`：搶答中的活動送出 5 筆被接受與 1 筆被拒收的提交 → 停止伺服器 → 以同一個資料目錄重新啟動：事件數、每筆的序號、老師版快照的 `answers`（成功組與順位）與重新啟動前完全相同；仍開著的學生連線自動重新加入後，`myAnswers` 含本組已送出的題目；已送出的組再送同一題回覆 `ALREADY_SUBMITTED`；下一筆提交的序號是 7；重新啟動前的 `submissionId` 再送一次，回覆與第一次相同（SC-007、FR-017）；事件檔每一行都有 `raw` 與 `normalized`，被拒收的那一行記錄原因（US6 情境 1）
+- [X] T065 [P] [US6] 在 `web/tests/student-page.test.tsx` 加入：重新整理（以含 `myAnswers` 的快照重新掛載）後已送出的題目仍顯示「已送出」與答案、不能再送；連線中斷時顯示 002 的「連線中斷，正在重新連線」，「送出」停用並說明恢復後再送出，已輸入的內容保留
 
 ### Implementation for User Story 6
 
-- [ ] T066 [US6] 在 `server/src/activities/json-file-activity-repository.ts` 的 `loadAll` 加入紀錄修復：`readJsonLines` 回傳 `tail: 'incomplete'` 時以 `truncateFile` 截到 `validBytes` 並以 `logger.warn` 記錄檔名（不記錄內容）；回傳 `invalid` 時略過整個活動並把事件檔名加入 `skippedFiles`，`server/src/index.ts` 沿用 002 的啟動訊息在終端機列出略過的檔名
+- [X] T066 [US6] 在 `server/src/activities/json-file-activity-repository.ts` 的 `loadAll` 加入紀錄修復：`readJsonLines` 回傳 `tail: 'incomplete'` 時以 `truncateFile` 截到 `validBytes` 並以 `logger.warn` 記錄檔名（不記錄內容）；回傳 `invalid` 時略過整個活動並把事件檔名加入 `skippedFiles`，`server/src/index.ts` 沿用 002 的啟動訊息在終端機列出略過的檔名
 
 **Checkpoint**：六個 user story 都可以獨立操作
 

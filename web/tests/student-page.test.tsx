@@ -48,7 +48,7 @@ const joinOk = async (event: string, payload: unknown) => {
 };
 
 function renderStudent() {
-  render(
+  return render(
     <MemoryRouter initialEntries={['/student']}>
       <App />
     </MemoryRouter>,
@@ -240,6 +240,68 @@ describe('學生頁面（User Story 2）', () => {
     expect(list.textContent).toContain('送出時間 14:07:01');
     expect(list.textContent).toContain('CPU');
     expect(document.body.textContent).not.toMatch(/第 \d+ 位|成功|順位|名次/u);
+  });
+
+  describe('重新整理與連線中斷（003 US6、tasks T065）', () => {
+    const questions: StudentSnapshot['round']['questions'] = [
+      { number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] },
+      { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] },
+    ];
+    const running = (overrides: Partial<StudentSnapshot> = {}) => studentSnapshot('g1', { phase: 'running', revision: 2, round: { id: 'r1', questions }, ...overrides });
+    const joinWith = (snapshot: StudentSnapshot) => async (event: string) =>
+      event === 'student:join' ? { ok: true, activityId: ACTIVITY_ID, group: { id: 'g1', name: '第 1 組' }, snapshot } : { ok: true };
+
+    beforeEach(() => {
+      writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '23'.repeat(16) });
+      stubFetch(() => 'network-error');
+    });
+
+    it('重新整理（以含 myAnswers 的快照重新掛載）後已送出的題目仍顯示「已送出」與答案、不能再送；沒送出的題目照常作答', async () => {
+      const page = renderStudent();
+      await connect(joinWith(running()));
+      expect(await screen.findByLabelText('第 1 題 答案')).toBeTruthy();
+      page.unmount();
+
+      // 同一個分頁的身分還在：新的連線以原本的組別加入，伺服器回覆的快照含本組已送出的第 1 題。
+      renderStudent();
+      const myAnswers = [{ questionNumber: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }];
+      const socket = await connect(joinWith(running({ revision: 3, myAnswers })));
+      expect(socket.emitted[0]).toEqual({ event: 'student:join', payload: { code: 'K7M2QX', groupId: 'g1', participantId: '23'.repeat(16) } });
+      const list = await screen.findByRole('list', { name: '本回合的題目' });
+      expect(list.textContent).toContain('已送出');
+      expect(list.textContent).toContain('送出時間 14:07:01');
+      expect(list.textContent).toContain('CPU');
+      expect(screen.queryByLabelText('第 1 題 答案')).toBeNull();
+      expect(within(list).getAllByRole('button', { name: '送出' })).toHaveLength(1);
+      expect(screen.getByLabelText('第 2 題 （1）')).toBeTruthy();
+    });
+
+    it('連線中斷時顯示 002 的「連線中斷，正在重新連線」，「送出」停用並說明恢復後再送出，已輸入的內容保留；恢復後可以送出', async () => {
+      renderStudent();
+      const socket = await connect(joinWith(running()));
+      fireEvent.change(await screen.findByLabelText('第 1 題 答案'), { target: { value: 'CPU' } });
+      fireEvent.change(screen.getByLabelText('第 2 題 （1）'), { target: { value: '演算法' } });
+
+      act(() => socket.fire('disconnect', 'transport close'));
+      expect(screen.getByText('連線中斷，正在重新連線…')).toBeTruthy();
+      for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: '送出' })) expect(button.disabled).toBe(true);
+      expect(screen.getAllByText('連線中斷，恢復後再送出')).toHaveLength(2);
+      fireEvent.click(screen.getAllByRole('button', { name: '送出' })[0]!);
+      expect(socket.emitted.filter((item) => item.event === 'student:submit')).toEqual([]);
+      // 斷線期間仍可以繼續輸入。
+      fireEvent.change(screen.getByLabelText('第 2 題 （2）'), { target: { value: '堆疊' } });
+
+      // 恢復連線：以原本的組別重新加入，輸入的內容都還在，「送出」恢復可用。
+      await act(async () => {
+        socket.fire('connect');
+      });
+      expect(screen.queryByText('連線中斷，正在重新連線…')).toBeNull();
+      expect(screen.queryByText('連線中斷，恢復後再送出')).toBeNull();
+      expect(screen.getByLabelText<HTMLInputElement>('第 1 題 答案').value).toBe('CPU');
+      expect(screen.getByLabelText<HTMLInputElement>('第 2 題 （1）').value).toBe('演算法');
+      expect(screen.getByLabelText<HTMLInputElement>('第 2 題 （2）').value).toBe('堆疊');
+      for (const button of screen.getAllByRole<HTMLButtonElement>('button', { name: '送出' })) expect(button.disabled).toBe(false);
+    });
   });
 
   describe('依階段（003 US5、tasks T061）', () => {
