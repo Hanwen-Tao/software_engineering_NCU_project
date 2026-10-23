@@ -130,6 +130,10 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     get activities() {
       return server.activities;
     },
+    /** 目前這個伺服器實例啟動時讀回活動的結果。 */
+    get loadReport() {
+      return server.loadReport;
+    },
     advance(ms: number) {
       now += ms;
     },

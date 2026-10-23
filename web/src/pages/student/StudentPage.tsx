@@ -1,6 +1,7 @@
 import type { StudentActivityResponse, StudentIdentity } from '@buzzer/shared';
 import { useState } from 'react';
 import { getStudentActivity } from '../../api/client';
+import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { type DisplayError, ErrorMessage, toDisplayError } from '../../components/ErrorMessage';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { type ChannelError, useActivityChannel } from '../../realtime/useActivityChannel';
@@ -15,7 +16,7 @@ type Step = { kind: 'enter-code'; error: DisplayError | null } | { kind: 'pick-g
 
 /**
  * 學生頁面（User Story 2）：輸入代碼 → 選組 → 依階段顯示。身分保存在這個分頁（R-02），
- * 重新整理後直接以原本的組別重新加入；活動或組別已不存在時清掉身分、回到輸入代碼。
+ * 重新整理或重新連線後直接以原本的組別重新加入（FR-025、FR-026）；活動或組別已不存在時清掉身分、回到輸入代碼。
  */
 export function StudentPage() {
   const [step, setStep] = useState<Step>(() => {
@@ -64,12 +65,10 @@ function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset:
       socket.timeout(ACK_TIMEOUT_MS).emitWithAck('student:join', { code: identity.code, groupId: identity.groupId, participantId: identity.participantId }),
     onJoined: (result) => {
       // 同一個代碼已經是另一個活動（例如資料被清掉後重新建立）：當成原本的活動已不存在。
-      if (result.activityId !== identity.activityId) onReset({ message: STUDENT_MESSAGES.rejoinFailed, hint: null });
+      if (result.activityId !== identity.activityId) onReset(STUDENT_MESSAGES.rejoinFailed);
     },
     onJoinError: (error: ChannelError) => {
-      if (error.code === 'ACTIVITY_CODE_NOT_FOUND' || error.code === 'GROUP_NOT_FOUND') {
-        onReset({ message: error.message, hint: error.hint ?? null });
-      }
+      if (error.code === 'ACTIVITY_CODE_NOT_FOUND' || error.code === 'GROUP_NOT_FOUND') onReset(STUDENT_MESSAGES.rejoinFailed);
     },
   });
 
@@ -86,5 +85,10 @@ function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset:
       </section>
     );
   }
-  return <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} />;
+  return (
+    <div className="space-y-6">
+      <ConnectionBanner status={channel.status} />
+      <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} />
+    </div>
+  );
 }

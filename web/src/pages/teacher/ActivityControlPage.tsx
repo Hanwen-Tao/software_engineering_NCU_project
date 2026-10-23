@@ -2,6 +2,7 @@ import { type ActivitySummary, ActivitySummarySchema, type Presence, type Teache
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { reportTeacherAuthRequired } from '../../api/client';
+import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { Notice } from '../../components/Notice';
 import { summarize } from '../../format';
@@ -54,12 +55,15 @@ export function ActivityControlPage() {
     return <p role="status">{ACTIVITY_PAGE_MESSAGES.connecting}</p>;
   }
   return (
-    <ControlView
-      snapshot={channel.snapshot}
-      presence={presence ?? channel.snapshot.presence}
-      notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
-      controls={<PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />}
-    />
+    <div className="space-y-6">
+      <ConnectionBanner status={channel.status} />
+      <ControlView
+        snapshot={channel.snapshot}
+        presence={presence ?? channel.snapshot.presence}
+        notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
+        controls={<PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />}
+      />
+    </div>
   );
 }
 

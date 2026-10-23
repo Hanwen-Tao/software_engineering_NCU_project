@@ -1,5 +1,5 @@
 import type { Activity } from '@buzzer/shared';
-import type { ActivityRepository } from '../../src/activities/activity-repository';
+import type { ActivityRepository, LoadedActivities } from '../../src/activities/activity-repository';
 
 /** 記憶體中的活動儲存庫；`failNextSave` 模擬寫入失敗（例如磁碟已滿）。 */
 export class FakeActivityRepository implements ActivityRepository {
@@ -13,8 +13,8 @@ export class FakeActivityRepository implements ActivityRepository {
     for (const activity of initial) this.saved.set(activity.id, structuredClone(activity));
   }
 
-  async loadAll(): Promise<Activity[]> {
-    return [...this.saved.values()].map((activity) => structuredClone(activity));
+  async loadAll(): Promise<LoadedActivities> {
+    return { activities: [...this.saved.values()].map((activity) => structuredClone(activity)), skippedFiles: [] };
   }
 
   async save(activity: Activity): Promise<void> {

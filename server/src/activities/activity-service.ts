@@ -30,6 +30,13 @@ export interface ActivityServiceDeps {
   broadcaster: ActivityBroadcast;
 }
 
+/** 啟動時讀回活動的結果；`index.ts` 在終端機顯示數量與略過的檔名（002 T076）。 */
+export interface ActivityLoadReport {
+  loaded: number;
+  /** 格式錯誤、檔名不一致或代碼重複而略過的檔名（不含內容）。 */
+  skippedFiles: string[];
+}
+
 /** 本次只有一個回合（D1、D11）。 */
 const FIRST_ROUND_ID = 'r1';
 
@@ -51,18 +58,21 @@ export class ActivityService {
   }
 
   /** 讀回保存的全部活動；開始接受連線前呼叫（R-08）。 */
-  async load(): Promise<void> {
-    const activities = await this.#deps.repository.loadAll();
+  async load(): Promise<ActivityLoadReport> {
+    const { activities, skippedFiles } = await this.#deps.repository.loadAll();
+    const skipped = [...skippedFiles];
     this.#byId.clear();
     this.#idByCode.clear();
     for (const activity of activities) {
       if (this.#idByCode.has(activity.code)) {
         this.#deps.logger.warn({ id: activity.id, code: activity.code }, '活動代碼和其他活動重複，已略過');
+        skipped.push(`${activity.id}.json`);
         continue;
       }
       this.#remember(activity);
     }
-    this.#deps.logger.info({ count: this.#byId.size }, '已讀回活動');
+    this.#deps.logger.info({ count: this.#byId.size, skipped: skipped.length }, '已讀回活動');
+    return { loaded: this.#byId.size, skippedFiles: skipped };
   }
 
   /** 建立活動（FR-005～FR-010）：檢查組別與名稱 → 複製題目集 → 產生代碼 → 保存。 */
@@ -120,7 +130,8 @@ export class ActivityService {
         throw new ApiError('ACTIVITY_NOT_FOUND', ACTIVITY_MESSAGES.activityNotFound.message, { hint: ACTIVITY_MESSAGES.activityNotFound.hint });
       }
       checkTransition(current.phase, to);
-      const next: Activity = {
+      // 和建立時一樣先以 schema 驗證，不保存重新啟動後讀不回來的內容。
+      const next = ActivitySchema.parse({
         ...current,
         revision: current.revision + 1,
         phase: to,
@@ -128,7 +139,7 @@ export class ActivityService {
           ...current.transitions,
           { from: current.phase, to, at: this.#deps.clock().toISOString(), by: { kind: 'teacher', teacherSessionId: teacher.sessionId } },
         ],
-      };
+      } satisfies Activity);
       await this.#deps.repository.save(next);
       this.#remember(next);
       this.#deps.logger.info({ id: activityId, from: current.phase, to, revision: next.revision }, '活動階段已切換');

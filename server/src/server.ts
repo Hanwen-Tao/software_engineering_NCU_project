@@ -1,6 +1,6 @@
 import { type Server as HttpServer, createServer } from 'node:http';
 import type express from 'express';
-import { ActivityService } from './activities/activity-service';
+import { type ActivityLoadReport, ActivityService } from './activities/activity-service';
 import { JsonFileActivityRepository } from './activities/json-file-activity-repository';
 import { createApp } from './app';
 import type { GoogleImport } from './guided-notes/google-auth';
@@ -40,6 +40,8 @@ export interface BuiltApp {
   activities: ActivityService;
   presence: PresenceTracker;
   broadcaster: ActivityBroadcaster;
+  /** 啟動時讀回活動的結果。 */
+  loadReport: ActivityLoadReport;
 }
 
 export interface BuiltServer extends BuiltApp {
@@ -75,10 +77,10 @@ export async function buildApp(deps: ServerDeps): Promise<BuiltApp> {
     logger,
     broadcaster,
   });
-  await activities.load();
+  const loadReport = await activities.load();
 
   const app = createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth, activities });
-  return { app, importService, questionSets, activities, presence, broadcaster };
+  return { app, importService, questionSets, activities, presence, broadcaster, loadReport };
 }
 
 /**

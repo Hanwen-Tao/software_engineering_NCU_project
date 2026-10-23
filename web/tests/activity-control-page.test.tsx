@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeacherSnapshot } from '@buzzer/shared';
@@ -26,8 +26,12 @@ async function openControlPage(respond: FakeSocket['respond']): Promise<FakeSock
     </MemoryRouter>,
   );
   await screen.findByText('正在取得活動狀態…');
-  const socket = factory.sockets.at(-1);
-  if (socket === undefined) throw new Error('應該建立連線');
+  // 文字出現時，建立連線的 effect 不一定已經執行（老師身分確認完才顯示這一頁），等到連線建立。
+  const socket = await waitFor(() => {
+    const created = factory.sockets.at(-1);
+    if (created === undefined) throw new Error('應該建立連線');
+    return created;
+  });
   socket.respond = respond;
   await act(async () => {
     socket.fire('connect');
@@ -170,7 +174,7 @@ describe('ActivityControlPage 階段切換（FR-020、FR-021、User Story 3）',
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '確定' }));
     });
-    const alert = screen.getByRole('alert');
+    const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('活動已經在「搶答中」。');
     expect(alert.textContent).toContain('畫面會自動更新到目前的階段');
     expect(screen.getByText('準備中')).toBeTruthy();
@@ -182,7 +186,7 @@ describe('ActivityControlPage 階段切換（FR-020、FR-021、User Story 3）',
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '確定' }));
     });
-    expect(screen.getByRole('alert').textContent).toContain('沒有收到伺服器的回應，不確定階段是否已經切換。');
+    expect((await screen.findByRole('alert')).textContent).toContain('沒有收到伺服器的回應，不確定階段是否已經切換。');
     expect(button('開始').disabled).toBe(false);
   });
 
@@ -201,5 +205,13 @@ describe('ActivityControlPage 階段切換（FR-020、FR-021、User Story 3）',
     act(() => socket.fire('disconnect', 'transport close'));
     expect([button('開始').disabled, button('結束').disabled]).toEqual([true, true]);
     expect(screen.getByText('連線恢復後才能切換階段。')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('連線中斷，正在重新連線');
+
+    await act(async () => {
+      socket.fire('connect');
+    });
+    expect(screen.queryByText('連線中斷，正在重新連線…')).toBeNull();
+    expect(button('開始').disabled).toBe(false);
+    expect(socket.emitted.filter((item) => item.event === 'teacher:watch')).toHaveLength(2);
   });
 });

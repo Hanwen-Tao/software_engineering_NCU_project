@@ -121,8 +121,32 @@ describe('學生頁面（User Story 2）', () => {
     renderStudent();
     await connect(async () => ({ ok: false, error: { code, message: '找不到這個活動代碼。', hint: '請向老師確認代碼後重新輸入。' } }));
     expect(await screen.findByLabelText('活動代碼')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('找不到這個活動代碼。');
+    expect(screen.getByRole('alert').textContent).toBe('這個活動已經不存在。請向老師確認活動代碼後重新輸入。');
     expect(readStudentIdentity()).toBeNull();
+  });
+
+  it('連線中斷時顯示「連線中斷，正在重新連線」並保留畫面；恢復後以原本的組別重新加入，提示消失', async () => {
+    writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g2', participantId: 'ef'.repeat(16) });
+    stubFetch(() => 'network-error');
+    renderStudent();
+    const socket = await connect(joinOk);
+    await screen.findByRole('heading', { name: '等待老師開始' });
+    expect(screen.queryByText('連線中斷，正在重新連線…')).toBeNull();
+
+    act(() => socket.fire('disconnect', 'transport close'));
+    expect(screen.getByRole('status').textContent).toContain('連線中斷，正在重新連線');
+    expect(screen.getByText('第 2 組')).toBeTruthy();
+
+    socket.respond = async () => ({ ok: true, activityId: ACTIVITY_ID, group: { id: 'g2', name: '第 2 組' }, snapshot: studentSnapshot('g2', { phase: 'ended', revision: 3 }) });
+    await act(async () => {
+      socket.fire('connect');
+    });
+    expect(socket.emitted.map((item) => item.payload)).toEqual([
+      { code: 'K7M2QX', groupId: 'g2', participantId: 'ef'.repeat(16) },
+      { code: 'K7M2QX', groupId: 'g2', participantId: 'ef'.repeat(16) },
+    ]);
+    expect(screen.getByRole('heading', { name: '搶答已結束' })).toBeTruthy();
+    expect(screen.queryByText('連線中斷，正在重新連線…')).toBeNull();
   });
 
   it('按「離開活動」送出 student:leave、清掉身分並回到輸入代碼畫面', async () => {

@@ -1,6 +1,6 @@
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import { basename } from 'node:path';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 /**
  * 本機 JSON 檔的保存工具（002 research R-08、約定 4），題目集與活動的儲存庫共用。
@@ -16,6 +16,20 @@ export class JsonFileError extends Error {
     super(`檔案「${basename(path)}」的格式不正確`, { cause });
     this.name = 'JsonFileError';
     this.path = path;
+  }
+
+  /**
+   * 可以寫進 log 的原因：不是 JSON，或不符合 schema 的欄位與說明（最多 5 項）。
+   * JSON.parse 的錯誤訊息會帶出一段檔案內容，所以不使用原本的訊息。
+   */
+  get reason(): string {
+    if (this.cause instanceof z.ZodError) {
+      return this.cause.issues
+        .slice(0, 5)
+        .map((issue) => `${issue.path.join('.') || '(整個檔案)'}：${issue.message}`)
+        .join('；');
+    }
+    return this.cause instanceof SyntaxError ? '不是有效的 JSON' : '無法解析';
   }
 }
 

@@ -10,5 +10,6 @@ export const STUDENT_MESSAGES = {
   answerComingSoon: '作答功能即將開放',
   ended: '搶答已結束',
   endedHint: '謝謝參與！結果會由老師公布。',
-  rejoinFailed: '原本加入的活動已經不存在，請重新輸入活動代碼。',
+  /** 以分頁中保存的身分重新加入，但活動或組別已經不存在（例如資料被清除）。 */
+  rejoinFailed: { message: '這個活動已經不存在。', hint: '請向老師確認活動代碼後重新輸入。' },
 };

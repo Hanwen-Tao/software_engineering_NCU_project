@@ -193,15 +193,15 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 4
 
-- [ ] T071 [P] [US4] 寫 `server/tests/integration/realtime-reconnect.test.ts`：學生連線以 `socket.io.engine.close()` 中斷（R-11），中斷期間老師結束活動；用戶端自動重新連線並重新送出 `student:join` 後，3 秒內收到「已結束」的快照，組別不變（SC-007）；搶答中才加入的連線第一份快照就是「搶答中」（US4 情境 1）；已結束的活動仍可以加入，直接收到「已結束」
-- [ ] T072 [P] [US4] 寫 `server/tests/integration/restart-recovery.test.ts`：同一個暫存資料目錄建立「準備中」「搶答中」「已結束」三個活動 → 停止伺服器 → 用同一個資料目錄啟動新的伺服器 → 活動的數量、代碼、組別、階段、切換紀錄與 `revision` 完全相同；仍開著的學生與大螢幕連線在 10 秒內自動重新加入並收到重新啟動前的階段與組別（SC-008）；舊的老師憑證收到 `TEACHER_AUTH_REQUIRED`；切換階段的回覆送出前，活動檔案已經是新的階段（FR-022）
-- [ ] T073 [P] [US4] 寫 `web/tests/connection-banner.test.tsx`：連線狀態為「重新連線中」時顯示「連線中斷，正在重新連線」（`role="status"`），恢復後消失；並在 `web/tests/use-activity-channel.test.tsx` 加入：重新連線後重新送出加入事件，收到快照前保留上一份快照
+- [X] T071 [P] [US4] 寫 `server/tests/integration/realtime-reconnect.test.ts`：學生連線以 `socket.io.engine.close()` 中斷（R-11），中斷期間老師結束活動；用戶端自動重新連線並重新送出 `student:join` 後，3 秒內收到「已結束」的快照，組別不變（SC-007）；搶答中才加入的連線第一份快照就是「搶答中」（US4 情境 1）；已結束的活動仍可以加入，直接收到「已結束」
+- [X] T072 [P] [US4] 寫 `server/tests/integration/restart-recovery.test.ts`：同一個暫存資料目錄建立「準備中」「搶答中」「已結束」三個活動 → 停止伺服器 → 用同一個資料目錄啟動新的伺服器 → 活動的數量、代碼、組別、階段、切換紀錄與 `revision` 完全相同；仍開著的學生與大螢幕連線在 10 秒內自動重新加入並收到重新啟動前的階段與組別（SC-008）；舊的老師憑證收到 `TEACHER_AUTH_REQUIRED`；切換階段的回覆送出前，活動檔案已經是新的階段（FR-022）
+- [X] T073 [P] [US4] 寫 `web/tests/connection-banner.test.tsx`：連線狀態為「重新連線中」時顯示「連線中斷，正在重新連線」（`role="status"`），恢復後消失；並在 `web/tests/use-activity-channel.test.tsx` 加入：重新連線後重新送出加入事件，收到快照前保留上一份快照
 
 ### Implementation for User Story 4
 
-- [ ] T074 [P] [US4] 建立 `web/src/components/ConnectionBanner.tsx`，放在老師控制頁、學生頁與大螢幕頁的最上方（FR-026）
-- [ ] T075 [US4] 在 `web/src/realtime/useActivityChannel.ts`、`web/src/pages/teacher/ActivityControlPage.tsx` 與 `web/src/pages/student/StudentPage.tsx` 處理身分失效：`teacher:watch`、`teacher:change-phase` 回覆 `TEACHER_AUTH_REQUIRED` 時，前端清掉憑證並通知 `TeacherGate` 回到 PIN 畫面（與 HTTP 的 401 同一條路，T021）；學生頁加入回覆 `ACTIVITY_CODE_NOT_FOUND`、`GROUP_NOT_FOUND` 時清掉身分並說明「這個活動已經不存在，請向老師確認代碼」
-- [ ] T076 [US4] 確認 `server/src/index.ts` 在 `load()` 完成前不接受 HTTP 與 Socket.IO 連線，讀回的活動數量寫進啟動 log；格式錯誤而略過的活動檔案在終端機另外提示檔名（不印內容）
+- [X] T074 [P] [US4] 建立 `web/src/components/ConnectionBanner.tsx`，放在老師控制頁、學生頁與大螢幕頁的最上方（FR-026）
+- [X] T075 [US4] 在 `web/src/realtime/useActivityChannel.ts`、`web/src/pages/teacher/ActivityControlPage.tsx` 與 `web/src/pages/student/StudentPage.tsx` 處理身分失效：`teacher:watch`、`teacher:change-phase` 回覆 `TEACHER_AUTH_REQUIRED` 時，前端清掉憑證並通知 `TeacherGate` 回到 PIN 畫面（與 HTTP 的 401 同一條路，T021）；學生頁加入回覆 `ACTIVITY_CODE_NOT_FOUND`、`GROUP_NOT_FOUND` 時清掉身分並說明「這個活動已經不存在，請向老師確認代碼」
+- [X] T076 [US4] 確認 `server/src/index.ts` 在 `load()` 完成前不接受 HTTP 與 Socket.IO 連線，讀回的活動數量寫進啟動 log；格式錯誤而略過的活動檔案在終端機另外提示檔名（不印內容）
 
 **Checkpoint**：US4 測試通過；在瀏覽器停止再啟動伺服器，學生頁自動回到原本的組別與階段
 

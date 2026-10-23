@@ -13,7 +13,8 @@ const logger = createLogger(config.logLevel);
 const google = createGoogleImport(config.googleCredentialsPath, logger);
 const teacherPin = resolveTeacherPin(config.teacherPin, randomInt);
 
-const { httpServer } = await buildServer({
+// buildServer 讀回全部活動之後才回傳，所以開始監聽前活動都已經在記憶體中（FR-022、T076）。
+const { httpServer, loadReport } = await buildServer({
   dataDir: config.dataDir,
   webDistDir: join(REPO_ROOT, 'web', 'dist'),
   logger,
@@ -37,6 +38,12 @@ httpServer.listen(config.port, config.host, () => {
       ? `Google 試算表匯入：已啟用，請把試算表共用給 ${google.status.serviceAccountEmail}`
       : `Google 試算表匯入：停用（${google.status.reason}），仍可上傳 .xlsx`,
   );
+  console.log(`已讀回 ${loadReport.loaded} 個活動。`);
+  if (loadReport.skippedFiles.length > 0) {
+    console.warn(
+      `有 ${loadReport.skippedFiles.length} 個活動檔案無法讀取，已略過（檔案仍保留在 ${join(config.dataDir, 'activities')}）：${loadReport.skippedFiles.join('、')}`,
+    );
+  }
   // PIN 只用 console.log 印在終端機，不經過 pino，不會寫進 log 檔（002 research R-01）；設定的 PIN 從不輸出。
   console.log(
     teacherPin.generated

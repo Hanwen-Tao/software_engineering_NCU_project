@@ -125,6 +125,22 @@ describe('useActivityChannel（002 research R-04、R-10）', () => {
     expect(hook.result.current.status).toBe('connected');
   });
 
+  it('重新連線後重新送出加入事件；收到回覆前保留上一份快照，回覆後換成伺服器上目前的狀態', async () => {
+    const { hook, join, fire } = setup();
+    fire('connect');
+    await join.reply({ ok: true, snapshot: screenSnapshot({ revision: 2, phase: 'running' }) });
+
+    fire('disconnect', 'transport close');
+    fire('connect');
+    expect(join.calls).toHaveLength(2);
+    expect(hook.result.current.status).toBe('connected');
+    expect(hook.result.current.snapshot).toMatchObject({ revision: 2, phase: 'running' });
+
+    // 中斷期間老師結束了活動：重新加入的回覆是較新的版本。
+    await join.reply({ ok: true, snapshot: screenSnapshot({ revision: 3, phase: 'ended' }) });
+    expect(hook.result.current.snapshot).toMatchObject({ revision: 3, phase: 'ended' });
+  });
+
   it('加入回覆錯誤時提供錯誤給畫面並呼叫 onJoinError；之後成功時清除錯誤', async () => {
     const { hook, join, errors, fire } = setup();
     fire('connect');
