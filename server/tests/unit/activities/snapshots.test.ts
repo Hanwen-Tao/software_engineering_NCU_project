@@ -1,6 +1,6 @@
-import { TeacherSnapshotSchema } from '@buzzer/shared';
+import { StudentSnapshotSchema, TeacherSnapshotSchema } from '@buzzer/shared';
 import { describe, expect, it } from 'vitest';
-import { emptyPresence, toTeacherSnapshot } from '../../../src/activities/snapshots';
+import { emptyPresence, toStudentSnapshot, toTeacherSnapshot } from '../../../src/activities/snapshots';
 import { sampleActivity } from '../../helpers/activity-sample';
 import { t2QuestionSet } from '../../helpers/fake-question-set-repository';
 
@@ -48,6 +48,34 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
 
     it('沒有學生時每組 0 人', () => {
       expect(emptyPresence(sampleActivity())).toEqual({ activityId: sampleActivity().id, online: { g1: 0, g2: 0, g3: 0, g4: 0 } });
+    });
+  });
+
+  describe('學生版', () => {
+    it('只含公開資訊與自己的組別；以 strict schema 解析通過', () => {
+      const activity = sampleActivity({ revision: 2 });
+      const snapshot = toStudentSnapshot(activity, 'g3', SERVER_TIME);
+      expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'myGroup', 'name', 'phase', 'revision', 'round', 'serverTime']);
+      expect(snapshot.myGroup).toEqual({ id: 'g3', name: '第 3 組' });
+      expect(snapshot.revision).toBe(2);
+    });
+
+    it('不含題目敘述、線上人數、切換紀錄與題目集名稱', () => {
+      const activity = sampleActivity();
+      const snapshot = toStudentSnapshot(activity, 'g1', SERVER_TIME);
+      const text = JSON.stringify(snapshot);
+      for (const question of t2QuestionSet().questions) {
+        expect(text).not.toContain(question.description);
+      }
+      expect(text).not.toContain('presence');
+      expect(text).not.toContain('transitions');
+      expect(text).not.toContain('T2-group - 學習單');
+      expect(snapshot.round.questions.every((question) => !('description' in question))).toBe(true);
+    });
+
+    it('組別不存在時丟出錯誤', () => {
+      expect(() => toStudentSnapshot(sampleActivity(), 'g9', SERVER_TIME)).toThrow('沒有組別 g9');
     });
   });
 });

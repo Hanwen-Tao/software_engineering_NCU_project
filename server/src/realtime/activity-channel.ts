@@ -1,13 +1,22 @@
-import { type AckCallback, type AckFailure, type ClientToServerEvents, TeacherWatchRequestSchema } from '@buzzer/shared';
+import {
+  type AckCallback,
+  type AckFailure,
+  type Activity,
+  type ClientToServerEvents,
+  StudentJoinRequestSchema,
+  StudentLeaveRequestSchema,
+  TeacherWatchRequestSchema,
+} from '@buzzer/shared';
 import type { z } from 'zod';
 import type { ActivityService } from '../activities/activity-service';
 import { ACTIVITY_MESSAGES } from '../activities/messages';
-import { emptyPresence, toTeacherSnapshot } from '../activities/snapshots';
+import { toStudentSnapshot, toTeacherSnapshot } from '../activities/snapshots';
 import { ApiError } from '../http/api-error';
 import { toApiError } from '../http/error-handler';
 import type { Logger } from '../logger';
 import { authRequiredError } from '../teacher-auth/teacher-auth-middleware';
-import { leaveActivityRooms, teacherRoom } from './rooms';
+import type { PresenceTracker } from './presence';
+import { groupRoom, leaveActivityRooms, teacherRoom } from './rooms';
 import type { RealtimeServer, RealtimeSocket } from './socket';
 
 type EventName = keyof ClientToServerEvents;
@@ -79,12 +88,13 @@ function toFailure(error: unknown): AckFailure {
 
 export interface ActivityHandlerDeps {
   activities: ActivityService;
+  presence: PresenceTracker;
   clock: () => Date;
 }
 
-/** 002 的活動事件（contracts/realtime.md「用戶端 → 伺服器」）。 */
-export function createActivityHandlers(deps: ActivityHandlerDeps): ActivityHandlers {
-  const { activities, clock } = deps;
+/** 002 的活動事件（contracts/realtime.md「用戶端 → 伺服器」）與斷線時的處理。 */
+export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<ActivityChannelDeps, 'handlers' | 'onDisconnect'> {
+  const { activities, presence, clock } = deps;
 
   const findActivity = (activityId: string) => {
     const activity = activities.getById(activityId);
@@ -94,16 +104,68 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): ActivityHandl
     return activity;
   };
 
+  /** 老師房間收到最新的各組線上人數（FR-016）。 */
+  const sendPresence = (socket: RealtimeSocket, activity: Activity) => {
+    socket.nsp.to(teacherRoom(activity.id)).emit('teacher:presence', presence.countsFor(activity));
+  };
+
+  /** 離開目前的活動與角色；原本是學生時更新該活動的線上人數。 */
+  const leaveCurrent = (socket: RealtimeSocket) => {
+    const membership = socket.data.membership;
+    leaveActivityRooms(socket);
+    socket.data.membership = null;
+    if (membership?.role !== 'student') return;
+    presence.leave(membership.activityId, membership.groupId, socket.id);
+    const activity = activities.getById(membership.activityId);
+    if (activity !== null) sendPresence(socket, activity);
+  };
+
   return {
-    'teacher:watch': {
-      schema: TeacherWatchRequestSchema,
-      handle: (socket, { activityId }) => {
-        if (socket.data.teacher === null) throw authRequiredError();
-        const activity = findActivity(activityId);
-        leaveActivityRooms(socket);
-        void socket.join(teacherRoom(activity.id));
-        return { snapshot: toTeacherSnapshot(activity, emptyPresence(activity), clock()) };
+    handlers: {
+      'teacher:watch': {
+        schema: TeacherWatchRequestSchema,
+        handle: (socket, { activityId }) => {
+          if (socket.data.teacher === null) throw authRequiredError();
+          const activity = findActivity(activityId);
+          leaveCurrent(socket);
+          void socket.join(teacherRoom(activity.id));
+          socket.data.membership = { role: 'teacher', activityId: activity.id };
+          // 回覆送出之後再送一次線上人數（contracts/realtime.md）；setImmediate 會排在回覆之後。
+          setImmediate(() => socket.emit('teacher:presence', presence.countsFor(activity)));
+          return { snapshot: toTeacherSnapshot(activity, presence.countsFor(activity), clock()) };
+        },
+      },
+      'student:join': {
+        schema: StudentJoinRequestSchema,
+        handle: (socket, { code, groupId, participantId }) => {
+          const activity = activities.getByCode(code);
+          if (activity === null) {
+            throw new ApiError('ACTIVITY_CODE_NOT_FOUND', ACTIVITY_MESSAGES.activityCodeNotFound.message, { hint: ACTIVITY_MESSAGES.activityCodeNotFound.hint });
+          }
+          const group = activity.groups.find((candidate) => candidate.id === groupId);
+          if (group === undefined) {
+            throw new ApiError('GROUP_NOT_FOUND', ACTIVITY_MESSAGES.groupNotFound.message, { hint: ACTIVITY_MESSAGES.groupNotFound.hint });
+          }
+          leaveCurrent(socket);
+          void socket.join(groupRoom(activity.id, group.id));
+          socket.data.membership = { role: 'student', activityId: activity.id, groupId: group.id, participantId };
+          presence.join(activity.id, group.id, socket.id);
+          sendPresence(socket, activity);
+          return {
+            activityId: activity.id,
+            group: { id: group.id, name: group.name },
+            snapshot: toStudentSnapshot(activity, group.id, clock()),
+          };
+        },
+      },
+      'student:leave': {
+        schema: StudentLeaveRequestSchema,
+        handle: (socket) => {
+          if (socket.data.membership?.role === 'student') leaveCurrent(socket);
+          return {};
+        },
       },
     },
+    onDisconnect: (socket) => leaveCurrent(socket),
   };
 }

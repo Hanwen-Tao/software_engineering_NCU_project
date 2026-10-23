@@ -1,5 +1,5 @@
-import { type ActivitySummary, ActivitySummarySchema, type TeacherSnapshot } from '@buzzer/shared';
-import { useMemo } from 'react';
+import { type ActivitySummary, ActivitySummarySchema, type Presence, type TeacherSnapshot } from '@buzzer/shared';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { reportTeacherAuthRequired } from '../../api/client';
 import { ErrorMessage } from '../../components/ErrorMessage';
@@ -37,6 +37,8 @@ export function ActivityControlPage() {
     },
   });
 
+  const presence = usePresence(channel.socket, channel.snapshot);
+
   if (channel.error !== null && channel.snapshot === null) {
     return (
       <section className="space-y-4">
@@ -52,11 +54,35 @@ export function ActivityControlPage() {
     return <p role="status">{ACTIVITY_PAGE_MESSAGES.connecting}</p>;
   }
   return (
-    <ControlView snapshot={channel.snapshot} notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null} />
+    <ControlView
+      snapshot={channel.snapshot}
+      presence={presence ?? channel.snapshot.presence}
+      notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
+    />
   );
 }
 
-function ControlView({ snapshot, notice }: { snapshot: TeacherSnapshot; notice: string | null }) {
+/**
+ * 各組線上人數（FR-016）：快照裡的人數與之後的 `teacher:presence` 事件，以最後收到的為準
+ * （兩者都從同一條連線依序送來）。
+ */
+function usePresence(socket: ClientSocket | null, snapshot: TeacherSnapshot | null): Presence | null {
+  const [presence, setPresence] = useState<Presence | null>(null);
+  useEffect(() => {
+    setPresence(snapshot?.presence ?? null);
+  }, [snapshot]);
+  useEffect(() => {
+    if (socket === null) return undefined;
+    const onPresence = (next: Presence) => setPresence(next);
+    socket.on('teacher:presence', onPresence);
+    return () => {
+      socket.off('teacher:presence', onPresence);
+    };
+  }, [socket]);
+  return presence !== null && presence.activityId === snapshot?.activityId ? presence : null;
+}
+
+function ControlView({ snapshot, presence, notice }: { snapshot: TeacherSnapshot; presence: Presence; notice: string | null }) {
   return (
     <section className="space-y-8">
       {notice === null ? null : <Notice tone="success">{notice}</Notice>}
@@ -76,14 +102,15 @@ function ControlView({ snapshot, notice }: { snapshot: TeacherSnapshot; notice: 
       <div className="grid gap-8 md:grid-cols-2">
         <div>
           <h2 className="mb-3 text-xl font-bold">組別（{snapshot.groups.length} 組）</h2>
-          <ul className="space-y-2">
+          <ul className="space-y-2" aria-label="各組線上人數">
             {snapshot.groups.map((group) => (
               <li key={group.id} className="flex items-center justify-between rounded border-2 border-slate-300 px-4 py-2 text-lg">
                 <span className="font-bold">{group.name}</span>
-                <span>線上 {snapshot.presence.online[group.id] ?? 0} 人</span>
+                <span>線上 {presence.online[group.id] ?? 0} 個頁面</span>
               </li>
             ))}
           </ul>
+          <p className="mt-2 text-slate-700">{ACTIVITY_PAGE_MESSAGES.presenceNote}</p>
         </div>
         <div>
           <h2 className="mb-3 text-xl font-bold">題目（{snapshot.round.questions.length} 題）</h2>

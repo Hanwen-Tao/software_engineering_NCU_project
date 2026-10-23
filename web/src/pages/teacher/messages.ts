@@ -27,4 +27,5 @@ export const ACTIVITY_PAGE_MESSAGES = {
   created: (code: string) => `已建立活動，活動代碼是 ${code}。請把代碼告訴學生。`,
   connecting: '正在取得活動狀態…',
   codeHint: '學生在首頁選「學生」，輸入這個代碼並選擇組別。',
+  presenceNote: '線上人數是開著學生頁面的分頁數；同一位學生開多個分頁會分別計算。',
 };

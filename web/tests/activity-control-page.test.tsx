@@ -70,4 +70,16 @@ describe('ActivityControlPage（FR-009、FR-011）', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '輸入老師 PIN' })).toBeTruthy();
     expect(readTeacherToken()).toBeNull();
   });
+
+  it('各組線上人數：快照的人數，之後依 teacher:presence 更新；註明多個分頁分別計算', async () => {
+    const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot({ presence: { activityId: ACTIVITY_ID, online: { g1: 1, g2: 0, g3: 0, g4: 0 } } }) }));
+    const list = await screen.findByRole('list', { name: '各組線上人數' });
+    expect(list.textContent).toContain('第 1 組線上 1 個頁面');
+    act(() => {
+      socket.fire('teacher:presence', { activityId: ACTIVITY_ID, online: { g1: 2, g2: 1, g3: 0, g4: 0 } });
+    });
+    expect(list.textContent).toContain('第 1 組線上 2 個頁面');
+    expect(list.textContent).toContain('第 2 組線上 1 個頁面');
+    expect(screen.getByText(/同一位學生開多個分頁會分別計算/)).toBeTruthy();
+  });
 });

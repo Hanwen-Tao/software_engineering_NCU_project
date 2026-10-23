@@ -12,6 +12,7 @@ import { JsonFileQuestionSetRepository } from './question-sets/json-file-questio
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
 import type { RandomInt } from './random';
 import { createActivityHandlers, registerActivityChannel } from './realtime/activity-channel';
+import { PresenceTracker } from './realtime/presence';
 import { type RealtimeServer, attachRealtime } from './realtime/socket';
 import type { TeacherAuth } from './teacher-auth/teacher-auth';
 
@@ -83,6 +84,7 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
   // Socket.IO 會接管 HTTP 伺服器既有的 request 監聽函式，所以要先以 Express 建立伺服器再加上即時通道。
   const httpServer = createServer(built.app);
   const io = attachRealtime(httpServer, { teacherAuth: deps.teacherAuth, logger: deps.logger });
-  registerActivityChannel(io, { logger: deps.logger, handlers: createActivityHandlers({ activities: built.activities, clock: deps.clock }) });
+  const presence = new PresenceTracker();
+  registerActivityChannel(io, { logger: deps.logger, ...createActivityHandlers({ activities: built.activities, presence, clock: deps.clock }) });
   return { ...built, httpServer, io };
 }

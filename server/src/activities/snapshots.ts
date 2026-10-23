@@ -1,4 +1,4 @@
-import type { Activity, Presence, Round, TeacherSnapshot } from '@buzzer/shared';
+import type { Activity, Presence, Round, StudentSnapshot, TeacherSnapshot } from '@buzzer/shared';
 
 /**
  * 狀態快照（002 data-model「狀態快照」）：純函式，依角色只放該角色可以看到的資料。
@@ -58,4 +58,11 @@ export function toTeacherSnapshot(activity: Activity, presence: Presence, server
     questionSetName: activity.questionSet.name,
     presence,
   };
+}
+
+/** 學生版：公開資訊與自己的組別，不含其他組別的任何資料與題目敘述（FR-027、R9）。 */
+export function toStudentSnapshot(activity: Activity, groupId: string, serverTime: Date): StudentSnapshot {
+  const group = activity.groups.find((candidate) => candidate.id === groupId);
+  if (group === undefined) throw new Error(`活動 ${activity.id} 沒有組別 ${groupId}`);
+  return { ...publicView(activity, serverTime), myGroup: { id: group.id, name: group.name } };
 }

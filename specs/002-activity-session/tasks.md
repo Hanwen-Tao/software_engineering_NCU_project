@@ -135,19 +135,19 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 2
 
-- [ ] T047 [P] [US2] 在 `server/tests/unit/activities/snapshots.test.ts` 加入學生版：只含公開資訊與 `myGroup`（自己的組別），不含題目敘述、`presence`、`transitions`；以 `StudentSnapshotSchema`（strict）解析通過
-- [ ] T048 [P] [US2] 在 `server/tests/integration/activities-api.test.ts` 加入 `GET /api/student/activities/{code}`：小寫、前後空白、全形代碼都找得到；回應只有 `activityId`、`code`、`name`、`phase`、`groups`；不存在回 404 `ACTIVITY_CODE_NOT_FOUND`（「找不到這個活動代碼」／「請向老師確認代碼後重新輸入」）；不需要憑證
-- [ ] T049 [P] [US2] 建立 `server/tests/integration/realtime-sync.test.ts`（使用 realtime-harness；US3、US5 再加入同步的測試），先寫加入與線上人數：`student:join` 成功回覆 `{ ok: true, activityId, group, snapshot }`，快照的 `myGroup` 是自己的組別；代碼不存在回覆 `ACTIVITY_CODE_NOT_FOUND`、組別不存在回覆 `GROUP_NOT_FOUND`；兩個連線加入第 1 組、一個加入第 2 組時，老師收到 `teacher:presence` 為 `{ g1: 2, g2: 1, ... }`；`student:leave` 與斷線後人數減少；同一條連線改加入另一組時先離開原本的房間，人數正確；`participantId` 格式錯誤回覆 `VALIDATION_ERROR`
-- [ ] T050 [P] [US2] 寫 `web/tests/student-page.test.tsx`：輸入代碼 → 顯示組別按鈕 → 選組後保存 `StudentIdentity` 並顯示等待畫面（活動名稱、自己的組別、「等待老師開始」），畫面沒有任何老師控制項；代碼不存在時顯示「找不到這個活動代碼」並可以重新輸入；分頁已有身分時直接以該身分加入；加入回覆 `GROUP_NOT_FOUND` 或 `ACTIVITY_CODE_NOT_FOUND` 時清掉身分、回到輸入代碼畫面；按「離開活動」後清掉身分並回到輸入代碼畫面
+- [X] T047 [P] [US2] 在 `server/tests/unit/activities/snapshots.test.ts` 加入學生版：只含公開資訊與 `myGroup`（自己的組別），不含題目敘述、`presence`、`transitions`；以 `StudentSnapshotSchema`（strict）解析通過
+- [X] T048 [P] [US2] 在 `server/tests/integration/activities-api.test.ts` 加入 `GET /api/student/activities/{code}`：小寫、前後空白、全形代碼都找得到；回應只有 `activityId`、`code`、`name`、`phase`、`groups`；不存在回 404 `ACTIVITY_CODE_NOT_FOUND`（「找不到這個活動代碼」／「請向老師確認代碼後重新輸入」）；不需要憑證
+- [X] T049 [P] [US2] 建立 `server/tests/integration/realtime-sync.test.ts`（使用 realtime-harness；US3、US5 再加入同步的測試），先寫加入與線上人數：`student:join` 成功回覆 `{ ok: true, activityId, group, snapshot }`，快照的 `myGroup` 是自己的組別；代碼不存在回覆 `ACTIVITY_CODE_NOT_FOUND`、組別不存在回覆 `GROUP_NOT_FOUND`；兩個連線加入第 1 組、一個加入第 2 組時，老師收到 `teacher:presence` 為 `{ g1: 2, g2: 1, ... }`；`student:leave` 與斷線後人數減少；同一條連線改加入另一組時先離開原本的房間，人數正確；`participantId` 格式錯誤回覆 `VALIDATION_ERROR`
+- [X] T050 [P] [US2] 寫 `web/tests/student-page.test.tsx`：輸入代碼 → 顯示組別按鈕 → 選組後保存 `StudentIdentity` 並顯示等待畫面（活動名稱、自己的組別、「等待老師開始」），畫面沒有任何老師控制項；代碼不存在時顯示「找不到這個活動代碼」並可以重新輸入；分頁已有身分時直接以該身分加入；加入回覆 `GROUP_NOT_FOUND` 或 `ACTIVITY_CODE_NOT_FOUND` 時清掉身分、回到輸入代碼畫面；按「離開活動」後清掉身分並回到輸入代碼畫面
 
 ### Implementation for User Story 2
 
-- [ ] T051 [P] [US2] 在 `server/src/activities/snapshots.ts` 加入 `toStudentSnapshot(activity, groupId, serverTime)`
-- [ ] T052 [P] [US2] 建立 `server/src/activities/student-routes.ts`（`GET /api/student/activities/:code`，伺服器端正規化代碼），在 `server/src/app.ts` 掛在 `/api/student`
-- [ ] T053 [US2] 建立 `server/src/realtime/presence.ts`：以活動與組別記錄目前在房間內的連線編號集合，提供 `join`、`leave`、`countsFor(activityId)`；重新啟動後從 0 開始（data-model「Presence」）
-- [ ] T054 [US2] 在 `activity-channel.ts` 加入 `student:join`（正規化代碼 → 找活動與組別 → 離開原本的房間 → 加入 `a:<activityId>:g:<groupId>` → 在 `socket.data` 記下角色、活動、組別與 `participantId` → 回覆學生版快照 → 對老師房間送 `teacher:presence`）、`student:leave`（離開房間、清掉 `socket.data`、更新人數）與斷線時的人數更新；`teacher:watch` 成功後也送一次 `teacher:presence`
-- [ ] T055 [US2] 在 `web/src/api/client.ts` 新增 `getStudentActivity(code)`；建立 `web/src/pages/student/StudentPage.tsx`（`/student`，在老師 `Layout` 之外）、`JoinForm.tsx`（輸入代碼，`autoCapitalize="characters"`）、`GroupPicker.tsx`（大按鈕列出組別）、`StudentPhaseView.tsx`（準備中：等待畫面；頁面上方顯示自己的組別與「離開活動」）；`participantId` 以 `crypto.getRandomValues` 產生 16 個隨機位元組的十六進位字串（R-02）
-- [ ] T056 [US2] 在 `ActivityControlPage.tsx` 顯示每一組目前線上的學生頁面數（FR-016），並註明「同一位學生開多個分頁會分別計算」
+- [X] T051 [P] [US2] 在 `server/src/activities/snapshots.ts` 加入 `toStudentSnapshot(activity, groupId, serverTime)`
+- [X] T052 [P] [US2] 建立 `server/src/activities/student-routes.ts`（`GET /api/student/activities/:code`，伺服器端正規化代碼），在 `server/src/app.ts` 掛在 `/api/student`
+- [X] T053 [US2] 建立 `server/src/realtime/presence.ts`：以活動與組別記錄目前在房間內的連線編號集合，提供 `join`、`leave`、`countsFor(activityId)`；重新啟動後從 0 開始（data-model「Presence」）
+- [X] T054 [US2] 在 `activity-channel.ts` 加入 `student:join`（正規化代碼 → 找活動與組別 → 離開原本的房間 → 加入 `a:<activityId>:g:<groupId>` → 在 `socket.data` 記下角色、活動、組別與 `participantId` → 回覆學生版快照 → 對老師房間送 `teacher:presence`）、`student:leave`（離開房間、清掉 `socket.data`、更新人數）與斷線時的人數更新；`teacher:watch` 成功後也送一次 `teacher:presence`
+- [X] T055 [US2] 在 `web/src/api/client.ts` 新增 `getStudentActivity(code)`；建立 `web/src/pages/student/StudentPage.tsx`（`/student`，在老師 `Layout` 之外）、`JoinForm.tsx`（輸入代碼，`autoCapitalize="characters"`）、`GroupPicker.tsx`（大按鈕列出組別）、`StudentPhaseView.tsx`（準備中：等待畫面；頁面上方顯示自己的組別與「離開活動」）；`participantId` 以 `crypto.getRandomValues` 產生 16 個隨機位元組的十六進位字串（R-02）
+- [X] T056 [US2] 在 `ActivityControlPage.tsx` 顯示每一組目前線上的學生頁面數（FR-016），並註明「同一位學生開多個分頁會分別計算」
 
 **Checkpoint**：US2 測試通過；4 個學生分頁分別加入 4 組，老師畫面的人數正確，重新整理後組別不變
 

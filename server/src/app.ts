@@ -1,6 +1,7 @@
 import express from 'express';
 import { activityRoutes } from './activities/activity-routes';
 import type { ActivityService } from './activities/activity-service';
+import { studentRoutes } from './activities/student-routes';
 import { ApiError } from './http/api-error';
 import { createErrorHandler } from './http/error-handler';
 import { HTTP_MESSAGES } from './http/messages';
@@ -46,6 +47,8 @@ export function createApp(deps: AppDeps): express.Express {
     questionSetRoutes(deps.importService, deps.questionSets),
     activityRoutes(deps.activities),
   );
+
+  app.use('/api/student', studentRoutes(deps.activities));
 
   app.use('/api', () => {
     throw new ApiError('NOT_FOUND', HTTP_MESSAGES.notFound.message, { hint: HTTP_MESSAGES.notFound.hint });

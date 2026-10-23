@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ActivityListResponseSchema, ActivitySchema, CreateActivityResponseSchema, type QuestionSet } from '@buzzer/shared';
+import { ActivityListResponseSchema, ActivitySchema, CreateActivityResponseSchema, type QuestionSet, StudentActivityResponseSchema } from '@buzzer/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t2QuestionSet } from '../helpers/fake-question-set-repository';
@@ -107,5 +107,30 @@ describe('活動 API（002 contracts/http-api.md、User Story 1）', () => {
     const restarted = await createTestApp({ dataDirOverride: testApp.dataDir });
     const res = await restarted.teacher.get('/api/teacher/activities');
     expect(res.body.activities).toEqual([created.body.activity]);
+  });
+
+  describe('GET /api/student/activities/{code}（FR-012、FR-014）', () => {
+    it('代碼的大小寫、前後空白、全形都找得到；回應只有公開資訊，不需要憑證', async () => {
+      const created = await testApp.teacher.post('/api/teacher/activities').send({ questionSetId: t2.id, groups: GROUPS });
+      const { id, code } = created.body.activity as { id: string; code: string };
+      const fullWidth = [...code].map((char) => String.fromCodePoint(char.codePointAt(0)! + 0xfee0)).join('');
+      for (const input of [code, code.toLowerCase(), ` ${code} `, fullWidth]) {
+        const res = await request(testApp.app).get(`/api/student/activities/${encodeURIComponent(input)}`);
+        expect(res.status).toBe(200);
+        expect(StudentActivityResponseSchema.parse(res.body)).toEqual({
+          activityId: id,
+          code,
+          name: t2.name,
+          phase: 'preparing',
+          groups: GROUPS.map((name, index) => ({ id: `g${index + 1}`, order: index + 1, name })),
+        });
+      }
+    });
+
+    it('不存在 → 404 ACTIVITY_CODE_NOT_FOUND', async () => {
+      const res = await request(testApp.app).get('/api/student/activities/ZZZZZZ');
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ error: { code: 'ACTIVITY_CODE_NOT_FOUND', message: '找不到這個活動代碼。', hint: '請向老師確認代碼後重新輸入。' } });
+    });
   });
 });

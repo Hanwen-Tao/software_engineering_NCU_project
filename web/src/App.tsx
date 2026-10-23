@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { Layout, PlainLayout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { StudentPage } from './pages/student/StudentPage';
 import { ActivitiesPage } from './pages/teacher/ActivitiesPage';
 import { ActivityControlPage } from './pages/teacher/ActivityControlPage';
 import { ActivityCreatePage } from './pages/teacher/ActivityCreatePage';
@@ -30,6 +31,7 @@ export function App() {
       </Route>
       <Route element={<PlainLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="student" element={<StudentPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

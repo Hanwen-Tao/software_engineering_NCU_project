@@ -4,10 +4,18 @@ import { Server, type Socket } from 'socket.io';
 import type { Logger } from '../logger';
 import type { TeacherAuth, TeacherSession } from '../teacher-auth/teacher-auth';
 
+/** 這條連線目前加入的活動與角色（002 research R-02）；只記在連線上，不保存到檔案。 */
+export type Membership =
+  | { role: 'teacher'; activityId: string }
+  | { role: 'student'; activityId: string; groupId: string; participantId: string }
+  | { role: 'screen'; activityId: string };
+
 /** 每條連線在伺服器端記下的資料。 */
 export interface SocketData {
   /** 握手時以 `auth.teacherToken` 驗證通過的老師頁面；學生、大螢幕或憑證無效時為 `null`（002 research R-01）。 */
   teacher: TeacherSession | null;
+  /** 一條連線同時只屬於一個活動、一種角色；還沒有加入時為 `null`。 */
+  membership: Membership | null;
 }
 
 // 第三個型別參數是伺服器之間的事件，本系統只有一個伺服器，所以沒有。
@@ -35,6 +43,7 @@ export function attachRealtime(httpServer: HttpServer, deps: RealtimeDeps): Real
     const auth: unknown = socket.handshake.auth;
     const token = typeof auth === 'object' && auth !== null && 'teacherToken' in auth ? auth.teacherToken : undefined;
     socket.data.teacher = deps.teacherAuth.verify(token);
+    socket.data.membership = null;
     next();
   });
 

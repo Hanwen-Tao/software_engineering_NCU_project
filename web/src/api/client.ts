@@ -15,6 +15,8 @@ import {
   type QuestionSetSummary,
   QuestionSetSummarySchema,
   type SelectSheetRequest,
+  type StudentActivityResponse,
+  StudentActivityResponseSchema,
   type TeacherSessionRequest,
   TeacherSessionResponseSchema,
   XLSX_CONTENT_TYPE,
@@ -185,4 +187,9 @@ export async function listActivities(): Promise<ActivitySummary[]> {
 /** 建立活動（FR-005～FR-010）；組數與組名以伺服器的檢查為準。 */
 export async function createActivity(body: CreateActivityRequest): Promise<ActivitySummary> {
   return (await request(`${TEACHER}/activities`, json('POST', body), CreateActivityResponseSchema)).activity;
+}
+
+/** 學生輸入代碼後查詢活動的公開資訊與組別（FR-012、FR-014）；代碼由伺服器正規化。 */
+export function getStudentActivity(code: string): Promise<StudentActivityResponse> {
+  return request(`/api/student/activities/${encodeURIComponent(code.trim())}`, { method: 'GET' }, StudentActivityResponseSchema);
 }
