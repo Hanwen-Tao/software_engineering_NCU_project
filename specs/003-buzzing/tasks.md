@@ -248,9 +248,9 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 - [X] T070 [P] 在 `docs/traceability.md` 填入 003 的對應：R1 的子功能欄加上「003（只有學生能送出）」，E4-3 加上「003（不送答案）」；R3（結束後拒收）、R4（搶答中）、R6（題目與輸入框）、R7、R9、R10、R11（重新整理後的作答狀態）、E1（送出）、D1（判定）、D3、D4、D8、D11（排名規則、事件紀錄、答案正規化）、D12（提交紀錄）各列的 FR 編號、程式位置、測試檔與人工測試項目；保留 001、002 與其他子功能已填的文字，避免合併衝突
 - [X] T071 [P] 建立 `docs/manual-tests/003-buzzing.md`：依 `docs/manual-tests/README.md` 的範本，列出 quickstart 情境 A～I 的步驟與預期結果，包括 SC-008 的計時（事先告訴受測同學答案，從看到作答區到看到「已送出」不超過 30 秒），結果欄留給非負責人的組員填寫
 - [X] T072 檢查機敏資料與答案的保護：`npm run check:secrets` 通過；`git grep -n "answers\|normalized" server/src` 中所有 `logger.*` 呼叫都沒有記錄答案內容（憲章原則五）；測試使用的老師 PIN 只在執行時產生
-- [ ] T073 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，並在瀏覽器依情境 A～H 操作一次；把指令與結果寫進 PR #9 的說明（憲章原則六）
+- [X] T073 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，並在瀏覽器依情境 A～H 操作一次；把指令與結果寫進 PR #9 的說明（憲章原則六）
 - [X] T074 converge 時比對 `diagrams/003-buzz-*.puml` 三張圖與程式，寫成 `specs/003-buzzing/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再重新產生 PNG（憲章原則十）
-- [ ] T075 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/003/`（檔名含日期與步驟，例如 `2026-10-24-claude-implement-phase1-2.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
+- [X] T075 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/003/`（檔名含日期與步驟，例如 `2026-10-24-claude-implement-phase1-2.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
 
 ---
 
