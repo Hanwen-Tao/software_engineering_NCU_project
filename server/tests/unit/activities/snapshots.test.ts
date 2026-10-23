@@ -66,7 +66,9 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       const activity = activityInPhase('running');
       const snapshot = toStudentSnapshot(stateOf(activity), 'g3', SERVER_TIME);
       expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
-      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'myGroup', 'name', 'phase', 'revision', 'round', 'serverTime']);
+      expect(Object.keys(snapshot).sort()).toEqual([
+        'activityId', 'code', 'groups', 'myAnswers', 'myGroup', 'name', 'phase', 'questionTexts', 'revision', 'round', 'serverTime', 'showQuestionText',
+      ]);
       expect(snapshot.myGroup).toEqual({ id: 'g3', name: '第 3 組' });
       expect(snapshot.revision).toBe(2);
     });
@@ -164,5 +166,43 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
     expect(labels(toTeacherSnapshot(state, emptyPresence(state.activity), SERVER_TIME).round.questions)).toEqual(expected);
     expect(labels(toStudentSnapshot(state, 'g1', SERVER_TIME).round.questions)).toEqual(expected);
     expect(labels(toScreenSnapshot(state, SERVER_TIME).round.questions)).toEqual(expected);
+  });
+
+  describe('學生版的作答欄位（003 data-model「快照的修改」）', () => {
+    const running = activityInPhase('running');
+    const events = [
+      submissionEvent({ seq: 1, groupId: 'g1', questionNumber: 3, answers: [' 0 '] }),
+      submissionEvent({ seq: 2, groupId: 'g2', questionNumber: 4, answers: ['IP'] }),
+      submissionEvent({ seq: 3, groupId: 'g1', questionNumber: 4, answers: [''], outcome: { kind: 'rejected', reason: 'ANSWER_EMPTY' } }),
+    ];
+    const shown = { ...running, revision: 3, questionTextToggles: [{ show: true, at: '2026-11-03T06:06:00.000Z', by: SAMPLE_TEACHER_BY }] };
+
+    it('myAnswers 只有本組被接受的提交；以 strict schema 解析通過', () => {
+      const snapshot = toStudentSnapshot(stateOf(running, events), 'g1', SERVER_TIME);
+      expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(snapshot.myAnswers).toEqual([{ questionNumber: 3, answers: ['0'], submittedAt: events[0]!.receivedAt }]);
+      expect(JSON.stringify(snapshot)).not.toContain('IP');
+      expect(toStudentSnapshot(stateOf(running, events), 'g3', SERVER_TIME).myAnswers).toEqual([]);
+    });
+
+    it('開關關閉時 questionTexts 為 null；打開時有每題的敘述', () => {
+      expect(toStudentSnapshot(stateOf(running), 'g1', SERVER_TIME)).toMatchObject({ showQuestionText: false, questionTexts: null });
+      const snapshot = toStudentSnapshot(stateOf(shown), 'g1', SERVER_TIME);
+      expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(snapshot.showQuestionText).toBe(true);
+      expect(snapshot.questionTexts?.map((text) => text.number)).toEqual([1, 2, 3, 4]);
+      expect(snapshot.questionTexts?.[2]?.description).toBe(t2QuestionSet().questions[2]?.description);
+    });
+
+    it('老師版有 showQuestionText', () => {
+      expect(toTeacherSnapshot(stateOf(running), emptyPresence(running), SERVER_TIME).showQuestionText).toBe(false);
+      expect(toTeacherSnapshot(stateOf(shown), emptyPresence(shown), SERVER_TIME).showQuestionText).toBe(true);
+    });
+
+    it('大螢幕版不受開關與作答影響', () => {
+      const snapshot = toScreenSnapshot(stateOf(shown, events), SERVER_TIME);
+      expect(ScreenSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+      expect(JSON.stringify(snapshot)).not.toContain('description');
+    });
   });
 });

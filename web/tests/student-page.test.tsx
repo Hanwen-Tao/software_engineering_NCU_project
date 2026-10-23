@@ -33,6 +33,9 @@ function studentSnapshot(groupId: string, overrides: Partial<StudentSnapshot> = 
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     myGroup: { id: group.id, name: group.name },
+    myAnswers: [],
+    showQuestionText: false,
+    questionTexts: null,
     ...overrides,
   };
 }

@@ -1,18 +1,13 @@
-import type { Activity, Presence, Round, ScreenSnapshot, StudentSnapshot, TeacherSnapshot } from '@buzzer/shared';
+import { type Activity, type Presence, type ScreenSnapshot, type StudentSnapshot, type TeacherSnapshot, currentShowQuestionText } from '@buzzer/shared';
+import { myAnswers, questionDescription, questionTexts } from '../buzzing/answer-views';
 import type { ActivityState } from './activity-service';
+import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
 
 /**
  * 狀態快照（002 data-model「狀態快照」）：純函式，依角色只放該角色可以看到的資料。
  * 003 起輸入是活動加上事件紀錄（`ActivityState`），版本號依角色計算（003 research R-08）；
  * 004～006 在這裡加入各自的欄位。
  */
-
-/** 目前的回合；本次只有一個（D1）。 */
-export function currentRound(activity: Activity): Round {
-  const round = activity.rounds[0];
-  if (round === undefined) throw new Error(`活動 ${activity.id} 沒有回合`);
-  return round;
-}
 
 /**
  * 依角色的版本號（003 data-model「版本號」）。三個公式都只會遞增，重新啟動後由保存的資料重算出相同的值；
@@ -41,8 +36,6 @@ export function screenRevision(state: ActivityState): number {
 
 /** 三種角色都看得到的公開資訊（不含題目敘述）；版本號由呼叫端依角色決定。 */
 export function publicView(activity: Activity, revision: number, serverTime: Date) {
-  const round = currentRound(activity);
-  const questions = new Map(activity.questionSet.questions.map((question) => [question.number, question]));
   return {
     activityId: activity.id,
     code: activity.code,
@@ -50,17 +43,13 @@ export function publicView(activity: Activity, revision: number, serverTime: Dat
     phase: activity.phase,
     groups: activity.groups.map((group) => ({ id: group.id, order: group.order, name: group.name })),
     round: {
-      id: round.id,
-      questions: round.questionNumbers.map((number) => {
-        const question = questions.get(number);
-        if (question === undefined) throw new Error(`活動 ${activity.id} 的回合包含不存在的第 ${number} 題`);
-        return {
-          number,
-          type: question.type,
-          subQuestionCount: question.subQuestions.length,
-          subQuestionLabels: question.subQuestions.map((sub) => sub.label),
-        };
-      }),
+      id: currentRound(activity).id,
+      questions: roundQuestions(activity).map((question) => ({
+        number: question.number,
+        type: question.type,
+        subQuestionCount: question.subQuestions.length,
+        subQuestionLabels: subQuestionLabels(question),
+      })),
     },
     revision,
     serverTime: serverTime.toISOString(),
@@ -76,29 +65,40 @@ export function emptyPresence(activity: Activity): Presence {
 export function toTeacherSnapshot(state: ActivityState, presence: Presence, serverTime: Date): TeacherSnapshot {
   const { activity } = state;
   const view = publicView(activity, teacherRevision(state), serverTime);
-  const descriptions = new Map(activity.questionSet.questions.map((question) => [question.number, question.description]));
+  const questions = new Map(activity.questionSet.questions.map((question) => [question.number, question]));
   return {
     ...view,
     round: {
       id: view.round.id,
       questions: view.round.questions.map((question) => {
-        const description = descriptions.get(question.number) ?? '';
-        return { ...question, description: description === '' ? null : description };
+        const source = questions.get(question.number);
+        return { ...question, description: source === undefined ? null : questionDescription(source) };
       }),
     },
     createdAt: activity.createdAt,
     transitions: activity.transitions,
     questionSetName: activity.questionSet.name,
     presence,
+    showQuestionText: currentShowQuestionText(activity),
   };
 }
 
-/** 學生版：公開資訊與自己的組別，不含其他組別的任何資料與題目敘述（FR-027、R9）。 */
+/**
+ * 學生版：公開資訊、自己的組別與本組的作答狀態，不含其他組別的任何資料（FR-027、R9）。
+ * 作答資料只經過 `myAnswers` 產生，沒有序號與順位（003 FR-020）；題目敘述只在開關打開時才有（003 FR-002）。
+ */
 export function toStudentSnapshot(state: ActivityState, groupId: string, serverTime: Date): StudentSnapshot {
   const { activity } = state;
   const group = activity.groups.find((candidate) => candidate.id === groupId);
   if (group === undefined) throw new Error(`活動 ${activity.id} 沒有組別 ${groupId}`);
-  return { ...publicView(activity, studentRevision(state, groupId), serverTime), myGroup: { id: group.id, name: group.name } };
+  const showQuestionText = currentShowQuestionText(activity);
+  return {
+    ...publicView(activity, studentRevision(state, groupId), serverTime),
+    myGroup: { id: group.id, name: group.name },
+    myAnswers: myAnswers(state, groupId),
+    showQuestionText,
+    questionTexts: showQuestionText ? questionTexts(activity) : null,
+  };
 }
 
 /** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）；004 在結束後加入結果。 */

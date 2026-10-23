@@ -93,30 +93,6 @@ export const PresenceSchema = z.object({
 });
 export type Presence = z.infer<typeof PresenceSchema>;
 
-export const TeacherSnapshotSchema = z.object({
-  ...publicShape,
-  round: z.object({
-    id: z.string().min(1),
-    questions: z.array(z.object({ ...roundQuestionShape, description: z.string().nullable() }).refine(labelsMatchCount, labelsMismatch)),
-  }),
-  createdAt: z.iso.datetime(),
-  transitions: z.array(PhaseTransitionSchema),
-  questionSetName: z.string(),
-  presence: PresenceSchema,
-});
-export type TeacherSnapshot = z.infer<typeof TeacherSnapshotSchema>;
-
-/** 學生版：公開資訊與自己的組別，不含其他組別的任何資料與題目敘述（FR-027、R9）。 */
-export const StudentSnapshotSchema = z.strictObject({
-  ...publicShape,
-  myGroup: z.strictObject({ id: GroupIdSchema, name: z.string() }),
-});
-export type StudentSnapshot = z.infer<typeof StudentSnapshotSchema>;
-
-/** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）。 */
-export const ScreenSnapshotSchema = z.strictObject(publicShape);
-export type ScreenSnapshot = z.infer<typeof ScreenSnapshotSchema>;
-
 // ── 作答狀態（003 data-model「快照的修改」）──────────────────────────────
 
 /** 本組某題被接受的提交：只有題號、正規化後的答案與送出時間，沒有序號、順位與成功與否（FR-020）。 */
@@ -127,6 +103,51 @@ export const MyAnswerSchema = z.strictObject({
   submittedAt: z.iso.datetime(),
 });
 export type MyAnswer = z.infer<typeof MyAnswerSchema>;
+
+/**
+ * 一題的題目敘述與各小題的敘述（「顯示題目敘述」開啟時才送給學生，FR-002）。
+ * 001 沒有擷取到敘述時為 `null`。
+ */
+export const QuestionTextSchema = z.strictObject({
+  number: z.number().int().positive(),
+  description: z.string().nullable(),
+  subQuestions: z.array(z.string().nullable()),
+});
+export type QuestionText = z.infer<typeof QuestionTextSchema>;
+
+export const TeacherSnapshotSchema = z.object({
+  ...publicShape,
+  round: z.object({
+    id: z.string().min(1),
+    questions: z.array(z.object({ ...roundQuestionShape, description: z.string().nullable() }).refine(labelsMatchCount, labelsMismatch)),
+  }),
+  createdAt: z.iso.datetime(),
+  transitions: z.array(PhaseTransitionSchema),
+  questionSetName: z.string(),
+  presence: PresenceSchema,
+  /** 學生頁目前是否顯示題目敘述（老師頁一律顯示，003 FR-002）。 */
+  showQuestionText: z.boolean(),
+});
+export type TeacherSnapshot = z.infer<typeof TeacherSnapshotSchema>;
+
+/**
+ * 學生版：公開資訊、自己的組別與本組的作答狀態，不含其他組別的任何資料（FR-027、R9）。
+ * 題目敘述只在老師打開開關時才有（003 FR-002）；本組的作答沒有序號、順位與成功與否（003 FR-020）。
+ */
+export const StudentSnapshotSchema = z.strictObject({
+  ...publicShape,
+  myGroup: z.strictObject({ id: GroupIdSchema, name: z.string() }),
+  /** 只有本組被接受的提交，依回合題目順序。 */
+  myAnswers: z.array(MyAnswerSchema),
+  showQuestionText: z.boolean(),
+  /** 開關關閉時為 `null`；開啟時依回合題目順序每題一筆。 */
+  questionTexts: z.array(QuestionTextSchema).nullable(),
+});
+export type StudentSnapshot = z.infer<typeof StudentSnapshotSchema>;
+
+/** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）。 */
+export const ScreenSnapshotSchema = z.strictObject(publicShape);
+export type ScreenSnapshot = z.infer<typeof ScreenSnapshotSchema>;
 
 /** 學生身分，保存在分頁的 sessionStorage（FR-013、002 research R-02）。 */
 export const StudentIdentitySchema = z.object({

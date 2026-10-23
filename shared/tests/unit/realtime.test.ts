@@ -31,7 +31,7 @@ const publicInfo = {
 
 describe('即時事件 schema（002 contracts/realtime.md）', () => {
   it('學生版快照只允許公開資訊與自己的組別（strict，R-05）', () => {
-    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' } };
+    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null };
     expect(StudentSnapshotSchema.safeParse(snapshot).success).toBe(true);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, presence: { activityId: 'a', online: {} } }).success).toBe(false);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, otherGroups: [] }).success).toBe(false);
@@ -54,6 +54,7 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
       transitions: [],
       questionSetName: 'T2-group - 學習單',
       presence: { activityId: publicInfo.activityId, online: { g1: 2, g2: 0 } },
+      showQuestionText: false,
     };
     expect(TeacherSnapshotSchema.safeParse(snapshot).success).toBe(true);
   });
@@ -127,6 +128,20 @@ describe('003 的快照擴充與錯誤代碼（003 data-model、contracts/realti
     expect(MyAnswerSchema.safeParse({ ...answer, seq: 41 }).success).toBe(false);
     expect(MyAnswerSchema.safeParse({ ...answer, position: 1 }).success).toBe(false);
     expect(MyAnswerSchema.safeParse({ ...answer, winner: true }).success).toBe(false);
+  });
+
+  it('學生版有本組的作答狀態與題目敘述；多出答案、序號、順位、成功組或矩陣時失敗（FR-020、R9）', () => {
+    const answer = { questionNumber: 1, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' };
+    const texts = [{ number: 1, description: '題組', subQuestions: ['第一小題', null] }];
+    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [answer], showQuestionText: true, questionTexts: texts };
+    expect(StudentSnapshotSchema.safeParse(snapshot).success).toBe(true);
+    for (const key of ['answers', 'seq', 'position', 'winnerGroupId', 'entries']) {
+      expect(StudentSnapshotSchema.safeParse({ ...snapshot, [key]: [] }).success).toBe(false);
+    }
+    expect(StudentSnapshotSchema.safeParse({ ...snapshot, myAnswers: [{ ...answer, seq: 1 }] }).success).toBe(false);
+    expect(StudentSnapshotSchema.safeParse({ ...snapshot, questionTexts: [{ ...texts[0], answer: 'CPU' }] }).success).toBe(false);
+    const { myAnswers: _omitted, ...withoutAnswers } = snapshot;
+    expect(StudentSnapshotSchema.safeParse(withoutAnswers).success).toBe(false);
   });
 
   it('新增的 10 個錯誤代碼與 HTTP 狀態', () => {
