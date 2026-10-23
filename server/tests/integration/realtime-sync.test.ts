@@ -183,6 +183,32 @@ describe('即時同步（002 contracts/realtime.md）', () => {
       expect(room.teachers[0]!.received('teacher:snapshot').at(-1)).toEqual(ended.ack.snapshot);
     });
 
+    it('SC-001：連續 3 個活動、每個活動開始與結束兩次切換，所有連線每次都在 1 秒內收到；其他活動的連線收不到', async () => {
+      const rooms: Awaited<ReturnType<typeof classroom>>[] = [];
+      const elapsed: number[] = [];
+      for (let index = 0; index < 3; index += 1) {
+        if (index > 0) {
+          const created = await harness.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups: ['第 1 組', '第 2 組'] });
+          activityId = created.id;
+          code = created.code;
+        }
+        const room = await classroom();
+        rooms.push(room);
+        for (const to of ['running', 'ended'] as const) {
+          const result = await changeAndMeasure(room.teachers[0]!, to, room);
+          expect(result.ack).toMatchObject({ ok: true, snapshot: { phase: to } });
+          elapsed.push(result.elapsed);
+        }
+      }
+
+      expect(elapsed).toHaveLength(6);
+      for (const ms of elapsed) expect(ms).toBeLessThan(SYNC_LIMIT_MS);
+      for (const room of rooms) {
+        for (const client of room.students) expect(client.received('student:snapshot').map((payload) => (payload as { phase: string }).phase)).toEqual(['running', 'ended']);
+        expect(room.screen.received('screen:snapshot')).toHaveLength(2);
+      }
+    });
+
     it('學生與大螢幕收到的題號列表為 T2 的第 1～4 題，題組的小題數為 2', async () => {
       const room = await classroom();
       await changeAndMeasure(room.teachers[0]!, 'running', room);

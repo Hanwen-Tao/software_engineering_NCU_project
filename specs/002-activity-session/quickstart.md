@@ -95,6 +95,7 @@
 ## 情境 H：大螢幕（US5；FR-028、FR-029）
 
 1. 開 `/screen` 輸入代碼：網址變成 `/screen/<代碼>`，以大字顯示活動名稱、代碼、目前階段與組別清單，沒有任何按鈕與答案。
+   「準備中」時另外顯示學生的加入方式：以區網位址開啟時顯示學生要開的網址，以 localhost 開啟時請學生開啟老師提供的網址。
 2. 老師切換階段：大螢幕在 1 秒內更新。重新整理大螢幕：不必再輸入代碼。
 
 自動測試：`server/tests/integration/realtime-sync.test.ts`、`e2e/activity-session.spec.ts`。

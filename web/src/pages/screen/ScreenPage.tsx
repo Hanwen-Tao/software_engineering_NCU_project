@@ -5,6 +5,7 @@ import { PhaseBadge } from '../../components/PhaseBadge';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { useActivityChannel } from '../../realtime/useActivityChannel';
 import { SCREEN_ERROR_STATE_KEY } from './ScreenEntryPage';
+import { studentJoinAddress } from './join-address';
 import { SCREEN_MESSAGES } from './messages';
 
 /**
@@ -41,17 +42,14 @@ export function ScreenPage() {
   );
 }
 
-/** 本機位址（localhost）只有這台電腦連得到，不顯示給學生。 */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
 /** 準備中：告訴學生怎麼加入。大螢幕以區網位址開啟時，一併顯示學生要開的網址。 */
 function JoinHint() {
-  const { hostname, origin } = window.location;
-  if (LOOPBACK_HOSTS.has(hostname)) return <p>{SCREEN_MESSAGES.joinHintWithoutAddress}</p>;
+  const address = studentJoinAddress(window.location);
+  if (address === null) return <p>{SCREEN_MESSAGES.joinHintWithoutAddress}</p>;
   return (
     <>
       <p>{SCREEN_MESSAGES.joinHint}</p>
-      <p className="font-mono text-4xl font-bold break-all text-sky-300">{origin}</p>
+      <p className="font-mono text-4xl font-bold break-all text-sky-300">{address}</p>
     </>
   );
 }

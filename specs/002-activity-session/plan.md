@@ -223,6 +223,17 @@ docs/
 獨立成 `teacher-auth/`；活動的規則、服務、快照、路由放在 `activities/`；Socket.IO 的連線、房間與廣播放在 `realtime/`，
 003～006 只要在 `activities/`（或自己的領域資料夾）加入規則，並在保存後呼叫廣播器。前端的即時連線集中在 `web/src/realtime/`。
 
+## 實作補充（converge 後記錄）
+
+`/speckit-converge`（2026-10-23）發現實作中有一項 spec 沒有寫到的畫面內容，檢視後保留並在此記錄理由（tasks.md T092）：
+
+- **大螢幕在「準備中」顯示學生的加入方式**（`web/src/pages/screen/ScreenPage.tsx` 的 `JoinHint`、`join-address.ts`）：
+  學生要先開啟網站才能輸入代碼（D5），投影在教室前方時一併說明「開啟這個網址，選『學生』，輸入活動代碼並選擇組別」，
+  老師不必另外寫在黑板上（憲章原則八）。大螢幕以區網位址開啟時顯示該網址；以本機位址（localhost、127.x.x.x、::1、
+  0.0.0.0）開啟時學生連不到，改成「開啟老師提供的網址」。只在「準備中」顯示，內容是公開資訊，不含任何答案（FR-028），
+  也不是控制項（FR-004）。測試：`web/tests/screen-page.test.tsx`（本機位址）、`web/tests/screen-join-address.test.tsx`
+  （區網位址與判斷規則）。
+
 ## 實作順序建議（供 /speckit-tasks 參考）
 
 | 階段 | 內容 | 對應關卡 |

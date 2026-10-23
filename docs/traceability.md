@@ -39,7 +39,7 @@
 | E3 | 更公平的搶答順位機制 | 005 | | | | | |
 | E4-1 | 老師判錯遞補 | 006 | | | | | |
 | E4-2 | 倒數計時自動結束 | 006 | | | | | |
-| E4-3 | 大螢幕結果頁 | 002（大螢幕頁）；004；006（倒數） | 002 FR-028、FR-029 | `web/src/pages/screen/`、`server/src/activities/snapshots.ts`（`toScreenSnapshot`）、`server/src/realtime/activity-channel.ts`（`screen:watch`） | `server/tests/unit/activities/snapshots.test.ts` › 大螢幕版、`realtime-sync.test.ts` › screen:watch、`web/tests/screen-page.test.tsx`、`e2e/activity-session.spec.ts` › 完整流程 | `002-activity-session.md` #23、#24 | |
+| E4-3 | 大螢幕結果頁 | 002（大螢幕頁）；004；006（倒數） | 002 FR-028、FR-029 | `web/src/pages/screen/`、`server/src/activities/snapshots.ts`（`toScreenSnapshot`）、`server/src/realtime/activity-channel.ts`（`screen:watch`） | `server/tests/unit/activities/snapshots.test.ts` › 大螢幕版、`realtime-sync.test.ts` › screen:watch、`web/tests/screen-page.test.tsx`、`web/tests/screen-join-address.test.tsx`、`e2e/activity-session.spec.ts` › 完整流程 | `002-activity-session.md` #23、#24 | |
 | E4-4 | .xlsx 備援 | 001（匯入）；004（下載） | 001 FR-003、FR-004、FR-022 | `server/src/guided-notes/xlsx-source.ts`、`server/src/import/import-routes.ts`（`POST /imports/xlsx`）、`web/src/pages/teacher/ImportPage.tsx` | `server/tests/integration/import-xlsx-api.test.ts`、`server/tests/unit/guided-notes/xlsx-source.test.ts`、`google-sheets-source.test.ts`（兩種來源結果相同）、`web/tests/ImportPage.test.tsx`、`e2e/import-xlsx.spec.ts` | `001-guided-notes-import.md` #8、#9、#16 | |
 
 ## Guided Notes 解析與回寫規則（Q）
