@@ -85,6 +85,10 @@ class "狀態快照\nStateSnapshot" as Snapshot {
 
 class "老師版快照\nTeacherSnapshot" as TeacherSnapshot {
   各組線上人數
+  建立時間
+  切換紀錄
+  題目敘述
+  題目集名稱
 }
 
 class "學生版快照\nStudentSnapshot" as StudentSnapshot {

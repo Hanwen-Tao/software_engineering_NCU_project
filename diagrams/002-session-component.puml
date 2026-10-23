@@ -32,6 +32,7 @@ package "伺服器" {
   [活動代碼產生器] as CodeGen
   [狀態快照產生器\n（依角色過濾）] as Snapshot
   [即時通道 Socket.IO\n（老師、各組、大螢幕分開房間）] as Channel
+  [線上人數統計\n（各組開著的學生頁面數）] as Presence
   [活動儲存庫] as ActivityRepo
   [時鐘\n（伺服器時間）] as Clock
 }
@@ -61,14 +62,18 @@ PinPage --> TeacherApi : 驗證 PIN
 CreatePage --> TeacherApi : 建立活動、活動清單
 ControlPage --> Channel : 開始、結束（附老師憑證）
 JoinPage --> StudentApi : 代碼 → 組別清單
-JoinPage --> Channel : 加入（代碼、組別、分頁代碼）
-ScreenJoin --> Channel : 加入（代碼）
+JoinPage --> StudentPhasePage : 分頁保存身分後顯示
+StudentPhasePage --> Channel : 加入（代碼、組別、分頁代碼；\n重新整理、重新連線時再送一次）
+ScreenJoin --> ScreenPage : 前往 /screen/<代碼>
+ScreenPage --> Channel : 加入（網址的代碼；\n重新整理不必再輸入）
 
 TeacherApi --> TeacherAuth : 先確認老師憑證
 TeacherApi --> ActivityService
 StudentApi --> ActivityService
 Channel --> TeacherAuth : 老師事件先確認身分
 Channel --> ActivityService : 加入、切換階段
+Channel --> Presence : 學生加入、離開、斷線
+Presence --> Snapshot : 老師版的各組線上人數
 ImportFeature --> TeacherAuth : 同樣需要老師憑證
 ActivityService --> PhaseRules : 切換是否合法
 ActivityService --> CodeGen

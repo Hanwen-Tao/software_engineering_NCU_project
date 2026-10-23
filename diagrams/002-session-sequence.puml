@@ -18,8 +18,8 @@ Teacher -> TeacherUI : 輸入老師 PIN
 TeacherUI -> Auth : 驗證 PIN
 Auth --> TeacherUI : 通過：發給這個分頁老師憑證\n（錯誤時只回「PIN 不正確」）
 Teacher -> TeacherUI : 選擇題目集、設定組別
-TeacherUI -> Service : 建立活動（附老師憑證）
-Service -> Auth : 確認老師憑證
+TeacherUI -> Auth : 建立活動（老師 API，附老師憑證）
+Auth -> Service : 憑證有效才交給活動服務
 Service -> Service : 檢查組數（2～10 組）與組名（不可空白、不可重複）\n複製題目集內容，建立 1 個回合
 Service -> Repo : 保存活動（階段：準備中）
 Service --> TeacherUI : 活動代碼
@@ -40,9 +40,9 @@ Channel --> ScreenUI : 大螢幕版快照（準備中）
 
 == 開始搶答 ==
 Teacher -> TeacherUI : 按「開始」並確認
-TeacherUI -> Channel : 切換到搶答中（老師憑證）
-Channel -> Service : 切換階段
-Service -> Auth : 確認老師身分
+TeacherUI -> Channel : 切換到搶答中
+Channel -> Channel : 確認是老師連線\n（連線時已由老師身分驗證確認憑證）
+Channel -> Service : 切換階段（依序處理）
 Service -> Rules : 準備中 → 搶答中 是否合法
 Rules --> Service : 合法
 Service -> Repo : 保存階段與伺服器時間
@@ -55,10 +55,8 @@ end
 
 == 學生送出切換要求（被拒絕） ==
 StudentUI -> Channel : 要求切換階段
-Channel -> Service : 切換階段
-Service -> Auth : 確認老師身分
-Auth --> Service : 不是老師
-Service --> StudentUI : 拒絕，階段不變
+Channel -> Channel : 確認角色：學生連線
+Channel --> StudentUI : 拒絕（只有老師頁面可以進行這個操作），\n不交給活動服務，階段不變
 
 == 斷線重連 ==
 StudentUI -x Channel : 連線中斷
@@ -87,7 +85,8 @@ Service --> Channel : 學生版快照（重新啟動前的階段、第 1 組）
 Channel --> StudentUI : 回到原本的階段與組別，不需要重新選組
 TeacherUI -> Channel : 重新連線（舊的老師憑證）
 Channel -> Auth : 確認老師身分
-Auth --> TeacherUI : 憑證已失效，請重新輸入老師 PIN
+Auth --> Channel : 憑證已失效
+Channel --> TeacherUI : 需要老師 PIN：回到「輸入老師 PIN」
 
 note over Service, Rules
   階段只能依序前進，不能跳過或倒退（D2）；
