@@ -212,8 +212,9 @@ describe('API 型別', () => {
       NOT_FOUND: 404,
       INTERNAL_ERROR: 500,
     });
-    // 001 的 15 個、002 的 12 個、003 的 10 個。
-    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(37);
+    // 001 的 15 個、002 的 12 個、003 的 10 個、005 的 1 個。
+    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(38);
+    expect(API_ERROR_STATUS.RANKING_RULE_LOCKED).toBe(409);
   });
 
   it('建立題目集：name 可省略，提供時去除前後空白', () => {

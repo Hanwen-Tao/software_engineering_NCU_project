@@ -60,7 +60,7 @@ describe('ActivityService.create（FR-005～FR-010）', () => {
     const activity = service.getById(summary.id);
     expect(activity).not.toBeNull();
     expect(ActivitySchema.parse(activity)).toEqual(activity);
-    expect(activity).toMatchObject({ schemaVersion: 2, revision: 1, phase: 'preparing', transitions: [], questionTextToggles: [] });
+    expect(activity).toMatchObject({ schemaVersion: 3, revision: 1, phase: 'preparing', transitions: [], questionTextToggles: [], rankingRule: 'speed', rankingRuleChanges: [] });
     expect(activity?.groups).toEqual(DEFAULT_GROUPS.map((name, index) => ({ id: `g${index + 1}`, order: index + 1, name })));
     expect(activity?.rounds).toEqual([{ id: 'r1', order: 1, questionNumbers: t2QuestionSet().questions.map((question) => question.number) }]);
     expect(repository.saved.get(summary.id)).toEqual(activity);

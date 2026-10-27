@@ -12,6 +12,7 @@ import {
   StudentJoinRequestSchema,
   StudentSnapshotSchema,
   TeacherSessionRequestSchema,
+  RankingRuleViewSchema,
   TeacherSnapshotSchema,
 } from '../../src';
 
@@ -25,6 +26,7 @@ const publicInfo = {
     { id: 'g2', order: 2, name: '第 2 組' },
   ],
   round: { id: 'r1', questions: [{ number: 1, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] }] },
+  rankingRule: { id: 'speed', cap: null },
   revision: 1,
   serverTime: '2026-11-03T06:00:00.000Z',
 } as const;
@@ -55,7 +57,14 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
       questionSetName: 'T2-group - 學習單',
       presence: { activityId: publicInfo.activityId, online: { g1: 2, g2: 0 } },
       showQuestionText: false,
-      answers: [{ questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 41, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' }] }],
+      answers: [
+        {
+          questionNumber: 1,
+          winnerGroupId: 'g2',
+          noWinnerNote: null,
+          entries: [{ groupId: 'g2', position: 1, finalPosition: 1, skipped: false, note: null, seq: 41, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' }],
+        },
+      ],
     };
     expect(TeacherSnapshotSchema.safeParse(snapshot).success).toBe(true);
     expect(TeacherSnapshotSchema.safeParse({ ...snapshot, answers: undefined }).success).toBe(false);
@@ -159,5 +168,34 @@ describe('003 的快照擴充與錯誤代碼（003 data-model、contracts/realti
       ANSWER_TOO_LONG: 422,
       ACTIVITY_ENDED: 409,
     });
+  });
+});
+
+describe('005 的快照擴充（005 data-model「快照的修改」）', () => {
+  const student = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null };
+
+  it('規則與上限：只有均分上限有上限', () => {
+    expect(RankingRuleViewSchema.safeParse({ id: 'speed', cap: null }).success).toBe(true);
+    expect(RankingRuleViewSchema.safeParse({ id: 'cap', cap: 2 }).success).toBe(true);
+    expect(RankingRuleViewSchema.safeParse({ id: 'cap', cap: null }).success).toBe(false);
+    expect(RankingRuleViewSchema.safeParse({ id: 'speed', cap: 2 }).success).toBe(false);
+    expect(RankingRuleViewSchema.safeParse({ id: 'cap', cap: 2, skipped: [] }).success).toBe(false);
+  });
+
+  it('三種快照都要有規則', () => {
+    const { rankingRule: _omitted, ...withoutRule } = publicInfo;
+    expect(ScreenSnapshotSchema.safeParse(withoutRule).success).toBe(false);
+    expect(StudentSnapshotSchema.safeParse({ ...student, rankingRule: undefined }).success).toBe(false);
+    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, rankingRule: { id: 'cap', cap: 2 } }).success).toBe(true);
+  });
+
+  it('學生版與大螢幕版多出最終順位、跳過或說明時失敗（FR-013、R9）', () => {
+    for (const extra of [{ finalPosition: 1 }, { skipped: true }, { note: '第 1 組已達上限 2 題' }, { noWinnerNote: null }]) {
+      expect(StudentSnapshotSchema.safeParse({ ...student, ...extra }).success).toBe(false);
+      expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, ...extra }).success).toBe(false);
+    }
+    const answer = { questionNumber: 1, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' };
+    expect(StudentSnapshotSchema.safeParse({ ...student, myAnswers: [{ ...answer, skipped: true }] }).success).toBe(false);
+    expect(StudentSnapshotSchema.safeParse({ ...student, myAnswers: [{ ...answer, finalPosition: null }] }).success).toBe(false);
   });
 });

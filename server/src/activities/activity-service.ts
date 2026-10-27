@@ -148,6 +148,9 @@ export class ActivityService {
         },
         sourceFile,
         questionTextToggles: [],
+        // 建立時選的規則直接是初始值，不寫更改紀錄（005 data-model「RankingRuleChange」）。
+        rankingRule: 'speed',
+        rankingRuleChanges: [],
       } satisfies Activity);
       await this.#deps.repository.save(activity);
       this.#remember({ activity, events: [] });

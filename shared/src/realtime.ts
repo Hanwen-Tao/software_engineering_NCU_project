@@ -2,12 +2,13 @@ import { z } from 'zod';
 import { ActivityCodeSchema, GroupIdSchema, PhaseSchema, PhaseTransitionSchema } from './activity';
 import { ApiErrorCodeSchema } from './api/errors';
 import type { SetQuestionTextRequest, SubmitAnswerRequest } from './buzzing';
+import { RankingRuleIdSchema, type SetRankingRuleRequest } from './fairness';
 import { QuestionTypeSchema } from './guided-notes';
 
 /**
  * Socket.IO 事件型別，伺服器與各種畫面共用（001 research R-05、002 contracts/realtime.md）。
  * 用戶端送來的內容一律以這裡的 schema 驗證；學生版與大螢幕版快照用 strict schema，多出欄位就失敗（002 research R-05）。
- * 003～006 在快照加入作答、結果、倒數時，修改這裡的 schema。
+ * 003～006 在快照加入作答、規則、結果、倒數時，修改這裡的 schema。
  */
 
 // ── 用戶端 → 伺服器的事件內容 ───────────────────────────────────────────
@@ -72,6 +73,15 @@ const labelsMismatch = { message: '小題標籤的數量必須等於小題數', 
 export const RoundQuestionViewSchema = z.strictObject(roundQuestionShape).refine(labelsMatchCount, labelsMismatch);
 export type RoundQuestionView = z.infer<typeof RoundQuestionViewSchema>;
 
+/**
+ * 本次採用的排名規則與每組最多成功的題數（005 FR-003、data-model「快照的修改」）：純速度時 `cap` 為 `null`。
+ * 這是開始前就公布的遊戲規則，三種角色都看得到；跳過、最終順位與說明只在老師版的矩陣中（FR-013、R9）。
+ */
+export const RankingRuleViewSchema = z
+  .strictObject({ id: RankingRuleIdSchema, cap: z.number().int().positive().nullable() })
+  .refine((rule) => (rule.id === 'cap') === (rule.cap !== null), { message: '只有均分上限有每組最多成功的題數', path: ['cap'] });
+export type RankingRuleView = z.infer<typeof RankingRuleViewSchema>;
+
 /** 三種角色都看得到的公開資訊。 */
 const publicShape = {
   activityId: z.string().min(1),
@@ -80,6 +90,8 @@ const publicShape = {
   phase: PhaseSchema,
   groups: z.array(GroupViewSchema),
   round: z.strictObject({ id: z.string().min(1), questions: z.array(RoundQuestionViewSchema) }),
+  /** 排名規則（005）。 */
+  rankingRule: RankingRuleViewSchema,
   /** 活動的版本號；用戶端收到比目前小的就忽略（002 research R-04）。 */
   revision: z.number().int().positive(),
   /** 產生快照時的伺服器時間（006 用來計算時間差）。 */
@@ -115,11 +127,17 @@ export const QuestionTextSchema = z.strictObject({
 });
 export type QuestionText = z.infer<typeof QuestionTextSchema>;
 
-/** 老師矩陣的一格：某組某題被接受的提交（003 data-model「老師版」）。 */
+/** 老師矩陣的一格：某組某題被接受的提交（003 data-model「老師版」、005 data-model）。 */
 export const TeacherAnswerEntrySchema = z.object({
   groupId: GroupIdSchema,
-  /** 順位，從 1 起；依排名規則計算，不保存。 */
+  /** 原始順位，從 1 起；該題被接受的提交依序號的順位，不保存。 */
   position: z.number().int().positive(),
+  /** 最終順位：沒有被跳過的提交依序號的順位；被跳過時為 `null`（005 FR-010）。 */
+  finalPosition: z.number().int().positive().nullable(),
+  /** 是否因已達上限被跳過（005 FR-015）。 */
+  skipped: z.boolean(),
+  /** 說明句子（跳過或遞補的原因）；沒有時為 `null`（005 FR-011）。 */
+  note: z.string().nullable(),
   seq: z.number().int().positive(),
   /** 正規化後的答案，依小題順序。 */
   answers: z.array(z.string()),
@@ -131,6 +149,8 @@ export type TeacherAnswerEntry = z.infer<typeof TeacherAnswerEntrySchema>;
 export const TeacherQuestionAnswersSchema = z.object({
   questionNumber: z.number().int().positive(),
   winnerGroupId: GroupIdSchema.nullable(),
+  /** 有提交但送出的組都已達上限、所以沒有成功組時的原因；其他情況為 `null`（005 FR-008）。 */
+  noWinnerNote: z.string().nullable(),
   /** 依 `position` 排序。 */
   entries: z.array(TeacherAnswerEntrySchema),
 });
@@ -200,6 +220,8 @@ export interface ClientToServerEvents {
   'student:submit': (request: SubmitAnswerRequest, ack: AckCallback<{ answer: MyAnswer }>) => void;
   /** 003：老師的「顯示題目敘述」開關。 */
   'teacher:set-question-text': (request: SetQuestionTextRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
+  /** 005：老師在「準備中」更改排名規則（contracts/realtime.md）。 */
+  'teacher:set-ranking-rule': (request: SetRankingRuleRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
 }
 
 /** 伺服器送給畫面的事件，依角色分成不同名稱，只送到各自的房間（002 research R-03）。 */

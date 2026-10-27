@@ -11,8 +11,8 @@ function running(overrides: Partial<TeacherSnapshot> = {}): TeacherSnapshot {
     phase: 'running',
     revision: 5,
     answers: [
-      { questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 2, answers: ['CPU'], submittedAt: AT }, { groupId: 'g1', position: 2, seq: 3, answers: ['GPU'], submittedAt: AT }] },
-      { questionNumber: 2, winnerGroupId: 'g3', entries: [{ groupId: 'g3', position: 1, seq: 1, answers: ['演算法', '堆疊'], submittedAt: AT }] },
+      { questionNumber: 1, winnerGroupId: 'g2', noWinnerNote: null, entries: [{ groupId: 'g2', position: 1, finalPosition: 1, skipped: false, note: null, seq: 2, answers: ['CPU'], submittedAt: AT }, { groupId: 'g1', position: 2, finalPosition: 2, skipped: false, note: null, seq: 3, answers: ['GPU'], submittedAt: AT }] },
+      { questionNumber: 2, winnerGroupId: 'g3', noWinnerNote: null, entries: [{ groupId: 'g3', position: 1, finalPosition: 1, skipped: false, note: null, seq: 1, answers: ['演算法', '堆疊'], submittedAt: AT }] },
     ],
     ...overrides,
   });
@@ -53,7 +53,7 @@ describe('AnswerMatrix（003 FR-019、tasks T049）', () => {
   });
 
   it('沒有成功組時最右邊顯示「—」', () => {
-    render(<AnswerMatrix snapshot={running({ answers: [{ questionNumber: 1, winnerGroupId: null, entries: [] }, { questionNumber: 2, winnerGroupId: null, entries: [] }] })} />);
+    render(<AnswerMatrix snapshot={running({ answers: [{ questionNumber: 1, winnerGroupId: null, noWinnerNote: null, entries: [] }, { questionNumber: 2, winnerGroupId: null, noWinnerNote: null, entries: [] }] })} />);
     expect(cells(1).at(-1)?.textContent).toBe('—');
     expect(cells(2).map((cell) => cell.textContent)).toEqual(['—', '—', '—', '—', '—']);
   });

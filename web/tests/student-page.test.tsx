@@ -30,6 +30,7 @@ function studentSnapshot(groupId: string, overrides: Partial<StudentSnapshot> = 
     phase: 'preparing',
     groups: GROUPS,
     round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }] },
+    rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     myGroup: { id: group.id, name: group.name },

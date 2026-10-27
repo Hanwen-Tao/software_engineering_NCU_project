@@ -45,6 +45,8 @@ export const API_ERROR_STATUS = {
   GROUP_INCOMPLETE: 422,
   ANSWER_TOO_LONG: 422,
   ACTIVITY_ENDED: 409,
+  // 005（contracts/realtime.md「新增的錯誤代碼」）。只出現在 Socket.IO 回覆，HTTP 狀態只用於分類。
+  RANKING_RULE_LOCKED: 409,
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERROR_STATUS;

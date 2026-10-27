@@ -24,6 +24,7 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
     phase: 'preparing',
     groups: [1, 2, 3].map((order) => ({ id: `g${order}`, order, name: `第 ${order} 組` })),
     round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }, { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] }] },
+    rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     ...overrides,

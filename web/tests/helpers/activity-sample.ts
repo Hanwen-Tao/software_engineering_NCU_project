@@ -29,6 +29,7 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
         { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'], description: null },
       ],
     },
+    rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     createdAt: '2026-11-03T06:00:00.000Z',
@@ -37,8 +38,8 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
     presence: { activityId: ACTIVITY_ID, online: { g1: 0, g2: 0, g3: 0, g4: 0 } },
     showQuestionText: false,
     answers: [
-      { questionNumber: 1, winnerGroupId: null, entries: [] },
-      { questionNumber: 2, winnerGroupId: null, entries: [] },
+      { questionNumber: 1, winnerGroupId: null, noWinnerNote: null, entries: [] },
+      { questionNumber: 2, winnerGroupId: null, noWinnerNote: null, entries: [] },
     ],
     ...overrides,
   };

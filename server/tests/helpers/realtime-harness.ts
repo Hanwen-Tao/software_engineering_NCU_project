@@ -158,6 +158,10 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     submit(client: RecordedClient, questionNumber: number, answers: string[], submissionId = randomBytes(16).toString('hex')): Promise<unknown> {
       return client.emit('student:submit', { questionNumber, answers, submissionId });
     },
+    /** 老師連線送出 `teacher:set-ranking-rule` 並等待回覆（005 tasks T013）。 */
+    setRankingRule(client: RecordedClient, activityId: string, rule: string): Promise<unknown> {
+      return client.emit('teacher:set-ranking-rule', { activityId, rule });
+    },
     /** 事件紀錄檔的每一行（已解析）；檔案不存在時為空陣列。 */
     async eventLines(activityId: string): Promise<unknown[]> {
       const text = await readFile(join(dataDir, 'activities', `${activityId}.events.jsonl`), 'utf8').catch((error: NodeJS.ErrnoException) => {

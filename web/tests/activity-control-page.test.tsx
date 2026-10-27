@@ -226,8 +226,8 @@ describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
     expect(screen.getByRole('heading', { name: '題目（2 題）' })).toBeTruthy();
 
     const answers = [
-      { questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }] },
-      { questionNumber: 2, winnerGroupId: null, entries: [] },
+      { questionNumber: 1, winnerGroupId: 'g2', noWinnerNote: null, entries: [{ groupId: 'g2', position: 1, finalPosition: 1, skipped: false, note: null, seq: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }] },
+      { questionNumber: 2, winnerGroupId: null, noWinnerNote: null, entries: [] },
     ];
     act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'running' })));
     expect(matrix()).toBeTruthy();

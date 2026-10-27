@@ -8,7 +8,7 @@ export const SAMPLE_ACTIVITY_ID = '7d1f3c2a-5b6e-4a8f-9c0d-1e2f3a4b5c6d';
 export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
   const set = t2QuestionSet();
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: SAMPLE_ACTIVITY_ID,
     code: 'K7M2QX',
     name: '計算機概論學習單',
@@ -21,6 +21,8 @@ export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
     questionSet: { id: set.id, name: set.name, importedAt: set.importedAt, source: set.source, layout: set.layout, questions: set.questions },
     sourceFile: `${SAMPLE_ACTIVITY_ID}.source.xlsx`,
     questionTextToggles: [],
+    rankingRule: 'speed',
+    rankingRuleChanges: [],
     ...overrides,
   };
 }

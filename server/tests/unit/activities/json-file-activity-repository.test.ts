@@ -119,13 +119,14 @@ describe('JsonFileActivityRepository（002 research R-08）', () => {
       expect(warnings.filter((line) => line.msg === '活動的事件紀錄不一致，已略過這個活動')).toHaveLength(3);
     });
 
-    it('1 版的活動檔讀回為 2 版，題目敘述的切換紀錄為空', async () => {
-      const { questionTextToggles: _, ...rest } = sampleActivity();
+    it('1 版的活動檔讀回為 3 版，題目敘述的切換紀錄為空、規則是純速度', async () => {
+      const { questionTextToggles: _, rankingRule: _rule, rankingRuleChanges: _changes, ...rest } = sampleActivity();
       await repository.save(sampleActivity());
       await writeFile(join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.json`), JSON.stringify({ ...rest, schemaVersion: 1 }));
       const [loaded] = (await repository.loadAll()).activities;
-      expect(loaded?.activity.schemaVersion).toBe(2);
+      expect(loaded?.activity.schemaVersion).toBe(3);
       expect(loaded?.activity.questionTextToggles).toEqual([]);
+      expect(loaded?.activity.rankingRule).toBe('speed');
     });
 
     it('附加的事件不會改變活動檔', async () => {

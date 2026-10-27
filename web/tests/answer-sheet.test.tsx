@@ -18,6 +18,7 @@ function snapshot(overrides: Partial<StudentSnapshot> = {}): StudentSnapshot {
     phase: 'running',
     groups: [{ id: 'g1', order: 1, name: '第 1 組' }],
     round: { id: 'r1', questions: QUESTIONS },
+    rankingRule: { id: 'speed', cap: null },
     revision: 2,
     serverTime: '2026-11-03T06:05:00.000Z',
     myGroup: { id: 'g1', name: '第 1 組' },
