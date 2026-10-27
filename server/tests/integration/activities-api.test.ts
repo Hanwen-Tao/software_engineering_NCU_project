@@ -73,6 +73,25 @@ describe('活動 API（002 contracts/http-api.md、User Story 1）', () => {
     expect(res.body.error.code).toBe('QUESTION_SET_NOT_FOUND');
   });
 
+  it('排名規則（005 contracts/http-api.md）：帶 cap → 201、活動檔為均分上限；省略 → 純速度', async () => {
+    const dir = join(testApp.dataDir, 'activities');
+    const capRes = await testApp.teacher.post('/api/teacher/activities').send({ questionSetId: t2.id, groups: GROUPS, rankingRule: 'cap' });
+    expect(capRes.status).toBe(201);
+    const cap = CreateActivityResponseSchema.parse(capRes.body).activity;
+    expect(ActivitySchema.parse(JSON.parse(await readFile(join(dir, `${cap.id}.json`), 'utf8')))).toMatchObject({ rankingRule: 'cap', rankingRuleChanges: [] });
+
+    const speedRes = await testApp.teacher.post('/api/teacher/activities').send({ questionSetId: t2.id, groups: GROUPS });
+    const speed = CreateActivityResponseSchema.parse(speedRes.body).activity;
+    expect(ActivitySchema.parse(JSON.parse(await readFile(join(dir, `${speed.id}.json`), 'utf8'))).rankingRule).toBe('speed');
+  });
+
+  it('排名規則不正確 → 400 VALIDATION_ERROR，沒有建立活動', async () => {
+    const res = await testApp.teacher.post('/api/teacher/activities').send({ questionSetId: t2.id, groups: GROUPS, rankingRule: 'fastest' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect((await testApp.teacher.get('/api/teacher/activities')).body).toEqual({ activities: [] });
+  });
+
   it.each([
     ['groups 超過 50 個', { groups: Array.from({ length: 51 }, (_, index) => `${index}`) }],
     ['groups 不是陣列', { groups: '第 1 組' }],

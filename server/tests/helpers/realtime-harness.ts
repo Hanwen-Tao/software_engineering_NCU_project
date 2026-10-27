@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ClientToServerEvents, Phase, ServerToClientEvents } from '@buzzer/shared';
+import type { ClientToServerEvents, Phase, RankingRuleId, ServerToClientEvents } from '@buzzer/shared';
 import { type Socket, io as connectClient } from 'socket.io-client';
 import { createLogger } from '../../src/logger';
 import type { RealtimeServer } from '../../src/realtime/socket';
@@ -39,6 +39,8 @@ export interface CreateActivityOptions {
   groups?: string[];
   /** 建立後直接透過服務切換到這個階段，預設「準備中」。 */
   phase?: Phase;
+  /** 建立時選的排名規則，預設純速度（005 tasks T016、T032）。 */
+  rankingRule?: RankingRuleId;
 }
 
 /** 測試直接透過服務切換階段時使用的老師登入編號。 */
@@ -132,7 +134,7 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
   /** 以 T2 建立活動，需要時直接透過服務切換階段（003 tasks T021）。 */
   async function createActivity(options: CreateActivityOptions = {}): Promise<{ id: string; code: string }> {
     const groups = options.groups ?? ['第 1 組', '第 2 組', '第 3 組', '第 4 組'];
-    const created = await server.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups });
+    const created = await server.activities.create({ questionSetId: T2_QUESTION_SET_ID, groups, rankingRule: options.rankingRule ?? 'speed' });
     const phase = options.phase ?? 'preparing';
     if (phase !== 'preparing') await server.activities.changePhase(created.id, 'running', HARNESS_TEACHER);
     if (phase === 'ended') await server.activities.changePhase(created.id, 'ended', HARNESS_TEACHER);

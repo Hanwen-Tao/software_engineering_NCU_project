@@ -1,4 +1,4 @@
-import { type StudentSnapshot, formatTaipeiSeconds, subQuestionDisplayLabel } from '@buzzer/shared';
+import { type StudentSnapshot, describeRankingRule, formatTaipeiSeconds, subQuestionDisplayLabel } from '@buzzer/shared';
 import { PhaseBadge } from '../../components/PhaseBadge';
 import { secondaryButton } from '../../components/styles';
 import type { ClientSocket } from '../../realtime/socket';
@@ -31,6 +31,7 @@ export function StudentPhaseView({ snapshot, onLeave, socket, connected }: Stude
         <div>
           <p className="text-sm text-slate-700">{snapshot.name}</p>
           <p className="text-2xl font-bold">{snapshot.myGroup.name}</p>
+          <p className="text-sm text-slate-700">{STUDENT_MESSAGES.rankingRule(describeRankingRule(snapshot.rankingRule))}</p>
         </div>
         <button type="button" className={secondaryButton} onClick={onLeave}>
           離開活動

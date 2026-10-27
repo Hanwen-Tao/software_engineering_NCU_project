@@ -62,3 +62,18 @@ export const ANSWER_MATRIX_MESSAGES = {
   success: '成功',
   notSubmitted: '還沒送出',
 };
+
+/** 排名規則的選擇（005 FR-001～FR-003、research R-10）；規則名稱來自 shared 的 `RANKING_RULE_LABELS`。 */
+export const RANKING_RULE_MESSAGES = {
+  legend: '排名規則',
+  speed: '每題最先送出的組成功（預設）。',
+  cap: (cap: number) => `每組最多成功 ${cap} 題，已達上限的組由後面的組遞補。`,
+  /** 準備中才能更改。 */
+  changeNote: '規則只能在「準備中」更改，按「開始」後就固定。',
+  /** 開始後只顯示目前的規則。 */
+  current: (text: string) => `排名規則：${text}`,
+  noResponse: {
+    message: '沒有收到伺服器的回應，不確定規則是否已經更改。',
+    hint: '請確認網路連線；連線恢復後畫面會顯示目前的規則。',
+  },
+};

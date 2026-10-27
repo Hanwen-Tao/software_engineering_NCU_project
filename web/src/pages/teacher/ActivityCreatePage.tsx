@@ -1,4 +1,4 @@
-import { GROUP_COUNT_MAX, GROUP_COUNT_MIN, type QuestionSetSummary } from '@buzzer/shared';
+import { GROUP_COUNT_MAX, GROUP_COUNT_MIN, type QuestionSetSummary, type RankingRuleId, capFor } from '@buzzer/shared';
 import { type FormEvent, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiRequestError, createActivity, listQuestionSets } from '../../api/client';
@@ -6,6 +6,7 @@ import { useLoad } from '../../api/use-load';
 import { type DisplayError, ErrorMessage, toDisplayError } from '../../components/ErrorMessage';
 import { primaryButton, secondaryButton, textInput } from '../../components/styles';
 import { ACTIVITY_PAGE_MESSAGES } from './messages';
+import { RankingRuleOptions } from './RankingRuleOptions';
 
 /** 建立成功後帶到控制頁的導覽狀態（ActivityControlPage 讀取並顯示提示）。 */
 export const CREATED_ACTIVITY_STATE_KEY = 'createdActivity';
@@ -26,7 +27,7 @@ function nextGroupName(groups: readonly string[]): string {
   return defaultGroupName(number);
 }
 
-/** 建立活動（FR-005～FR-008）：選擇題目集、修改活動名稱、設定組數與組名。 */
+/** 建立活動（FR-005～FR-008）：選擇題目集、修改活動名稱、設定組數與組名；005 加入排名規則（預設純速度）。 */
 export function ActivityCreatePage() {
   const { state, reload } = useLoad(listQuestionSets);
 
@@ -65,6 +66,7 @@ function CreateForm({ questionSets }: { questionSets: QuestionSetSummary[] }) {
   const [name, setName] = useState(first?.name ?? '');
   const [nameEdited, setNameEdited] = useState(false);
   const [groups, setGroups] = useState(() => Array.from({ length: DEFAULT_GROUP_COUNT }, (_, index) => defaultGroupName(index + 1)));
+  const [rankingRule, setRankingRule] = useState<RankingRuleId>('speed');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ display: DisplayError; field: FieldError | null } | null>(null);
 
@@ -84,7 +86,7 @@ function CreateForm({ questionSets }: { questionSets: QuestionSetSummary[] }) {
     setSubmitting(true);
     setError(null);
     try {
-      const activity = await createActivity({ questionSetId, name, groups });
+      const activity = await createActivity({ questionSetId, name, groups, rankingRule });
       await navigate(`/teacher/activities/${activity.id}`, { state: { [CREATED_ACTIVITY_STATE_KEY]: activity } });
     } catch (caught) {
       setError({ display: toDisplayError(caught), field: fieldOf(caught) });
@@ -149,6 +151,14 @@ function CreateForm({ questionSets }: { questionSets: QuestionSetSummary[] }) {
           新增一組
         </button>
       </fieldset>
+
+      {/* 上限隨選擇的題目集題數與組數即時改變（005 FR-005）。 */}
+      <RankingRuleOptions
+        value={rankingRule}
+        cap={capFor(questionSets.find((set) => set.id === questionSetId)?.questionCount ?? 0, groups.length)}
+        disabled={submitting}
+        onChange={setRankingRule}
+      />
 
       {error === null ? null : (
         <div id={ids.error}>

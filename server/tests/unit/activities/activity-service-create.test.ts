@@ -66,6 +66,15 @@ describe('ActivityService.create（FR-005～FR-010）', () => {
     expect(repository.saved.get(summary.id)).toEqual(activity);
   });
 
+  it('排名規則：省略時為純速度，帶均分上限時為均分上限；建立時的選擇不寫更改紀錄（005 FR-001）', async () => {
+    const { service, repository } = setup();
+    const speed = service.getById((await service.create(request())).id);
+    expect(speed).toMatchObject({ rankingRule: 'speed', rankingRuleChanges: [] });
+    const cap = service.getById((await service.create(request({ rankingRule: 'cap' }))).id);
+    expect(cap).toMatchObject({ rankingRule: 'cap', rankingRuleChanges: [], revision: 1 });
+    expect(repository.saved.get(cap!.id)?.rankingRule).toBe('cap');
+  });
+
   it('複製題目集內容：之後修改題目集不影響活動', async () => {
     const { service, questionSets } = setup();
     const summary = await service.create(request());

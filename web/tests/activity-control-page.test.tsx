@@ -242,6 +242,15 @@ describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
     expect(within(matrix()!).getByText('CPU')).toBeTruthy();
   });
 
+  it('排名規則（005 tasks T018）：準備中可以選，搶答中只顯示目前的規則', async () => {
+    const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot() }));
+    const group = await screen.findByRole('group', { name: '排名規則' });
+    expect(within(group).getAllByRole('radio')).toHaveLength(2);
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'running', rankingRule: { id: 'cap', cap: 1 } })));
+    expect(screen.queryByRole('group', { name: '排名規則' })).toBeNull();
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 1 題）')).toBeTruthy();
+  });
+
   it('準備中與搶答中顯示「在學生頁顯示題目敘述」開關，已結束時不顯示', async () => {
     const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot() }));
     expect(await screen.findByRole('switch', { name: '在學生頁顯示題目敘述' })).toBeTruthy();

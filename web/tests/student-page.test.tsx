@@ -182,6 +182,22 @@ describe('學生頁面（User Story 2）', () => {
     expect(screen.queryByRole('list', { name: '本回合的題目' })).toBeNull();
   });
 
+  it('準備中與搶答中顯示本次活動的排名規則，快照的規則改變時跟著改變（005 FR-003）', async () => {
+    writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
+    stubFetch(() => 'network-error');
+    renderStudent();
+    const socket = await connect(joinOk);
+    expect(await screen.findByText('排名規則：純速度')).toBeTruthy();
+    act(() => {
+      socket.fire('student:snapshot', studentSnapshot('g1', { revision: 2, rankingRule: { id: 'cap', cap: 2 } }));
+    });
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 2 題）')).toBeTruthy();
+    act(() => {
+      socket.fire('student:snapshot', studentSnapshot('g1', { phase: 'running', revision: 3, rankingRule: { id: 'cap', cap: 2 } }));
+    });
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 2 題）')).toBeTruthy();
+  });
+
   it('搶答中顯示本回合的全部題目，每題一張作答卡片，題組標示小題數（FR-018、003 US1）', async () => {
     writeStudentIdentity({ code: 'K7M2QX', activityId: ACTIVITY_ID, groupId: 'g1', participantId: '01'.repeat(16) });
     stubFetch(() => 'network-error');
