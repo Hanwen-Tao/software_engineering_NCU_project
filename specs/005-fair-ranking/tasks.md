@@ -117,14 +117,14 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] 寫 `server/tests/unit/buzzing/cap-rule.test.ts`（用 `server/tests/helpers/event-sample.ts` 產生事件）：範例在均分上限下第 1、2 題第 1 組成功、第 3 題第 1 組跳過（`position` 1、`finalPosition` null、`note` 為跳過與 `cap` 2）由第 2 組遞補（`position` 2、`finalPosition` 1、`note` 為遞補 `['g1']`）、第 4 題第 2 組成功，同一份事件以 `speedRule` 執行是第 1 組成功第 1～3 題（SC-001）；US2 情境 3（5 題 2 組）、情境 4（3 題 3 組，第 2 題 `winner` 為 null、`noWinnerReason` 為 `{ all-skipped, ['g1'], 1 }`）、情境 6（2 題 2 組，先送第 2 題）結果與 spec 相同（SC-002）；情境 5：T2 的第 2 題是題組，成功後該組只加 1 題；Clarifications：第 1 組達上限後送出第 2 組已經成功的題目 → 第 1 組那一筆跳過、沒有最終順位，排在它後面的第 3 組最終順位減 1；被拒收的提交不參與（拒收的那一筆不會讓該組成功或被跳過）；沒有人作答的題目算在題數內（4 題只有 2 題有人作答時上限仍是 ⌈4 ÷ 2⌉）；組數多於題數時上限為 1；排在成功組之後、沒有被跳過的提交 `success` 為 false、`note` 為 null、照常有最終順位；輸入的事件陣列沒有被修改；同一份事件重算 100 次結果完全相同（SC-003）
-- [ ] T026 [P] [US2] 在 `cap-rule.test.ts` 加入性質測試（R-12，`seeded-random.ts`）：以 200 個種子各產生一組隨機事件序列（2～10 組、1～20 題、每組每題最多一筆被接受、夾雜被拒收的提交），每一組都確認：每組成功題數不超過 `capFor`、每題最多一個成功組、成功組的 `finalPosition` 是 1、被跳過的提交 `finalPosition` 為 null 且 `note.kind` 是 `skipped`、成功且 `position` 大於 1 的提交 `note.kind` 是 `substitute` 且 `skippedGroupIds` 等於排在它前面的組、有提交但沒有成功組的題目 `noWinnerReason` 列出全部送出的組、沒有任何組達到上限時結果與 `speedRule` 相同；失敗時訊息印出種子
-- [ ] T027 [P] [US2] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入：活動的 `rankingRule` 為 `cap` 時 `teacherAnswers` 依均分上限計算成功組（範例的第 3 題 `winnerGroupId` 為 `g2`）；`rankingRule` 為 `speed` 時與 003 相同
+- [X] T025 [P] [US2] 寫 `server/tests/unit/buzzing/cap-rule.test.ts`（用 `server/tests/helpers/event-sample.ts` 產生事件）：範例在均分上限下第 1、2 題第 1 組成功、第 3 題第 1 組跳過（`position` 1、`finalPosition` null、`note` 為跳過與 `cap` 2）由第 2 組遞補（`position` 2、`finalPosition` 1、`note` 為遞補 `['g1']`）、第 4 題第 2 組成功，同一份事件以 `speedRule` 執行是第 1 組成功第 1～3 題（SC-001）；US2 情境 3（5 題 2 組）、情境 4（3 題 3 組，第 2 題 `winner` 為 null、`noWinnerReason` 為 `{ all-skipped, ['g1'], 1 }`）、情境 6（2 題 2 組，先送第 2 題）結果與 spec 相同（SC-002）；情境 5：T2 的第 2 題是題組，成功後該組只加 1 題；Clarifications：第 1 組達上限後送出第 2 組已經成功的題目 → 第 1 組那一筆跳過、沒有最終順位，排在它後面的第 3 組最終順位減 1；被拒收的提交不參與（拒收的那一筆不會讓該組成功或被跳過）；沒有人作答的題目算在題數內（4 題只有 2 題有人作答時上限仍是 ⌈4 ÷ 2⌉）；組數多於題數時上限為 1；排在成功組之後、沒有被跳過的提交 `success` 為 false、`note` 為 null、照常有最終順位；輸入的事件陣列沒有被修改；同一份事件重算 100 次結果完全相同（SC-003）
+- [X] T026 [P] [US2] 在 `cap-rule.test.ts` 加入性質測試（R-12，`seeded-random.ts`）：以 200 個種子各產生一組隨機事件序列（2～10 組、1～20 題、每組每題最多一筆被接受、夾雜被拒收的提交），每一組都確認：每組成功題數不超過 `capFor`、每題最多一個成功組、成功組的 `finalPosition` 是 1、被跳過的提交 `finalPosition` 為 null 且 `note.kind` 是 `skipped`、成功且 `position` 大於 1 的提交 `note.kind` 是 `substitute` 且 `skippedGroupIds` 等於排在它前面的組、有提交但沒有成功組的題目 `noWinnerReason` 列出全部送出的組、沒有任何組達到上限時結果與 `speedRule` 相同；失敗時訊息印出種子
+- [X] T027 [P] [US2] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入：活動的 `rankingRule` 為 `cap` 時 `teacherAnswers` 依均分上限計算成功組（範例的第 3 題 `winnerGroupId` 為 `g2`）；`rankingRule` 為 `speed` 時與 003 相同
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] 建立 `server/src/buzzing/ranking/cap-rule.ts`（R-03）：`capRule: RankingRule`，`id: 'cap'`；`cap = capFor(questionNumbers.length, groups.length)`；被接受的提交依 `seq` 排序後逐筆處理（`wins` 與 `winner` 兩個 Map），再依題目產生 `entries`（原始順位、最終順位、`success`、`note`）與 `noWinnerReason`；純函式，不讀時間、不修改輸入；註解寫明處理順序是跨題目依序號（US2 情境 6）與 Clarifications 的讀法
-- [ ] T029 [US2] 修改 `server/src/buzzing/ranking/index.ts`：`rankingRuleFor(activity)` 依 `activity.rankingRule` 回傳 `capRule` 或 `speedRule`；匯出 `capRule`；更新註解（004 以 `rankingRuleFor(activity).rank(...)` 取得結果，R-11）
+- [X] T028 [US2] 建立 `server/src/buzzing/ranking/cap-rule.ts`（R-03）：`capRule: RankingRule`，`id: 'cap'`；`cap = capFor(questionNumbers.length, groups.length)`；被接受的提交依 `seq` 排序後逐筆處理（`wins` 與 `winner` 兩個 Map），再依題目產生 `entries`（原始順位、最終順位、`success`、`note`）與 `noWinnerReason`；純函式，不讀時間、不修改輸入；註解寫明處理順序是跨題目依序號（US2 情境 6）與 Clarifications 的讀法
+- [X] T029 [US2] 修改 `server/src/buzzing/ranking/index.ts`：`rankingRuleFor(activity)` 依 `activity.rankingRule` 回傳 `capRule` 或 `speedRule`；匯出 `capRule`；更新註解（004 以 `rankingRuleFor(activity).rank(...)` 取得結果，R-11）
 
 **Checkpoint**：US2 的測試通過；性質測試 200 組全部通過；均分上限的活動在老師矩陣的成功組依規則計算
 
@@ -140,13 +140,13 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入：均分上限、範例的事件下，第 3 題的兩格依序為 `{ g1, position 1, finalPosition null, skipped true, note「第 1 組已達上限 2 題」}`、`{ g2, position 2, finalPosition 1, skipped false, note「遞補：第 1 組已達上限」}`；只送到序號 5 時第 3 題的 `noWinnerNote` 為「唯一送出的第 1 組已達上限 2 題」；組名是「紅隊」「藍隊」時說明使用組名（FR-011、SC-005 的資料部分）
-- [ ] T031 [P] [US3] 在 `web/tests/answer-matrix.test.tsx` 加入：被跳過的格子顯示「已達上限（跳過）」標籤與說明，不只靠顏色；遞補成功的格子顯示「第 2 位」「最終第 1 位」「成功」與說明；最終順位等於原始順位時不顯示「最終第 m 位」；`noWinnerNote` 不是 null 時成功組欄顯示「—」與原因；純速度的快照畫面與 003 相同（沒有任何新的文字）
-- [ ] T032 [P] [US3] 寫 `server/tests/integration/fairness-judging.test.ts`（真實 Socket.IO）：T2、2 組、均分上限；第 1、2 組各兩個學生連線與一個大螢幕連線記錄收到的全部內容；依範例送出 → 老師矩陣的成功組依序是 `g1、g1、g2、g2`，第 3 題兩格的 `finalPosition`、`skipped`、`note` 與 T030 相同；第 1 組送出第 3 題時，第 1 組學生收到的快照中沒有 `finalPosition`、`skipped`、`note`、`noWinnerNote` 欄位，也沒有「已達上限」「遞補」的字串（FR-013）；大螢幕收到的內容同樣沒有；按「結束」後老師矩陣保留同樣的內容；把 003 的 `server/tests/integration/buzzing-scale.test.ts` 改成純速度與均分上限各跑一次，均分上限下每筆被接受的提交仍在 1 秒內出現在老師與同組頁面（plan Performance Goals）
+- [X] T030 [P] [US3] 在 `server/tests/unit/buzzing/answer-views.test.ts` 加入：均分上限、範例的事件下，第 3 題的兩格依序為 `{ g1, position 1, finalPosition null, skipped true, note「第 1 組已達上限 2 題」}`、`{ g2, position 2, finalPosition 1, skipped false, note「遞補：第 1 組已達上限」}`；只送到序號 5 時第 3 題的 `noWinnerNote` 為「唯一送出的第 1 組已達上限 2 題」；組名是「紅隊」「藍隊」時說明使用組名（FR-011、SC-005 的資料部分）
+- [X] T031 [P] [US3] 在 `web/tests/answer-matrix.test.tsx` 加入：被跳過的格子顯示「已達上限（跳過）」標籤與說明，不只靠顏色；遞補成功的格子顯示「第 2 位」「最終第 1 位」「成功」與說明；最終順位等於原始順位時不顯示「最終第 m 位」；`noWinnerNote` 不是 null 時成功組欄顯示「—」與原因；純速度的快照畫面與 003 相同（沒有任何新的文字）
+- [X] T032 [P] [US3] 寫 `server/tests/integration/fairness-judging.test.ts`（真實 Socket.IO）：T2、2 組、均分上限；第 1、2 組各兩個學生連線與一個大螢幕連線記錄收到的全部內容；依範例送出 → 老師矩陣的成功組依序是 `g1、g1、g2、g2`，第 3 題兩格的 `finalPosition`、`skipped`、`note` 與 T030 相同；第 1 組送出第 3 題時，第 1 組學生收到的快照中沒有 `finalPosition`、`skipped`、`note`、`noWinnerNote` 欄位，也沒有「已達上限」「遞補」的字串（FR-013）；大螢幕收到的內容同樣沒有；按「結束」後老師矩陣保留同樣的內容；把 003 的 `server/tests/integration/buzzing-scale.test.ts` 改成純速度與均分上限各跑一次，均分上限下每筆被接受的提交仍在 1 秒內出現在老師與同組頁面（plan Performance Goals）
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] 修改 `web/src/pages/teacher/AnswerMatrix.tsx`（R-10）：被跳過的格子顯示「已達上限（跳過）」標籤（文字加邊框，不只靠顏色）與說明；`finalPosition` 不是 null 且不等於 `position` 時在「第 n 位」後面顯示「最終第 m 位」；成功的格子有 `note` 時在「成功」旁顯示說明；成功組欄在 `winnerGroupId` 為 null 且 `noWinnerNote` 不是 null 時顯示「—」與原因；表格說明文字補上均分上限的意思；文字放在 `web/src/pages/teacher/messages.ts` 的 `ANSWER_MATRIX_MESSAGES`
+- [X] T033 [US3] 修改 `web/src/pages/teacher/AnswerMatrix.tsx`（R-10）：被跳過的格子顯示「已達上限（跳過）」標籤（文字加邊框，不只靠顏色）與說明；`finalPosition` 不是 null 且不等於 `position` 時在「第 n 位」後面顯示「最終第 m 位」；成功的格子有 `note` 時在「成功」旁顯示說明；成功組欄在 `winnerGroupId` 為 null 且 `noWinnerNote` 不是 null 時顯示「—」與原因；表格說明文字補上均分上限的意思；文字放在 `web/src/pages/teacher/messages.ts` 的 `ANSWER_MATRIX_MESSAGES`
 
 **Checkpoint**：三個 P1 完成，可以展示「選均分上限 → 依範例送出 → 老師矩陣顯示跳過與遞補」；學生看不到任何跳過資料有自動測試證明
 
@@ -160,12 +160,12 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ### Tests for User Story 4
 
-- [ ] T034 [P] [US4] 在 `server/tests/integration/fairness-judging.test.ts` 加入重新啟動的測試：依範例送出、按「結束」後記下老師矩陣，`harness.restart()` 後老師重新連線取得的 `rankingRule` 與 `answers` 和重新啟動前完全相同（US4 情境 2、SC-003）
-- [ ] T035 [P] [US4] 在 `server/tests/unit/activities/json-file-activity-repository.test.ts` 加入：把 2 版的活動檔（003 建立，沒有規則欄位）放進資料夾，`loadAll` 讀回為 3 版純速度、紀錄為空；更改規則後保存，檔案是 3 版、`rankingRule` 與紀錄都在；規則更改紀錄不合法（例如最後一筆與 `rankingRule` 不同）的活動檔被略過並列在 `skippedFiles`
+- [X] T034 [P] [US4] 在 `server/tests/integration/fairness-judging.test.ts` 加入重新啟動的測試：依範例送出、按「結束」後記下老師矩陣，`harness.restart()` 後老師重新連線取得的 `rankingRule` 與 `answers` 和重新啟動前完全相同（US4 情境 2、SC-003）
+- [X] T035 [P] [US4] 在 `server/tests/unit/activities/json-file-activity-repository.test.ts` 加入：把 2 版的活動檔（003 建立，沒有規則欄位）放進資料夾，`loadAll` 讀回為 3 版純速度、紀錄為空；更改規則後保存，檔案是 3 版、`rankingRule` 與紀錄都在；規則更改紀錄不合法（例如最後一筆與 `rankingRule` 不同）的活動檔被略過並列在 `skippedFiles`
 
 ### Implementation for User Story 4
 
-- [ ] T036 [US4] 確認 T034、T035 通過；若有失敗，修正 `shared/src/activity.ts` 的升級或 `cap-rule.ts`（規則必須只依賴輸入）。本 story 的實作大部分在 T004、T028，這裡只補齊測試與修正
+- [X] T036 [US4] 確認 T034、T035 通過；若有失敗，修正 `shared/src/activity.ts` 的升級或 `cap-rule.ts`（規則必須只依賴輸入）。本 story 的實作大部分在 T004、T028，這裡只補齊測試與修正
 
 **Checkpoint**：四個 user story 都可以獨立操作；SC-001～SC-004 都有自動測試
 

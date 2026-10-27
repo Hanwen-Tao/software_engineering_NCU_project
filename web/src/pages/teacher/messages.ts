@@ -61,6 +61,12 @@ export const ANSWER_MATRIX_MESSAGES = {
   position: (position: number) => `第 ${position} 位`,
   success: '成功',
   notSubmitted: '還沒送出',
+  /** 005：均分上限下被跳過的提交（文字加邊框，不只靠顏色）。 */
+  skipped: '已達上限（跳過）',
+  /** 005：最終順位與原始順位不同時顯示。 */
+  finalPosition: (position: number) => `最終第 ${position} 位`,
+  /** 005：只在均分上限的活動顯示，說明跳過、遞補與最終順位。 */
+  capNote: (cap: number) => `均分上限：每組最多成功 ${cap} 題。已達上限的組標示「已達上限（跳過）」，由後面的組遞補；「最終第 m 位」不計被跳過的組。`,
 };
 
 /** 排名規則的選擇（005 FR-001～FR-003、research R-10）；規則名稱來自 shared 的 `RANKING_RULE_LABELS`。 */
