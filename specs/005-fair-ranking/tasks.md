@@ -173,12 +173,12 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T037 [P] 修改 `e2e/helpers/activity.ts` 的 `createActivity(page, name, options?)`：選項 `groupCount`（刪掉多出的組別）與 `rankingRule`（`'speed' | 'cap'`），沒有帶時行為不變；寫 `e2e/fairness.spec.ts`：老師以 T2、2 組、均分上限建立活動；第 1、2 組學生頁與大螢幕都顯示「排名規則：均分上限（每組最多成功 2 題）」；開始後依範例送出（每一步等「已送出」）；老師矩陣第 3 題第 1 組顯示「已達上限（跳過）」與「第 1 組已達上限 2 題」、第 2 組顯示「最終第 1 位」與「遞補：第 1 組已達上限」，成功組欄依序是第 1 組、第 1 組、第 2 組、第 2 組；第 1 組學生頁沒有「已達上限」的文字；控制頁的規則只剩唯讀文字
-- [ ] T038 [P] 修改 `README.md` 的「頁面與老師 PIN」：`/teacher` 一列加入「建立活動時選擇排名規則（純速度或均分上限）」，`/student` 與大螢幕說明會顯示規則
-- [ ] T039 [P] 修改 `docs/traceability.md`：E2、E3、D4、D7、D11、D12、R4、R9 的列加入 005 的 FR、程式位置、自動測試與人工測試編號（E3、D7 的子功能欄已有 005，補上其他欄位）
-- [ ] T040 [P] 建立 `docs/manual-tests/005-fair-ranking.md`：依 quickstart 情境 A～H 列出步驟、預期結果、實際結果與截圖欄位（格式同 `docs/manual-tests/003-buzzing.md`）；情境 G 註明在 004 驗收
-- [ ] T041 寫 `specs/005-fair-ranking/diagram-verification.md`（憲章原則十）：逐一比對三張圖與實作（plan「圖與程式的對照」），列出差異與處理方式
-- [ ] T042 執行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`、`npm run check:secrets` 全部通過；001～003 的測試數量與 T001 相同（只多了新的測試）；`fairness-rule.test.ts` 與 `fairness-judging.test.ts` 連續執行 5 次都通過
+- [X] T037 [P] 修改 `e2e/helpers/activity.ts` 的 `createActivity(page, name, options?)`：選項 `groupCount`（刪掉多出的組別）與 `rankingRule`（`'speed' | 'cap'`），沒有帶時行為不變；寫 `e2e/fairness.spec.ts`：老師以 T2、2 組、均分上限建立活動；第 1、2 組學生頁與大螢幕都顯示「排名規則：均分上限（每組最多成功 2 題）」；開始後依範例送出（每一步等「已送出」）；老師矩陣第 3 題第 1 組顯示「已達上限（跳過）」與「第 1 組已達上限 2 題」、第 2 組顯示「最終第 1 位」與「遞補：第 1 組已達上限」，成功組欄依序是第 1 組、第 1 組、第 2 組、第 2 組；第 1 組學生頁沒有「已達上限」的文字；控制頁的規則只剩唯讀文字
+- [X] T038 [P] 修改 `README.md` 的「頁面與老師 PIN」：`/teacher` 一列加入「建立活動時選擇排名規則（純速度或均分上限）」，`/student` 與大螢幕說明會顯示規則
+- [X] T039 [P] 修改 `docs/traceability.md`：E2、E3、D4、D7、D11、D12、R4、R9 的列加入 005 的 FR、程式位置、自動測試與人工測試編號（E3、D7 的子功能欄已有 005，補上其他欄位）
+- [X] T040 [P] 建立 `docs/manual-tests/005-fair-ranking.md`：依 quickstart 情境 A～H 列出步驟、預期結果、實際結果與截圖欄位（格式同 `docs/manual-tests/003-buzzing.md`）；情境 G 註明在 004 驗收
+- [X] T041 寫 `specs/005-fair-ranking/diagram-verification.md`（憲章原則十）：逐一比對三張圖與實作（plan「圖與程式的對照」），列出差異與處理方式
+- [X] T042 執行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`、`npm run check:secrets` 全部通過；001～003 的測試數量與 T001 相同（只多了新的測試）；`fairness-rule.test.ts` 與 `fairness-judging.test.ts` 連續執行 5 次都通過
 - [ ] T043 匯出各 Phase 的 AI 對話紀錄到 `docs/ai-logs/005/`（檔名 `2026-MM-DD-claude-implement-<階段>.md`），提交前以 `npm run check:secrets` 檢查，並確認沒有代理連接埠、PEM 標記、個人資料
 
 ---

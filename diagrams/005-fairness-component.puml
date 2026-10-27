@@ -8,7 +8,7 @@ actor "老師" as Teacher
 package "老師畫面" {
   [建立活動\n（排名規則：純速度／均分上限，即時顯示上限）] as CreatePage
   [控制頁的規則選擇\n（準備中可改；之後唯讀）] as RuleControl
-  [作答矩陣（003）\n（已達上限、最終順位、遞補說明）] as MatrixPage
+  [作答矩陣（003）\n（已達上限、最終順位、遞補說明、\n沒有成功組的原因）] as MatrixPage
 }
 
 package "學生、大螢幕畫面（002、003）" #EEF5FF {
@@ -48,6 +48,7 @@ Teacher --> MatrixPage
 
 CreatePage --> ActivityService : 建立活動（HTTP，附規則；省略時為純速度）
 CreatePage ..> CapCalc
+RuleControl ..> CapCalc : 選項說明的上限
 RuleControl --> Channel : 更改規則
 Channel --> RuleService : 只接受老師連線
 RuleService --> ActivityService : 在該活動的佇列內處理\n（與「開始」共用；不在準備中就拒絕）
@@ -67,6 +68,8 @@ Channel --> MatrixPage : 原始順位、最終順位、跳過、說明
 Channel --> RuleControl : 目前規則與上限
 Channel --> StudentPage : 只有規則名稱與上限
 Channel --> ScreenPage : 只有規則名稱與上限
+StudentPage ..> NoteText : 「排名規則：…」
+ScreenPage ..> NoteText : 「排名規則：…」
 
 Results ..> Judge : 結束後讀取結果
 Results ..> NoteText : 同樣的說明句子

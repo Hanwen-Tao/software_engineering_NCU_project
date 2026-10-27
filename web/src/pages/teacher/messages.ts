@@ -75,7 +75,7 @@ export const RANKING_RULE_MESSAGES = {
   speed: '每題最先送出的組成功（預設）。',
   cap: (cap: number) => `每組最多成功 ${cap} 題，已達上限的組由後面的組遞補。`,
   /** 準備中才能更改。 */
-  changeNote: '規則只能在「準備中」更改，按「開始」後就固定。',
+  changeNote: '按「開始」後規則就固定，不能再更改。',
   /** 開始後只顯示目前的規則。 */
   current: (text: string) => `排名規則：${text}`,
   noResponse: {
