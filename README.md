@@ -16,6 +16,7 @@ NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的�
 | 技術驗證紀錄（plan 之前先做的小實驗與結論） | [docs/team/技術驗證紀錄.md](docs/team/技術驗證紀錄.md) |
 | Demo 影片與繳交規劃（影片分鏡、繳交表單、送出前檢查） | [docs/team/Demo與繳交規劃.md](docs/team/Demo與繳交規劃.md) |
 | OpenSpec 組起步指南（六個 change 的提示詞與跨組對照） | [docs/team/OpenSpec組起步指南.md](docs/team/OpenSpec組起步指南.md) |
+| 實作方法與心得（繳交表單的系統簡述與實作方法草稿） | [docs/team/實作方法與心得.md](docs/team/實作方法與心得.md) |
 | SpecKit 開發手冊 | [docs/team/SpecKit開發手冊.md](docs/team/SpecKit開發手冊.md) |
 | 各步驟提示詞草稿（含 001～006 的 specify 提示詞） | [docs/team/SpecKit提示詞草稿.md](docs/team/SpecKit提示詞草稿.md) |
 | 期末專題研究與方案建議 | [docs/team/期末專題研究與方案建議.md](docs/team/期末專題研究與方案建議.md) |
