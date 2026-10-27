@@ -29,10 +29,17 @@ interface "排名規則（003、005）\nRankingRule" as RankingRule {
 }
 
 class "計時設定\nTimerSetting" as TimerSetting {
-  時限（不限時時為空）
+  時限（不限時時為空；30 秒～60 分鐘）
   開始時間（伺服器時間）
   結束時間點（伺服器時間）
   +剩餘時間(伺服器目前時間)
+  +延長(秒數)
+}
+
+class "延長紀錄\nTimerExtension" as Extension {
+  延長多少（30 秒的倍數）
+  伺服器時間
+  老師頁面
 }
 
 class "自動結束\nAutoEnd" as AutoEnd {
@@ -47,6 +54,7 @@ Judgment --> "1" Submission : 某組某題被接受的提交
 Judgment ..> JudgmentState : 依序計算
 RankingRule ..> JudgmentState : 被判錯的提交沒有成功資格
 Activity "1" *-- "0..1" TimerSetting
+TimerSetting "1" *-- "0..*" Extension : 結束時間點往後移
 TimerSetting ..> AutoEnd : 到達結束時間點時產生
 AutoEnd ..> Activity : 切換到已結束
 
@@ -56,7 +64,8 @@ note right of Judgment
 end note
 
 note bottom of TimerSetting
-  只在「開始」時設定；
+  「開始」時設定，以 30 秒為單位；搶答中只能延長，
+  延長後的總時限不超過 60 分鐘；
   晚於或等於結束時間點收到的提交一律拒收（E4-2）。
 end note
 @enduml

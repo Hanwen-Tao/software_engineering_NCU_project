@@ -28,14 +28,24 @@ par 1 秒內送達
 end
 JudgeService --> UI : 已匯出過 → 提醒「結果已變更，請重新匯出」
 
-== 倒數歸零自動結束 ==
+== 倒數、延長與歸零自動結束 ==
 Teacher -> UI : 按「開始」，設定時限 1 分鐘
 UI -> Activity : 開始（時限 1 分鐘）
 Activity -> Timer : 結束時間點 = 開始時間 + 1 分鐘
 Activity -> Channel : 搶答中、結束時間點、伺服器時間
 Channel -> Others : 顯示倒數（依伺服器時間計算）
-...1 分鐘後...
-Timer -> Timer : 到達結束時間點
+...剩 20 秒...
+Teacher -> UI : 按「延長」，選擇 1 分鐘
+UI -> Activity : 延長（1 分鐘）
+Activity -> Timer : 總時限不超過 60 分鐘？
+Timer --> Activity : 是，結束時間點往後移 1 分鐘
+Activity -> Channel : 新的結束時間點、伺服器時間
+par 1 秒內送達
+  Channel -> UI : 倒數更新（約 1 分 20 秒）
+  Channel -> Others : 倒數更新
+end
+...1 分 20 秒後...
+Timer -> Timer : 到達新的結束時間點
 Timer -> Activity : 自動結束（時間到）
 Activity -> Channel : 已結束
 par 1 秒內送達

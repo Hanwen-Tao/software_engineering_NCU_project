@@ -7,7 +7,8 @@ actor "老師" as Teacher
 
 package "老師畫面" {
   [結果頁\n（判錯、取消判錯、重新匯出提醒）] as ResultPage
-  [開始確認對話框\n（不限時／設定時限）] as StartDialog
+  [開始確認對話框\n（不限時／30 秒～60 分鐘）] as StartDialog
+  [倒數延長\n（以 30 秒為單位）] as ExtendControl
 }
 
 package "各頁面（002、004）" #EEF5FF {
@@ -31,6 +32,7 @@ database "本機資料\n（活動、計時設定、事件紀錄）" as LocalData
 
 Teacher --> ResultPage
 Teacher --> StartDialog
+Teacher --> ExtendControl
 
 ResultPage --> JudgeService : 判錯、取消判錯
 JudgeService --> ActivityService : 是否已結束
@@ -43,7 +45,8 @@ JudgeService --> Channel : 新結果
 Channel --> Views
 
 StartDialog --> ActivityService : 開始（時限）
-ActivityService --> Timer : 設定結束時間點
+ExtendControl --> ActivityService : 延長（只限搶答中、只限老師）
+ActivityService --> Timer : 設定或往後移結束時間點\n（總時限不超過 60 分鐘）
 Timer --> Clock
 Timer --> ActivityService : 到點自動結束
 Pipeline --> Timer : 收到時間是否晚於結束時間點
