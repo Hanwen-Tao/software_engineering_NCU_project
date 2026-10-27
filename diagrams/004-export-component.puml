@@ -15,11 +15,11 @@ package "老師畫面" {
 }
 
 package "學生畫面" {
-  [結果畫面] as StudentResult
+  [結果畫面\n（成功組與答案、其他組只顯示順位）] as StudentResult
 }
 
 package "大螢幕畫面" {
-  [搶答中：每題已送出組數\n已結束：成功組與答案] as ScreenResult
+  [搶答中：每題已送出組數\n已結束：與學生結果畫面相同] as ScreenResult
 }
 
 package "伺服器" {
@@ -64,7 +64,7 @@ ResultService --> Judge : 每題順位與成功組
 Judge --> EventLog
 Fairness ..> Judge : 替換排名規則
 Judging ..> Judge : 判錯後重新計算
-ResultService --> Channel : 結果與已送出組數
+ResultService --> Channel : 結果與已送出組數\n（學生與大螢幕版不含非成功組的答案）
 Channel --> TeacherResult
 Channel --> StudentResult
 Channel --> ScreenResult

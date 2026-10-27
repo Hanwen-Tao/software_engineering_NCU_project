@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -34,6 +34,9 @@
 - 第一次驗證（2026-10-22，specify 後）：15/16 通過。未通過的是「No [NEEDS CLARIFICATION] markers remain」：
   FR-002（學生與大螢幕的結果畫面要顯示所有組別的答案，還是只顯示成功組的答案）共同需求基準沒有規定，
   由使用者在 `/speckit-clarify` 回答。
+- 第二次驗證（2026-10-27，clarify 後）：16/16 通過。FR-002 依使用者 10/23 在決策卡片上的選擇（基準 v0.6 R8）改寫：
+  學生與大螢幕的結果畫面每題只顯示成功組與答案，其他組只顯示順位；另依 005、006 的 spec 補上「有提交但沒有成功組」的標示
+  （FR-001、Edge Cases）。組件圖的學生結果畫面、大螢幕結果與即時通道標籤已同步修改並重新產生 PNG。
 - 每條功能需求都標了共同需求基準的來源編號（R4、R5、R8、R9、R10、E2、E3、E4-3、E4-4、Q7、Q11、Q12、Q13、D12）；
   寫回位置不得寫死、金鑰保護、繁體中文等憲章本身的規定放在「憲章約束」，不算功能需求（憲章原則一）。
 - 「Google 試算表」「.xlsx」「CSV」「Excel」是共同需求基準中使用者看得到的產品與檔案格式（R5、E2、E4-4），
