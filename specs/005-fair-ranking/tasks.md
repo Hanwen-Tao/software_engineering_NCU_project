@@ -179,7 +179,7 @@ Approve 之後，本子功能才可以合併到 main；implement 可以在勾選
 - [X] T040 [P] 建立 `docs/manual-tests/005-fair-ranking.md`：依 quickstart 情境 A～H 列出步驟、預期結果、實際結果與截圖欄位（格式同 `docs/manual-tests/003-buzzing.md`）；情境 G 註明在 004 驗收
 - [X] T041 寫 `specs/005-fair-ranking/diagram-verification.md`（憲章原則十）：逐一比對三張圖與實作（plan「圖與程式的對照」），列出差異與處理方式
 - [X] T042 執行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`、`npm run check:secrets` 全部通過；001～003 的測試數量與 T001 相同（只多了新的測試）；`fairness-rule.test.ts` 與 `fairness-judging.test.ts` 連續執行 5 次都通過
-- [ ] T043 匯出各 Phase 的 AI 對話紀錄到 `docs/ai-logs/005/`（檔名 `2026-MM-DD-claude-implement-<階段>.md`），提交前以 `npm run check:secrets` 檢查，並確認沒有代理連接埠、PEM 標記、個人資料
+- [X] T043 匯出各 Phase 的 AI 對話紀錄到 `docs/ai-logs/005/`（檔名 `2026-MM-DD-claude-implement-<階段>.md`），提交前以 `npm run check:secrets` 檢查，並確認沒有代理連接埠、PEM 標記、個人資料
 
 ---
 
