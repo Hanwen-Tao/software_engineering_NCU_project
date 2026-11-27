@@ -9,7 +9,7 @@
 
 ## 1. constitution（全專案一次）
 
-> 儲存庫裡已經有 `docs/共同需求基準.md`（v0.1 草稿）。建議大組確認改成 v1.0 後再跑這一步。
+> 儲存庫裡已經有 `docs/共同需求基準.md`（草稿）。建議大組確認改成 v1.0 後再跑這一步。
 
 ```text
 /speckit-constitution
@@ -31,7 +31,7 @@
 
 原則八：使用者體驗。介面使用繁體中文；每個錯誤都要有清楚且可據以行動的訊息；老師與大螢幕畫面必須適合教室投影。
 
-原則九：子功能與版本控制。系統拆分為多個子功能，每個子功能有獨立的 spec、plan、tasks，在獨立分支開發，經另一位組員審查 Pull Request 後才能合併到 main。commit 訊息必須標明子功能編號，例如 feat(001): ...。
+原則九：子功能與版本控制。系統拆分為多個子功能，每個子功能有獨立的 spec、plan、tasks，在獨立分支開發，經另一位組員審查 Pull Request 後才能合併到 main。commit 訊息必須標明子功能編號，例如 feat(001): ...。子功能的編號與名稱依 docs/team/開發路線圖.md 的固定名稱表，分支名稱與 specs 目錄名稱必須相同。
 
 原則十：圖表生成 (Diagram Generation)
 名稱：PlantUML 設計優先 (Design-First with PlantUML)
