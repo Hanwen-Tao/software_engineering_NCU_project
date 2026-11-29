@@ -346,3 +346,8 @@ Task: "activities/keyed-serial-queue.ts（T065）"
 
 - [X] T091 在 `server/tests/integration/realtime-sync.test.ts` 把階段同步的量測擴充為連續 3 個活動、每個活動「開始」「結束」兩次切換，老師與 2 組各 2 個學生連線（5 個頁面）加上大螢幕全部在 1 秒內收到新快照 per SC-001 (partial)
 - [X] T092 檢視大螢幕「準備中」顯示學生加入網址的 `JoinHint`（`web/src/pages/screen/ScreenPage.tsx`）：保留時在 plan.md 記錄理由（D5、憲章原則八）並在 `web/tests/screen-page.test.tsx` 補上本機位址不顯示、區網位址顯示的測試；不保留時移除 per US5 (unrequested)
+
+## Phase 10: 共同需求基準 v0.7 調整（2026-11-29）
+
+- [X] T093 合併 001 的 v0.7 版本（移除 `.xlsx` 上傳）：`ActivityService.create` 不再複製題目集原始檔，`Activity.sourceFile` 一律為 `null`；移除 `ActivityRepository.saveSourceFile` 與相關測試（T033、T035 的原始檔部分），`scripts/seed-question-set.mjs` 只放題目集 JSON
+- [X] T094 spec、plan、data-model、research、quickstart 與 requirements-quality checklist 改為引用 v0.7：大螢幕驗收情境依 E4-3 改寫；倒數（E4-2）註明延期

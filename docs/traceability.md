@@ -37,9 +37,9 @@
 | E1 | 題組：一起填完、一起送出 | 001（匯入）；003（送出） | 001 FR-012 | `server/src/guided-notes/parser/scan.ts`、`parser/index.ts`（題型） | `server/tests/unit/guided-notes/parser-scan.test.ts` › 題號格上下合併的題組 | `001-guided-notes-import.md` #2 | |
 | E2 | 匯出活動結果 CSV | 004；005（順位欄位） | | | | | |
 | E3 | 更公平的搶答順位機制 | 005 | | | | | |
-| E4-1 | 老師判錯遞補 | 006 | | | | | |
-| E4-2 | 倒數計時自動結束 | 006 | | | | | |
-| E4-3 | 大螢幕結果頁 | 002（大螢幕頁）；004；006（倒數） | 002 FR-028、FR-029 | `web/src/pages/screen/`、`server/src/activities/snapshots.ts`（`toScreenSnapshot`）、`server/src/realtime/activity-channel.ts`（`screen:watch`） | `server/tests/unit/activities/snapshots.test.ts` › 大螢幕版、`realtime-sync.test.ts` › screen:watch、`web/tests/screen-page.test.tsx`、`web/tests/screen-join-address.test.tsx`、`e2e/activity-session.spec.ts` › 完整流程 | `002-activity-session.md` #23、#24 | |
+| E4-1 | 老師判錯遞補（延期） | 暫緩（共同需求基準 v0.7） | — | — | — | — | — |
+| E4-2 | 倒數計時自動結束（延期） | 暫緩（共同需求基準 v0.7） | — | — | — | — | — |
+| E4-3 | 大螢幕結果頁 | 002（大螢幕頁）；004 | 002 FR-028、FR-029 | `web/src/pages/screen/`、`server/src/activities/snapshots.ts`（`toScreenSnapshot`）、`server/src/realtime/activity-channel.ts`（`screen:watch`） | `server/tests/unit/activities/snapshots.test.ts` › 大螢幕版、`realtime-sync.test.ts` › screen:watch、`web/tests/screen-page.test.tsx`、`web/tests/screen-join-address.test.tsx`、`e2e/activity-session.spec.ts` › 完整流程 | `002-activity-session.md` #23、#24 | |
 | E4-4 | .xlsx 備援（延期） | 暫緩 | — | — | `e2e/import-scope.spec.ts`（確認匯入頁沒有上傳控制項） | — | — |
 
 ## Guided Notes 解析與回寫規則（Q）
