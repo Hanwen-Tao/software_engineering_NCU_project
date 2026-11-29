@@ -5,7 +5,7 @@ import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { type DisplayError, ErrorMessage, toDisplayError } from '../../components/ErrorMessage';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { type ChannelError, useActivityChannel } from '../../realtime/useActivityChannel';
-import { newParticipantId } from '../../session/participant-id';
+import { newRandomId } from '../../session/random-id';
 import { clearStudentIdentity, readStudentIdentity, writeStudentIdentity } from '../../session/tab-storage';
 import { GroupPicker } from './GroupPicker';
 import { JoinForm } from './JoinForm';
@@ -37,7 +37,7 @@ export function StudentPage() {
   }
 
   function pick(activity: StudentActivityResponse, groupId: string) {
-    const identity: StudentIdentity = { code: activity.code, activityId: activity.activityId, groupId, participantId: newParticipantId() };
+    const identity: StudentIdentity = { code: activity.code, activityId: activity.activityId, groupId, participantId: newRandomId() };
     writeStudentIdentity(identity);
     setStep({ kind: 'joined', identity });
   }
@@ -59,6 +59,7 @@ export function StudentPage() {
 
 function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset: (error: DisplayError | null) => void }) {
   const channel = useActivityChannel({
+    // key 含組別：各組的版本號各自計算（003 research R-08），換組時要先清掉目前的快照與版本號。
     key: `${identity.activityId}:${identity.groupId}:${identity.participantId}`,
     snapshotEvent: 'student:snapshot',
     join: (socket: ClientSocket) =>
@@ -88,7 +89,7 @@ function JoinedView({ identity, onReset }: { identity: StudentIdentity; onReset:
   return (
     <div className="space-y-6">
       <ConnectionBanner status={channel.status} />
-      <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} />
+      <StudentPhaseView snapshot={channel.snapshot} onLeave={leave} socket={channel.socket} connected={channel.status === 'connected'} />
     </div>
   );
 }

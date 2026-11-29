@@ -11,7 +11,9 @@ import { useActivityChannel } from '../../realtime/useActivityChannel';
 import { readTeacherToken } from '../../session/tab-storage';
 import { CREATED_ACTIVITY_STATE_KEY } from './ActivityCreatePage';
 import { ACTIVITY_PAGE_MESSAGES } from './messages';
+import { AnswerMatrix } from './AnswerMatrix';
 import { PhaseControls } from './PhaseControls';
+import { QuestionTextToggle } from './QuestionTextToggle';
 
 /** 從建立頁帶過來的「剛建立的活動」；網址直接開啟或狀態格式不對時為 null。 */
 function readCreated(state: unknown): ActivitySummary | null {
@@ -61,7 +63,12 @@ export function ActivityControlPage() {
         snapshot={channel.snapshot}
         presence={presence ?? channel.snapshot.presence}
         notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
-        controls={<PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />}
+        controls={
+          <>
+            <PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
+            <QuestionTextToggle snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
+          </>
+        }
       />
     </div>
   );
@@ -115,20 +122,28 @@ function ControlView({ snapshot, presence, notice, controls }: { snapshot: Teach
           </ul>
           <p className="mt-2 text-slate-700">{ACTIVITY_PAGE_MESSAGES.presenceNote}</p>
         </div>
-        <div>
-          <h2 className="mb-3 text-xl font-bold">題目（{snapshot.round.questions.length} 題）</h2>
-          <p className="mb-2 text-slate-700">題目集：{snapshot.questionSetName}</p>
-          <ol className="space-y-2">
-            {snapshot.round.questions.map((question) => (
-              <li key={question.number} className="rounded border-2 border-slate-300 px-4 py-2">
-                <span className="font-bold">第 {question.number} 題</span>
-                <span className="ml-2">{question.type === 'single' ? '單題' : `題組（${question.subQuestionCount} 小題）`}</span>
-                {question.description === null ? null : <p className="mt-1 text-slate-700">{summarize(question.description)}</p>}
-              </li>
-            ))}
-          </ol>
-        </div>
+        {snapshot.phase === 'preparing' ? <QuestionList snapshot={snapshot} /> : null}
       </div>
+      {snapshot.phase === 'preparing' ? null : <AnswerMatrix snapshot={snapshot} />}
     </section>
+  );
+}
+
+/** 準備中：題目清單與題目敘述（002）；開始後改看「題 × 組」矩陣。 */
+function QuestionList({ snapshot }: { snapshot: TeacherSnapshot }) {
+  return (
+    <div>
+      <h2 className="mb-3 text-xl font-bold">題目（{snapshot.round.questions.length} 題）</h2>
+      <p className="mb-2 text-slate-700">題目集：{snapshot.questionSetName}</p>
+      <ol className="space-y-2">
+        {snapshot.round.questions.map((question) => (
+          <li key={question.number} className="rounded border-2 border-slate-300 px-4 py-2">
+            <span className="font-bold">第 {question.number} 題</span>
+            <span className="ml-2">{question.type === 'single' ? '單題' : `題組（${question.subQuestionCount} 小題）`}</span>
+            {question.description === null ? null : <p className="mt-1 text-slate-700">{summarize(question.description)}</p>}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

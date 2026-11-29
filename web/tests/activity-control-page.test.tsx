@@ -215,3 +215,37 @@ describe('ActivityControlPage 階段切換（FR-020、FR-021、User Story 3）',
     expect(socket.emitted.filter((item) => item.event === 'teacher:watch')).toHaveLength(2);
   });
 });
+
+describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
+  const matrix = () => screen.queryByRole('table');
+
+  it('準備中不顯示矩陣、顯示題目清單；搶答中與已結束顯示矩陣，已結束保留最後的內容', async () => {
+    const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot() }));
+    await screen.findByText('準備中');
+    expect(matrix()).toBeNull();
+    expect(screen.getByRole('heading', { name: '題目（2 題）' })).toBeTruthy();
+
+    const answers = [
+      { questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }] },
+      { questionNumber: 2, winnerGroupId: null, entries: [] },
+    ];
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'running' })));
+    expect(matrix()).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '題目（2 題）' })).toBeNull();
+    expect(within(matrix()!).queryByText('CPU')).toBeNull();
+
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 3, phase: 'running', answers })));
+    expect(within(matrix()!).getByText('CPU')).toBeTruthy();
+    expect(within(matrix()!).getByText('成功')).toBeTruthy();
+
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 4, phase: 'ended', answers })));
+    expect(within(matrix()!).getByText('CPU')).toBeTruthy();
+  });
+
+  it('準備中與搶答中顯示「在學生頁顯示題目敘述」開關，已結束時不顯示', async () => {
+    const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot() }));
+    expect(await screen.findByRole('switch', { name: '在學生頁顯示題目敘述' })).toBeTruthy();
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'ended' })));
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+});

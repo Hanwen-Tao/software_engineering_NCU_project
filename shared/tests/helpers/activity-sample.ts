@@ -5,7 +5,7 @@ const SHEET = '學習單';
 /** 一個最小但完整的活動（兩題、兩組、準備中），供 schema 與快照測試使用。 */
 export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: '7d1f3c2a-5b6e-4a8f-9c0d-1e2f3a4b5c6d',
     code: 'K7M2QX',
     name: '計算機概論學習單',
@@ -47,6 +47,7 @@ export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
       ],
     },
     sourceFile: '7d1f3c2a-5b6e-4a8f-9c0d-1e2f3a4b5c6d.source.xlsx',
+    questionTextToggles: [],
     ...overrides,
   };
 }

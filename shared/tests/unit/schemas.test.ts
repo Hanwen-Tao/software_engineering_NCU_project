@@ -210,7 +210,8 @@ describe('API 型別', () => {
       NOT_FOUND: 404,
       INTERNAL_ERROR: 500,
     });
-    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(25);
+    // 001 的 13 個、002 的 12 個、003 的 10 個。
+    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(35);
   });
 
   it('建立題目集：name 可省略，提供時去除前後空白', () => {

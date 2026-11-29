@@ -10,6 +10,7 @@ const TAIPEI_MINUTE = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
+  second: '2-digit',
   hourCycle: 'h23',
 });
 
@@ -27,4 +28,10 @@ export function formatTaipeiMinute(date: Date): string {
 export function formatTaipeiTime(date: Date): string {
   const parts = taipeiParts(date);
   return `${parts.hour}:${parts.minute}`;
+}
+
+/** `HH:mm:ss`，例如 14:07:01（003 學生頁的送出時間）。 */
+export function formatTaipeiSeconds(date: Date): string {
+  const parts = taipeiParts(date);
+  return `${parts.hour}:${parts.minute}:${parts.second}`;
 }

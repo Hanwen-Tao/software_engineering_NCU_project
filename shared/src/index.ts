@@ -1,4 +1,6 @@
 export * from './activity';
+export * from './answers';
+export * from './buzzing';
 export * from './cell-ref';
 export * from './guided-notes';
 export * from './question-set';

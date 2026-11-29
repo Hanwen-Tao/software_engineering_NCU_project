@@ -11,6 +11,8 @@ import type { Logger } from './logger';
 import { JsonFileQuestionSetRepository } from './question-sets/json-file-question-set-repository';
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
 import type { RandomInt } from './random';
+import { createBuzzingHandlers } from './buzzing/buzzing-handlers';
+import { BuzzingService } from './buzzing/buzzing-service';
 import { createActivityHandlers, registerActivityChannel } from './realtime/activity-channel';
 import { ActivityBroadcaster } from './realtime/broadcaster';
 import { PresenceTracker } from './realtime/presence';
@@ -94,6 +96,12 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
   const httpServer = createServer(built.app);
   const io = attachRealtime(httpServer, { teacherAuth: deps.teacherAuth, logger: deps.logger });
   built.broadcaster.attach(io);
-  registerActivityChannel(io, { logger: deps.logger, ...createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock }) });
+  const activityHandlers = createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock });
+  const buzzing = new BuzzingService({ activities: built.activities, presence: built.presence, clock: deps.clock, logger: deps.logger });
+  registerActivityChannel(io, {
+    logger: deps.logger,
+    handlers: { ...activityHandlers.handlers, ...createBuzzingHandlers({ buzzing, clock: deps.clock }) },
+    ...(activityHandlers.onDisconnect === undefined ? {} : { onDisconnect: activityHandlers.onDisconnect }),
+  });
   return { ...built, httpServer, io };
 }

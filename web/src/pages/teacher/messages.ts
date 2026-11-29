@@ -30,3 +30,25 @@ export const ACTIVITY_PAGE_MESSAGES = {
     hint: '請確認網路連線；連線恢復後畫面會自動顯示目前的階段，再決定要不要重按。',
   },
 };
+
+/** 學生頁的「顯示題目敘述」開關（003 FR-002）。 */
+export const QUESTION_TEXT_MESSAGES = {
+  label: '在學生頁顯示題目敘述',
+  on: '學生頁目前會顯示每題的題目敘述。',
+  off: '學生頁目前只顯示題號與小題，不顯示題目敘述。',
+  noResponse: {
+    message: '沒有收到伺服器的回應，不確定開關是否已經切換。',
+    hint: '請確認網路連線；連線恢復後畫面會顯示目前的設定。',
+  },
+};
+
+/** 老師的「題 × 組」矩陣（003 FR-019）。 */
+export const ANSWER_MATRIX_MESSAGES = {
+  title: '作答狀況（題 × 組）',
+  note: '每格是該組被接受的答案與順位；順位與成功組依伺服器收到的先後，「—」表示還沒送出。時間是台北時間。',
+  question: '題目',
+  winner: '成功組',
+  position: (position: number) => `第 ${position} 位`,
+  success: '成功',
+  notSubmitted: '還沒送出',
+};

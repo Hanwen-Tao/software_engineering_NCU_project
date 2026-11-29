@@ -25,8 +25,8 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
     round: {
       id: 'r1',
       questions: [
-        { number: 1, type: 'single', subQuestionCount: 1, description: '電腦的中央處理器英文縮寫是什麼？' },
-        { number: 2, type: 'group', subQuestionCount: 2, description: null },
+        { number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null], description: '電腦的中央處理器英文縮寫是什麼？' },
+        { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'], description: null },
       ],
     },
     revision: 1,
@@ -35,6 +35,11 @@ export function teacherSnapshot(overrides: Partial<TeacherSnapshot> = {}): Teach
     transitions: [],
     questionSetName: 'T2-group - 學習單',
     presence: { activityId: ACTIVITY_ID, online: { g1: 0, g2: 0, g3: 0, g4: 0 } },
+    showQuestionText: false,
+    answers: [
+      { questionNumber: 1, winnerGroupId: null, entries: [] },
+      { questionNumber: 2, winnerGroupId: null, entries: [] },
+    ],
     ...overrides,
   };
 }

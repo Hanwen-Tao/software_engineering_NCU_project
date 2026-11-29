@@ -16,7 +16,7 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
       { id: 'g1', order: 1, name: '第 1 組' },
       { id: 'g2', order: 2, name: '第 2 組' },
     ],
-    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1 }] },
+    round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }] },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     ...overrides,
@@ -170,6 +170,22 @@ describe('useActivityChannel（002 research R-04、R-10）', () => {
     fire('connect');
     await join.reply({ ok: true, snapshot: screenSnapshot({ code: 'P3R8ST', revision: 1 }) });
     expect(hook.result.current.snapshot).toMatchObject({ code: 'P3R8ST', revision: 1 });
+  });
+
+  it('學生改加入另一組（key 含組別）時先清掉快照與版本號，新組別的版本號比原本的小也會被採用（003 research R-08）', async () => {
+    const { hook, join, fire } = setup('activity-1:g1:participant');
+    fire('connect');
+    await join.reply({ ok: true, snapshot: screenSnapshot({ revision: 7 }) });
+    expect(hook.result.current.snapshot?.revision).toBe(7);
+
+    hook.rerender({ key: 'activity-1:g2:participant' });
+    expect(hook.result.current.snapshot).toBeNull();
+    fire('connect');
+    await join.reply({ ok: true, snapshot: screenSnapshot({ revision: 2 }) });
+    expect(hook.result.current.snapshot?.revision).toBe(2);
+    // 之後的廣播仍依新組別的版本號比較。
+    fire('screen:snapshot', screenSnapshot({ revision: 3, phase: 'running' }));
+    expect(hook.result.current.snapshot).toMatchObject({ revision: 3, phase: 'running' });
   });
 
   it('key 為 null 時不連線；卸載時關閉連線', () => {

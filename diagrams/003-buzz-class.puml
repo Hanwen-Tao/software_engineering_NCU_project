@@ -1,0 +1,113 @@
+@startuml 003-buzz-class
+skinparam defaultFontName "Microsoft JhengHei"
+hide empty members
+title 003 搶答作答與判定：類別圖（領域概念）
+
+class "活動（002）\nActivity" as Activity #EEF5FF {
+  目前階段
+  題目敘述切換紀錄
+  （目前設定 = 最後一筆，預設不顯示）
+}
+
+class "組別（002）\nGroup" as Group #EEF5FF
+class "回合題目（002）\nRoundQuestion" as RoundQuestion #EEF5FF {
+  題號
+  類型 : 單題／題組
+  小題標籤
+  題目敘述
+}
+class "學生（002）\nStudentParticipant" as StudentP #EEF5FF
+
+class "提交\nSubmission" as Submission {
+  序號
+  伺服器收到時間
+  題號
+  提交編號（分頁產生，辨識網路重送）
+  結果 : 提交結果
+}
+
+class "小題答案\nSubAnswer" as SubAnswer {
+  原始答案
+  正規化後的答案
+  （依順序對應回合題目的小題標籤）
+}
+
+enum "提交結果\nSubmissionOutcome" as Outcome {
+  接受
+  拒收：搶答還沒開始
+  拒收：搶答已結束
+  拒收：題號不在本回合
+  拒收：本組已送出
+  拒收：答案數量和小題數不同
+  拒收：答案空白
+  拒收：題組沒有填完
+  拒收：超過 200 字
+  （拒收原因依檢查順序排列，只記錄第一個）
+}
+
+class "事件紀錄\nEventLog" as EventLog {
+  每個活動一個逐行附加的檔案
+  +附加(事件)
+  +依序號讀取()
+}
+
+class "作答狀態\nGroupAnswerState" as AnswerState {
+  題號
+  已送出 : 是／否
+  被接受的答案
+  送出時間
+  （由事件紀錄產生，不另外保存）
+}
+
+interface "排名規則\nRankingRule" as RankingRule {
+  +判定(事件紀錄, 題號, 組別) : 判定結果
+  （純函式）
+}
+
+class "純速度規則\nSpeedRule" as SpeedRule
+class "均分上限規則（005）\nCapRule" as CapRule #EEEEEE
+
+class "判定結果\nJudgeResult" as JudgeResult
+class "題目判定\nQuestionResult" as QuestionResult {
+  題號
+  順位清單（被接受的提交依序號排列）
+  成功組（可能沒有）
+}
+
+class "答案正規化\nAnswerNormalizer" as Normalizer {
+  規則：只去掉前後的空白字元（D3）
+  +正規化(原始答案) : 答案
+}
+
+Activity "1" *-- "1" EventLog
+EventLog "1" o-- "0..*" Submission : 依序號排列
+Submission "1" *-- "1..*" SubAnswer : 單題 1 個，題組每個小題 1 個
+Submission --> "1" Group : 算在哪一組
+Submission --> "1" StudentP : 送出的頁面
+Submission --> "1" RoundQuestion
+Submission --> Outcome
+Group "1" *-- "0..*" AnswerState : 每題一個
+SpeedRule ..|> RankingRule
+CapRule ..|> RankingRule
+RankingRule ..> EventLog : 讀取
+RankingRule ..> JudgeResult : 產生
+JudgeResult "1" *-- "1..*" QuestionResult
+SubAnswer ..> Normalizer
+
+note right of EventLog
+  只增不改：被拒收的提交也記錄（D11）。
+  同一份紀錄 + 同一個規則 → 永遠相同的結果。
+  網路重送（同一個提交編號）只記錄一次。
+end note
+
+note bottom of JudgeResult
+  不另外保存，需要時由排名規則重新計算；
+  004 的結果、005 的公平規則、006 的判錯都用同一份事件紀錄。
+end note
+
+note bottom of AnswerState
+  學生只看得到本組的作答狀態，
+  結束前也看不到本組的順位與成敗（R9）；
+  送給學生的資料也不含序號。
+end note
+@enduml

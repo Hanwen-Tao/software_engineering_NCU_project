@@ -1,17 +1,21 @@
 import {
+  ACTIVITY_SCHEMA_VERSION,
   type Activity,
+  type ActivityEvent,
+  ActivityEventSchema,
   ActivityNameSchema,
   ActivitySchema,
   type ActivitySummary,
   type CreateActivityRequest,
   type Phase,
 } from '@buzzer/shared';
+import type { z } from 'zod';
 import { ApiError } from '../http/api-error';
 import { IMPORT_MESSAGES } from '../import/messages';
 import type { Logger } from '../logger';
 import type { QuestionSetRepository } from '../question-sets/question-set-repository';
 import type { RandomInt } from '../random';
-import type { ActivityBroadcast, BroadcastResult } from '../realtime/broadcaster';
+import type { ActivityBroadcast, BroadcastAudience, BroadcastResult } from '../realtime/broadcaster';
 import type { TeacherSession } from '../teacher-auth/teacher-auth';
 import { generateActivityCode, normalizeActivityCode } from './activity-code';
 import type { ActivityRepository } from './activity-repository';
@@ -37,16 +41,50 @@ export interface ActivityLoadReport {
   skippedFiles: string[];
 }
 
+/** 記憶體中一個活動的狀態：活動與它的事件紀錄（003 data-model「記憶體中的活動狀態」）。 */
+export interface ActivityState {
+  readonly activity: Activity;
+  /** 依序號排列，只會在最後附加。 */
+  readonly events: readonly ActivityEvent[];
+}
+
+/**
+ * `transact` 的 `decide` 要做的改變（003 research R-01）。一次只會有 `activity` 或 `event` 其中一個：
+ * 每個操作只寫一個檔案（research R-04）。
+ */
+export interface ActivityChange {
+  /** 新版本的活動，以 `ActivitySchema` 驗證後保存活動檔。 */
+  activity?: Activity;
+  /** 要附加的一筆事件，驗證後附加到事件紀錄。 */
+  event?: ActivityEvent;
+  /** 保存後的廣播對象；`null` 時不廣播。 */
+  broadcast: BroadcastAudience | null;
+}
+
+export interface Decision<R> {
+  /** `null`：什麼都不寫、不廣播。 */
+  change: ActivityChange | null;
+  result: R;
+}
+
+export interface TransactOutcome<R> {
+  result: R;
+  /** 處理完之後的狀態。 */
+  state: ActivityState;
+  /** 廣播器回傳的老師版快照；沒有廣播時為 `null`。 */
+  broadcast: BroadcastResult | null;
+}
+
 /** 本次只有一個回合（D1、D11）。 */
 const FIRST_ROUND_ID = 'r1';
 
 /**
- * 活動的建立、查詢與狀態（002 plan）。啟動時讀回全部活動放在記憶體（R-08），之後的查詢都不讀檔；
- * 修改一律「先保存再更新記憶體」，保存失敗時記憶體不變。003～006 透過這個服務修改活動。
+ * 活動的建立、查詢與狀態（002 plan）。啟動時讀回全部活動與事件紀錄放在記憶體（R-08），之後的查詢都不讀檔；
+ * 修改一律「先保存再更新記憶體」，保存失敗時記憶體不變。003～006 透過 `transact()` 修改活動。
  */
 export class ActivityService {
   readonly #deps: ActivityServiceDeps;
-  readonly #byId = new Map<string, Activity>();
+  readonly #states = new Map<string, ActivityState>();
   readonly #idByCode = new Map<string, string>();
   /** 已產生、還在保存中的代碼，避免兩個同時建立的活動拿到同一個代碼。 */
   readonly #reservedCodes = new Set<string>();
@@ -57,22 +95,22 @@ export class ActivityService {
     this.#deps = deps;
   }
 
-  /** 讀回保存的全部活動；開始接受連線前呼叫（R-08）。 */
+  /** 讀回保存的全部活動與事件紀錄；開始接受連線前呼叫（R-08、003 research R-11）。 */
   async load(): Promise<ActivityLoadReport> {
     const { activities, skippedFiles } = await this.#deps.repository.loadAll();
     const skipped = [...skippedFiles];
-    this.#byId.clear();
+    this.#states.clear();
     this.#idByCode.clear();
-    for (const activity of activities) {
+    for (const { activity, events } of activities) {
       if (this.#idByCode.has(activity.code)) {
         this.#deps.logger.warn({ id: activity.id, code: activity.code }, '活動代碼和其他活動重複，已略過');
         skipped.push(`${activity.id}.json`);
         continue;
       }
-      this.#remember(activity);
+      this.#remember({ activity, events });
     }
-    this.#deps.logger.info({ count: this.#byId.size, skipped: skipped.length }, '已讀回活動');
-    return { loaded: this.#byId.size, skippedFiles: skipped };
+    this.#deps.logger.info({ count: this.#states.size, skipped: skipped.length }, '已讀回活動');
+    return { loaded: this.#states.size, skippedFiles: skipped };
   }
 
   /** 建立活動（FR-005～FR-010）：檢查組別與名稱 → 複製題目集 → 產生代碼 → 保存。 */
@@ -89,7 +127,7 @@ export class ActivityService {
     this.#reservedCodes.add(code);
     try {
       const activity = ActivitySchema.parse({
-        schemaVersion: 1,
+        schemaVersion: ACTIVITY_SCHEMA_VERSION,
         id,
         code,
         name: name ?? questionSet.name,
@@ -109,9 +147,10 @@ export class ActivityService {
         },
         // E4-4 `.xlsx` 備援依共同需求基準 v0.7 延期：不保存原始檔副本，欄位保留給舊資料相容。
         sourceFile: null,
+        questionTextToggles: [],
       } satisfies Activity);
       await this.#deps.repository.save(activity);
-      this.#remember(activity);
+      this.#remember({ activity, events: [] });
       this.#deps.logger.info({ id, code, groupCount: activity.groups.length }, '已建立活動');
       return toActivitySummary(activity);
     } finally {
@@ -120,18 +159,57 @@ export class ActivityService {
   }
 
   /**
+   * 在該活動的依序佇列內修改活動（003 research R-01、R-03）：讀出目前狀態 → `decide` 決定要做的改變 →
+   * 驗證後保存活動檔或附加事件 → 更新記憶體 → 依指定對象廣播 → 回傳 `decide` 的結果。
+   * 保存失敗時記憶體不變，錯誤交給呼叫端（即時通道回覆 `INTERNAL_ERROR`）。
+   * 必須同步呼叫 `queue.run()`：呼叫端收到事件後不經過 `await` 就進入佇列，處理順序才等於伺服器收到的順序。
+   */
+  transact<R>(activityId: string, decide: (state: ActivityState) => Decision<R>): Promise<TransactOutcome<R>> {
+    return this.#queue.run(activityId, async () => {
+      const state = this.getState(activityId);
+      if (state === null) {
+        throw new ApiError('ACTIVITY_NOT_FOUND', ACTIVITY_MESSAGES.activityNotFound.message, { hint: ACTIVITY_MESSAGES.activityNotFound.hint });
+      }
+      const { change, result } = decide(state);
+      if (change === null) return { result, state, broadcast: null };
+      const next = await this.#apply(state, change);
+      this.#remember(next);
+      const broadcast = change.broadcast === null ? null : this.#deps.broadcaster.broadcast(next, change.broadcast);
+      return { result, state: next, broadcast };
+    });
+  }
+
+  /** 驗證並保存一個改變，回傳新的狀態；不更新記憶體。 */
+  async #apply(state: ActivityState, change: ActivityChange): Promise<ActivityState> {
+    if (change.activity !== undefined && change.event !== undefined) {
+      throw new Error('一次只能保存活動或附加事件其中一個');
+    }
+    if (change.activity !== undefined) {
+      // 和建立時一樣先以 schema 驗證，不保存重新啟動後讀不回來的內容。
+      const activity = parseOrFail(ActivitySchema, change.activity, '活動');
+      await this.#deps.repository.save(activity);
+      return { activity, events: state.events };
+    }
+    if (change.event !== undefined) {
+      const expectedSeq = (state.events.at(-1)?.seq ?? 0) + 1;
+      if (change.event.seq !== expectedSeq) {
+        throw new Error(`事件的序號應該是 ${expectedSeq}，卻是 ${change.event.seq}`);
+      }
+      const event = parseOrFail(ActivityEventSchema, change.event, '事件');
+      await this.#deps.repository.appendEvent(state.activity.id, event);
+      return { activity: state.activity, events: [...state.events, event] };
+    }
+    return state;
+  }
+
+  /**
    * 切換階段（FR-020、FR-023）：在該活動的佇列內「讀目前狀態 → 檢查規則 → 組成新版本 → 保存 → 更新記憶體 → 廣播」。
    * 保存失敗時記憶體不變、不廣播，錯誤交給呼叫端回覆 `INTERNAL_ERROR`（R-08）。
    */
-  changePhase(activityId: string, to: Phase, teacher: TeacherSession): Promise<BroadcastResult> {
-    return this.#queue.run(activityId, async () => {
-      const current = this.getById(activityId);
-      if (current === null) {
-        throw new ApiError('ACTIVITY_NOT_FOUND', ACTIVITY_MESSAGES.activityNotFound.message, { hint: ACTIVITY_MESSAGES.activityNotFound.hint });
-      }
+  async changePhase(activityId: string, to: Phase, teacher: TeacherSession): Promise<BroadcastResult> {
+    const outcome = await this.transact(activityId, ({ activity: current }) => {
       checkTransition(current.phase, to);
-      // 和建立時一樣先以 schema 驗證，不保存重新啟動後讀不回來的內容。
-      const next = ActivitySchema.parse({
+      const next: Activity = {
         ...current,
         revision: current.revision + 1,
         phase: to,
@@ -139,32 +217,45 @@ export class ActivityService {
           ...current.transitions,
           { from: current.phase, to, at: this.#deps.clock().toISOString(), by: { kind: 'teacher', teacherSessionId: teacher.sessionId } },
         ],
-      } satisfies Activity);
-      await this.#deps.repository.save(next);
-      this.#remember(next);
-      this.#deps.logger.info({ id: activityId, from: current.phase, to, revision: next.revision }, '活動階段已切換');
-      return this.#deps.broadcaster.broadcast(next);
+      };
+      return { change: { activity: next, broadcast: 'everyone' }, result: { from: current.phase } };
     });
+    this.#deps.logger.info({ id: activityId, from: outcome.result.from, to, revision: outcome.state.activity.revision }, '活動階段已切換');
+    if (outcome.broadcast === null) throw new Error('階段切換必須廣播');
+    return outcome.broadcast;
   }
 
   /** 活動清單，依建立時間由新到舊（FR-011）。 */
   list(): ActivitySummary[] {
-    return [...this.#byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)).map(toActivitySummary);
+    return [...this.#states.values()]
+      .map((state) => state.activity)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+      .map(toActivitySummary);
   }
 
   getById(id: string): Activity | null {
-    return this.#byId.get(id) ?? null;
+    return this.#states.get(id)?.activity ?? null;
+  }
+
+  /** 活動與事件紀錄（快照與 003～006 的規則使用）。 */
+  getState(id: string): ActivityState | null {
+    return this.#states.get(id) ?? null;
   }
 
   /** 以使用者輸入的代碼查詢；先正規化（R-07）。 */
   getByCode(input: string): Activity | null {
-    const id = this.#idByCode.get(normalizeActivityCode(input));
-    return id === undefined ? null : this.getById(id);
+    return this.getStateByCode(input)?.activity ?? null;
   }
 
-  #remember(activity: Activity): void {
-    this.#byId.set(activity.id, activity);
-    this.#idByCode.set(activity.code, activity.id);
+  /** 以使用者輸入的代碼查詢活動與事件紀錄。 */
+  getStateByCode(input: string): ActivityState | null {
+    const id = this.#idByCode.get(normalizeActivityCode(input));
+    return id === undefined ? null : this.getState(id);
+  }
+
+  #remember(state: ActivityState): void {
+    this.#states.set(state.activity.id, state);
+    this.#idByCode.set(state.activity.code, state.activity.id);
   }
 
   /** .xlsx 來源複製原始檔；原始檔不存在時仍建立活動，記為 `null`（R-08）。 */
@@ -180,6 +271,16 @@ export function toActivitySummary(activity: Activity): ActivitySummary {
     groupCount: activity.groups.length,
     questionCount: activity.questionSet.questions.length,
   };
+}
+
+/**
+ * 伺服器自己組成的內容不符合 schema 是程式錯誤：丟出一般的 `Error`（回覆 `INTERNAL_ERROR`），
+ * 不是 `ZodError`，否則會被當成使用者送來的內容格式錯誤（`VALIDATION_ERROR`）。
+ */
+function parseOrFail<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error(`要保存的${what}不符合格式：${parsed.error.message}`);
+  return parsed.data;
 }
 
 /** 活動名稱去除前後空白後 1～100 字（FR-005）。 */

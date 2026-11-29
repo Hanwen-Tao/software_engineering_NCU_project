@@ -35,7 +35,10 @@ export type ActivityHandlers = { [E in EventName]?: { schema: z.ZodType<RequestO
 
 export interface ActivityChannelDeps {
   logger: Logger;
-  /** 各 user story 加入的事件處理（US1 `teacher:watch`、US2 `student:*`、US3 `teacher:change-phase`、US5 `screen:watch`）。 */
+  /**
+   * 各子功能的事件處理：002 的 `teacher:watch`、`teacher:change-phase`、`student:join`、`student:leave`、`screen:watch`
+   * （`createActivityHandlers`），003 的 `student:submit`、`teacher:set-question-text`（`createBuzzingHandlers`）。
+   */
   handlers: ActivityHandlers;
   /** 連線中斷時呼叫（US2 用來更新線上人數）。 */
   onDisconnect?: (socket: RealtimeSocket) => void;
@@ -67,6 +70,8 @@ function listen<E extends EventName>(socket: RealtimeSocket, event: E, deps: Act
     const respond = ack as (response: unknown) => void;
     const parsed = entry.schema.safeParse(request);
     if (!parsed.success) {
+      // 只記錄事件、連線與活動，不記錄送來的內容（可能含答案，憲章原則五）。
+      deps.logger.info({ event, socketId: socket.id, activityId: socket.data.membership?.activityId }, '即時事件的內容格式不正確');
       respond(toFailure(parsed.error));
       return;
     }
@@ -100,11 +105,11 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
   const { activities, presence, clock } = deps;
 
   const findActivity = (activityId: string) => {
-    const activity = activities.getById(activityId);
-    if (activity === null) {
+    const state = activities.getState(activityId);
+    if (state === null) {
       throw new ApiError('ACTIVITY_NOT_FOUND', ACTIVITY_MESSAGES.activityNotFound.message, { hint: ACTIVITY_MESSAGES.activityNotFound.hint });
     }
-    return activity;
+    return state;
   };
 
   /** 老師房間收到最新的各組線上人數（FR-016）。 */
@@ -113,11 +118,11 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
   };
 
   const findByCode = (code: string) => {
-    const activity = activities.getByCode(code);
-    if (activity === null) {
+    const state = activities.getStateByCode(code);
+    if (state === null) {
       throw new ApiError('ACTIVITY_CODE_NOT_FOUND', ACTIVITY_MESSAGES.activityCodeNotFound.message, { hint: ACTIVITY_MESSAGES.activityCodeNotFound.hint });
     }
-    return activity;
+    return state;
   };
 
   /** 離開目前的活動與角色；原本是學生時更新該活動的線上人數。 */
@@ -137,13 +142,14 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
         schema: TeacherWatchRequestSchema,
         handle: (socket, { activityId }) => {
           if (socket.data.teacher === null) throw authRequiredError();
-          const activity = findActivity(activityId);
+          const state = findActivity(activityId);
+          const { activity } = state;
           leaveCurrent(socket);
           void socket.join(teacherRoom(activity.id));
           socket.data.membership = { role: 'teacher', activityId: activity.id };
           // 回覆送出之後再送一次線上人數（contracts/realtime.md）；setImmediate 會排在回覆之後。
           setImmediate(() => socket.emit('teacher:presence', presence.countsFor(activity)));
-          return { snapshot: toTeacherSnapshot(activity, presence.countsFor(activity), clock()) };
+          return { snapshot: toTeacherSnapshot(state, presence.countsFor(activity), clock()) };
         },
       },
       'teacher:change-phase': {
@@ -163,7 +169,8 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
       'student:join': {
         schema: StudentJoinRequestSchema,
         handle: (socket, { code, groupId, participantId }) => {
-          const activity = findByCode(code);
+          const state = findByCode(code);
+          const { activity } = state;
           const group = activity.groups.find((candidate) => candidate.id === groupId);
           if (group === undefined) {
             throw new ApiError('GROUP_NOT_FOUND', ACTIVITY_MESSAGES.groupNotFound.message, { hint: ACTIVITY_MESSAGES.groupNotFound.hint });
@@ -176,7 +183,7 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
           return {
             activityId: activity.id,
             group: { id: group.id, name: group.name },
-            snapshot: toStudentSnapshot(activity, group.id, clock()),
+            snapshot: toStudentSnapshot(state, group.id, clock()),
           };
         },
       },
@@ -190,11 +197,12 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
       'screen:watch': {
         schema: ScreenWatchRequestSchema,
         handle: (socket, { code }) => {
-          const activity = findByCode(code);
+          const state = findByCode(code);
+          const { activity } = state;
           leaveCurrent(socket);
           void socket.join(screenRoom(activity.id));
           socket.data.membership = { role: 'screen', activityId: activity.id };
-          return { snapshot: toScreenSnapshot(activity, clock()) };
+          return { snapshot: toScreenSnapshot(state, clock()) };
         },
       },
     },
