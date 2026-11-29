@@ -2,6 +2,7 @@ import { type ScreenSnapshot, describeRankingRule } from '@buzzer/shared';
 import { useNavigate, useParams } from 'react-router';
 import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { PhaseBadge } from '../../components/PhaseBadge';
+import { PublicResultList } from '../../components/PublicResultList';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
 import { useActivityChannel } from '../../realtime/useActivityChannel';
 import { SCREEN_ERROR_STATE_KEY } from './ScreenEntryPage';
@@ -11,6 +12,7 @@ import { SCREEN_MESSAGES } from './messages';
 /**
  * 大螢幕頁（`/screen/:code`，FR-028、FR-029）：唯讀、深色背景、高對比，階段與代碼至少 64px（憲章原則八）。
  * 以 `screen:watch` 加入，只收到公開資訊；沒有任何按鈕。代碼不存在時回到輸入畫面並說明。
+ * 004：搶答中每題顯示已送出的組數（不含組名與答案，FR-021）；已結束顯示與學生頁相同的結果（FR-022）。
  */
 export function ScreenPage() {
   const { code = '' } = useParams();
@@ -79,6 +81,14 @@ function ScreenView({ snapshot }: { snapshot: ScreenSnapshot }) {
         </div>
       </div>
 
+      {snapshot.phase === 'running' ? <SubmittedCounts snapshot={snapshot} /> : null}
+      {snapshot.phase === 'ended' && snapshot.results !== null ? (
+        <div>
+          <h2 className="mb-4 text-4xl font-bold">{SCREEN_MESSAGES.resultsTitle}</h2>
+          <PublicResultList results={snapshot.results} questions={snapshot.round.questions} groups={snapshot.groups} variant="screen" />
+        </div>
+      ) : null}
+
       <div>
         <h2 className="mb-4 text-3xl font-bold">組別（{snapshot.groups.length} 組）</h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="組別">
@@ -90,5 +100,22 @@ function ScreenView({ snapshot }: { snapshot: ScreenSnapshot }) {
         </ul>
       </div>
     </section>
+  );
+}
+
+/** 搶答中：每題已送出的組數（E4-3），任何提交被接受後由伺服器更新。 */
+function SubmittedCounts({ snapshot }: { snapshot: ScreenSnapshot }) {
+  return (
+    <div>
+      <h2 className="mb-4 text-3xl font-bold">{SCREEN_MESSAGES.submittedTitle}</h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={SCREEN_MESSAGES.submittedTitle}>
+        {snapshot.submittedCounts.map((item) => (
+          <li key={item.questionNumber} className="rounded-lg border-2 border-slate-400 px-5 py-4 text-3xl" aria-label={`第 ${item.questionNumber} 題`}>
+            <span className="font-bold">第 {item.questionNumber} 題</span>
+            <span className="mt-2 block text-4xl font-bold text-sky-300">{SCREEN_MESSAGES.submitted(item.count)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

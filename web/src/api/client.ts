@@ -5,7 +5,16 @@ import {
   ApiErrorBodySchema,
   type CreateActivityRequest,
   CreateActivityResponseSchema,
+  type ConfirmPlanRequest,
   type CreateQuestionSetRequest,
+  type ExportPreview,
+  ExportPreviewResponseSchema,
+  type ExportStatus,
+  ExportStatusResponseSchema,
+  type RestorePreview,
+  RestorePreviewResponseSchema,
+  type WriteResult,
+  WriteResultResponseSchema,
   type GooglePreviewRequest,
   type ImportCapabilities,
   ImportCapabilitiesSchema,
@@ -182,4 +191,53 @@ export async function createActivity(body: CreateActivityRequest): Promise<Activ
 /** 學生輸入代碼後查詢活動的公開資訊與組別（FR-012、FR-014）；代碼由伺服器正規化。 */
 export function getStudentActivity(code: string): Promise<StudentActivityResponse> {
   return request(`/api/student/activities/${encodeURIComponent(code.trim())}`, { method: 'GET' }, StudentActivityResponseSchema);
+}
+
+// ── 004：結果 CSV、匯出到試算表與還原（004 contracts/http-api.md）──────────────────
+
+const activityPath = (activityId: string) => `${TEACHER}/activities/${encodeURIComponent(activityId)}`;
+
+/** 下載的檔案：內容與伺服器指定的檔名。 */
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+/** 從 `Content-Disposition` 取出 UTF-8 檔名（`filename*=UTF-8''…`），沒有時用 `fallback`。 */
+export function fileNameFromDisposition(header: string | null, fallback: string): string {
+  const match = header?.match(/filename\*=UTF-8''([^;]+)/i);
+  if (match?.[1] === undefined) return fallback;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return fallback;
+  }
+}
+
+/** 結果 CSV（FR-014）：以 `fetch` 帶老師憑證取得（research R-11），由畫面另存。 */
+export async function downloadResultsCsv(activityId: string): Promise<DownloadedFile> {
+  const response = await send(`${activityPath(activityId)}/results.csv`, { method: 'GET' });
+  if (!response.ok) throw toRequestError(response.status, await readBody(response));
+  return { blob: await response.blob(), fileName: fileNameFromDisposition(response.headers.get('Content-Disposition'), 'results.csv') };
+}
+
+export async function getExportStatus(activityId: string): Promise<ExportStatus> {
+  return (await request(`${activityPath(activityId)}/export`, { method: 'GET' }, ExportStatusResponseSchema)).status;
+}
+
+/** 匯出預覽；版面與匯入時不同時丟出 `EXPORT_MISMATCH`，差異在 `details.differences`（Q11）。 */
+export async function previewExport(activityId: string): Promise<ExportPreview> {
+  return (await request(`${activityPath(activityId)}/export/preview`, json('POST', {}), ExportPreviewResponseSchema)).preview;
+}
+
+export async function confirmExport(activityId: string, planId: string): Promise<WriteResult> {
+  return (await request(`${activityPath(activityId)}/export/confirm`, json('POST', { planId } satisfies ConfirmPlanRequest), WriteResultResponseSchema)).result;
+}
+
+export async function previewRestore(activityId: string): Promise<RestorePreview> {
+  return (await request(`${activityPath(activityId)}/restore/preview`, json('POST', {}), RestorePreviewResponseSchema)).preview;
+}
+
+export async function confirmRestore(activityId: string, planId: string): Promise<WriteResult> {
+  return (await request(`${activityPath(activityId)}/restore/confirm`, json('POST', { planId } satisfies ConfirmPlanRequest), WriteResultResponseSchema)).result;
 }

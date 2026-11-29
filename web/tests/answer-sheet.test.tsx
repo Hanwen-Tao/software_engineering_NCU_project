@@ -25,6 +25,7 @@ function snapshot(overrides: Partial<StudentSnapshot> = {}): StudentSnapshot {
     myAnswers: [],
     showQuestionText: false,
     questionTexts: null,
+    results: null,
     ...overrides,
   };
 }

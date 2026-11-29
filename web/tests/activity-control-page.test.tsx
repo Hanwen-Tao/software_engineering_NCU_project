@@ -238,8 +238,15 @@ describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
     expect(within(matrix()!).getByText('CPU')).toBeTruthy();
     expect(within(matrix()!).getByText('成功')).toBeTruthy();
 
+    expect(screen.queryByRole('heading', { name: '結果' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '匯出' })).toBeNull();
+
     act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 4, phase: 'ended', answers })));
     expect(within(matrix()!).getByText('CPU')).toBeTruthy();
+    // 004：已結束時顯示結果區與匯出區（research R-11）。
+    expect(screen.getByRole('heading', { name: '結果' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '匯出' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '下載 CSV' })).toBeTruthy();
   });
 
   it('排名規則（005 tasks T018）：準備中可以選，搶答中只顯示目前的規則', async () => {

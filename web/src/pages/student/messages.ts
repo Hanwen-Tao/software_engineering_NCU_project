@@ -10,7 +10,10 @@ export const STUDENT_MESSAGES = {
   running: '搶答進行中',
   runningHint: (count: number) => `本回合共 ${count} 題。每題填好後按「送出」，同組的其他頁面也會看到。`,
   ended: '搶答已結束',
-  endedHint: '謝謝參與！結果會由老師公布。',
+  endedHint: '謝謝參與！下面是每題的結果。',
+  /** 004：結果畫面（FR-002）。 */
+  resultsTitle: '結果',
+  resultsNote: '每題顯示成功組與它的答案；其他組只顯示順位。',
   endedAnswers: '本組送出的答案',
   endedNoAnswers: '本組這次沒有送出任何題目。',
   /** 005：本次活動的排名規則，例如「排名規則：均分上限（每組最多成功 2 題）」。 */

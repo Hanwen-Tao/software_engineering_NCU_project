@@ -12,9 +12,11 @@ import { readTeacherToken } from '../../session/tab-storage';
 import { CREATED_ACTIVITY_STATE_KEY } from './ActivityCreatePage';
 import { ACTIVITY_PAGE_MESSAGES } from './messages';
 import { AnswerMatrix } from './AnswerMatrix';
+import { ExportPanel } from './ExportPanel';
 import { PhaseControls } from './PhaseControls';
 import { QuestionTextToggle } from './QuestionTextToggle';
 import { RankingRuleControl } from './RankingRuleControl';
+import { ResultsPanel } from './ResultsPanel';
 
 /** 從建立頁帶過來的「剛建立的活動」；網址直接開啟或狀態格式不對時為 null。 */
 function readCreated(state: unknown): ActivitySummary | null {
@@ -25,7 +27,7 @@ function readCreated(state: unknown): ActivitySummary | null {
 
 /**
  * 活動控制頁（FR-009～FR-011、FR-016、FR-020、FR-021）：以即時通道取得老師版快照，顯示活動代碼（至少 72px）、
- * 階段與切換按鈕、各組線上人數與題號。
+ * 階段與切換按鈕、各組線上人數與題號。004：已結束時顯示結果區與匯出區（research R-11）。
  */
 export function ActivityControlPage() {
   const { activityId = '' } = useParams();
@@ -126,6 +128,8 @@ function ControlView({ snapshot, presence, notice, controls }: { snapshot: Teach
         </div>
         {snapshot.phase === 'preparing' ? <QuestionList snapshot={snapshot} /> : null}
       </div>
+      {snapshot.phase === 'ended' ? <ResultsPanel snapshot={snapshot} /> : null}
+      {snapshot.phase === 'ended' ? <ExportPanel activityId={snapshot.activityId} /> : null}
       {snapshot.phase === 'preparing' ? null : <AnswerMatrix snapshot={snapshot} />}
     </section>
   );
