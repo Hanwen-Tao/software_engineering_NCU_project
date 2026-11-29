@@ -2,7 +2,7 @@
 
 NCU SE6005 2026 軟體工程期末專題。本儲存庫存放 SpecKit 小組的系統與文件，以 **SpecKit + Claude Code** 進行規格驅動開發，並依課程要求導入 Diagram First（PlantUML）。
 
-> 目前狀態：憲章已建立（PR #4）；001 Guided Notes 匯入已完成實作（PR #6，Google 試算表與 .xlsx 匯入、預覽、題目集清單），002～006 的 spec 與 plan 進行中。
+> 目前狀態：憲章已建立（PR #4）；001 Guided Notes 匯入已完成主要流程（PR #6，Google 試算表匯入、預覽、題目集清單；E4-4 .xlsx 上傳／下載延期），002～006 的 spec 與 plan 進行中。
 
 ## 文件導覽
 
@@ -59,7 +59,7 @@ java -jar plantuml.jar "./diagrams/*.puml"
 
 ```powershell
 npm install
-Copy-Item .env.example .env   # 依需要修改；只用 .xlsx 匯入時可以不改
+Copy-Item .env.example .env   # 依需要修改
 ```
 
 | 用途 | 指令 | 說明 |
@@ -78,7 +78,7 @@ Copy-Item .env.example .env   # 依需要修改；只用 .xlsx 匯入時可以�
 | `PORT`、`HOST` | `3000`、`127.0.0.1` | 伺服器位址；要讓同一網路的其他電腦連線時 `HOST` 改成 `0.0.0.0` |
 | `DATA_DIR` | `data` | 題目集等資料的資料夾（相對於 repo 根目錄，不進版控） |
 | `LOG_LEVEL` | `info` | 記錄等級 |
-| `GOOGLE_APPLICATION_CREDENTIALS` | （空白） | Google 服務帳號金鑰檔的**完整路徑**；空白時 Google 匯入停用，仍可上傳 .xlsx |
+| `GOOGLE_APPLICATION_CREDENTIALS` | （空白） | Google 服務帳號金鑰檔的**完整路徑**；空白時 Google 匯入停用 |
 | `GN_NUMBER_KEYWORDS`、`GN_QUESTION_KEYWORDS`、`GN_ANSWER_KEYWORDS` | `題號`、`題目`、`作答` | 辨識學習單表頭的關鍵字，多個用逗號分隔 |
 
 Google 試算表匯入需要服務帳號：依[開發手冊](docs/team/SpecKit開發手冊.md) 3.4 建立，金鑰檔放在 repo **以外**（例如 `C:\Users\<你的帳號>\.secrets\buzzer-sa.json`），

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// 骨架的冒煙測試：單一連接埠同時提供前端與 API。匯入情境見 e2e/import-xlsx.spec.ts。
+// 骨架的冒煙測試：單一連接埠同時提供前端與 API。匯入頁範圍驗證見 e2e/import-scope.spec.ts。
 test('首頁可以開啟，並能前往匯入頁', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('課堂搶答系統');

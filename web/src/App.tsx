@@ -23,7 +23,7 @@ function HomePage() {
       <h1 className="mb-6 text-3xl font-bold">老師功能</h1>
       <ul className="space-y-3">
         <li>
-          <Link to="/teacher/import">匯入學習單</Link>：貼上 Google 試算表網址，或上傳 .xlsx，辨識題目與作答格。
+          <Link to="/teacher/import">匯入學習單</Link>：貼上 Google 試算表網址，辨識題目與作答格。
         </li>
         <li>
           <Link to="/teacher/question-sets">題目集</Link>：已匯入的學習單，建立搶答活動時從這裡選用。

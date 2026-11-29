@@ -11,7 +11,6 @@ import {
   type QuestionSetSummary,
   QuestionSetSummarySchema,
   type SelectSheetRequest,
-  XLSX_CONTENT_TYPE,
 } from '@buzzer/shared';
 import { CLIENT_MESSAGES } from './messages';
 
@@ -101,15 +100,6 @@ export function getImportCapabilities(): Promise<ImportCapabilities> {
 
 export function previewGoogle(url: string): Promise<ImportPreview> {
   return request(`${TEACHER}/imports/google`, json('POST', { url } satisfies GooglePreviewRequest), ImportPreviewSchema);
-}
-
-/** 上傳 .xlsx：本文直接是檔案內容，檔名放在查詢參數（research R-15）。 */
-export function previewXlsx(file: File): Promise<ImportPreview> {
-  return request(
-    `${TEACHER}/imports/xlsx?fileName=${encodeURIComponent(file.name)}`,
-    { method: 'POST', headers: { 'Content-Type': XLSX_CONTENT_TYPE }, body: file },
-    ImportPreviewSchema,
-  );
 }
 
 export function selectSheet(previewId: string, sheetName: string): Promise<ImportPreview> {

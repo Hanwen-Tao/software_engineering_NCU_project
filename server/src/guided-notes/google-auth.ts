@@ -65,7 +65,7 @@ export function createGoogleImport(credentialsPath: string | null, logger: Logge
   if (status.enabled) {
     logger.info({ serviceAccountEmail: status.serviceAccountEmail }, 'Google 試算表匯入已啟用');
   } else {
-    logger.warn({ reason: status.reason }, 'Google 試算表匯入停用，仍可上傳 .xlsx');
+    logger.warn({ reason: status.reason }, 'Google 試算表匯入停用');
   }
 
   let client: SheetsClient | null = null;

@@ -77,7 +77,7 @@ function QuestionSetTable({ items }: { items: QuestionSetSummary[] }) {
               </th>
               <td className="px-3 py-2">{item.questionCount}</td>
               <td className="px-3 py-2">{item.groupCount}</td>
-              <td className="px-3 py-2">{item.sourceKind === 'google' ? `Google 試算表「${item.sourceTitle}」` : `.xlsx「${item.sourceTitle}」`}</td>
+              <td className="px-3 py-2">{item.sourceKind === 'google' ? `Google 試算表「${item.sourceTitle}」` : `.xlsx「${item.sourceTitle}」（舊資料）`}</td>
               <td className="px-3 py-2">{item.sheetName}</td>
               <td className="px-3 py-2 whitespace-nowrap">{formatTaipeiMinute(new Date(item.importedAt))}</td>
             </tr>

@@ -1,6 +1,6 @@
 @startuml 001-import-sequence
 skinparam defaultFontName "Microsoft JhengHei"
-title 001 Guided Notes 匯入：時序圖（Google 試算表；.xlsx 只差在來源）
+title 001 Guided Notes 匯入：時序圖（Google 試算表）
 
 actor "老師" as Teacher
 participant "匯入畫面" as Page
@@ -13,9 +13,9 @@ participant "Google 試算表服務" as Google
 
 Teacher -> Page : 開啟匯入頁
 Page -> Service : 匯入能力()
-Service --> Page : Google 匯入是否可用（服務帳號 email 或停用原因）、.xlsx 上限
+Service --> Page : Google 匯入是否可用（服務帳號 email 或停用原因）
 alt 沒有設定 Google 憑證
-  Page --> Teacher : 說明原因與設定方式，.xlsx 上傳放在最上方
+  Page --> Teacher : 說明原因與設定方式；本功能不提供替代檔案上傳
 else Google 可用
   Page --> Teacher : 顯示網址欄與要共用的服務帳號 email
 end
@@ -37,12 +37,12 @@ else 網址正確
     Page --> Teacher : 顯示錯誤與共享步驟
   else 逾時
     Source --> Service : 錯誤：逾時
-    Service --> Page : 錯誤：讀取逾時，請稍後再試或改用 .xlsx
+    Service --> Page : 錯誤：讀取逾時，請稍後再試
     Page --> Teacher : 顯示錯誤
   else 其他錯誤
     Source --> Service : 錯誤：服務無法使用
     Service --> Page : 錯誤：Google 試算表服務暫時無法使用
-    Page --> Teacher : 顯示錯誤（可改用 .xlsx）
+    Page --> Teacher : 顯示錯誤與稍後重試方式
   else 可以存取
     Google --> Source : 試算表資料
     Source --> Service : 活頁簿快照（每個工作表一個儲存格網格）
@@ -74,7 +74,7 @@ else 網址正確
       Teacher -> Page : 建立題目集（可修改名稱）
       Page -> Service : 建立題目集(預覽編號, 名稱)
       Service -> Store : 取出(預覽編號)（同時移除，同一個預覽不會建立兩次）
-      Service -> Repo : 儲存(題目集, .xlsx 時連同原始檔案)
+      Service -> Repo : 儲存(題目集 JSON)
       alt 儲存失敗
         Service -> Store : 放回(預覽)
         Service --> Page : 錯誤（預覽仍在，可以再按一次）
@@ -93,8 +93,7 @@ else 網址正確
 end
 
 note over Source, Google
-  .xlsx 匯入時，第 2 步改為 預覽xlsx(檔名, 檔案)（畫面先檢查 5 MB 上限），沒有第 3 步；
-  「xlsx 來源」直接讀上傳的檔案，取代第 6～19 步（錯誤改為「不是 .xlsx」「舊版 .xls」「無法讀取檔案」）。
-  之後交給同一個解析器，所以結果與 Google 試算表完全相同；建立題目集時另外保存原始檔案。
+  E4-4（.xlsx 上傳／下載）延期；`.xlsx` 只作本機解析器測試 fixture，
+  不屬於產品流程，也不提供給老師上傳。
 end note
 @enduml

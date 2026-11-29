@@ -19,7 +19,7 @@
 | 編號 | 需求摘要 | 子功能 | spec 條目 | 程式模組 | 自動測試 | 人工測試 | 影片時間點 |
 |---|---|---|---|---|---|---|---|
 | R1 | 老師與學生兩種使用者 | 002 | | | | | |
-| R2 | 匯入 Guided Notes，題數一致 | 001 | 001 FR-001、FR-002、FR-005、FR-021、FR-023 | `server/src/import/import-service.ts`、`server/src/guided-notes/`、`server/src/question-sets/`、`web/src/pages/teacher/ImportPage.tsx`、`QuestionSetsPage.tsx` | `server/tests/integration/guided-notes-fixtures.test.ts`（T1～T5）、`import-google-api.test.ts`、`question-sets-api.test.ts`、`e2e/import-xlsx.spec.ts` | `001-guided-notes-import.md` #1～5、#13、#15～20 | |
+| R2 | 匯入 Guided Notes，題數一致 | 001 | 001 FR-001、FR-002、FR-005、FR-021、FR-023 | `server/src/import/import-service.ts`、`server/src/guided-notes/`、`server/src/question-sets/`、`web/src/pages/teacher/ImportPage.tsx`、`QuestionSetsPage.tsx` | `server/tests/integration/guided-notes-fixtures.test.ts`（T1～T6 解析器 fixtures）、`import-google-api.test.ts`、`question-sets-api.test.ts`、`e2e/import-scope.spec.ts` | `001-guided-notes-import.md` #1～4、#8、#10～13 | |
 | R3 | 老師開啟、結束搶答 | 002（階段）；003（結束後拒收） | | | | | |
 | R4 | 老師檢視作答狀況與結果 | 003（搶答中）；004（結束後） | | | | | |
 | R5 | 成功組答案匯出到原 Guided Notes | 004 | | | | | |
@@ -40,7 +40,7 @@
 | E4-1 | 老師判錯遞補 | 006 | | | | | |
 | E4-2 | 倒數計時自動結束 | 006 | | | | | |
 | E4-3 | 大螢幕結果頁 | 004；006（倒數） | | | | | |
-| E4-4 | .xlsx 備援 | 001（匯入）；004（下載） | 001 FR-003、FR-004、FR-022 | `server/src/guided-notes/xlsx-source.ts`、`server/src/import/import-routes.ts`（`POST /imports/xlsx`）、`web/src/pages/teacher/ImportPage.tsx` | `server/tests/integration/import-xlsx-api.test.ts`、`server/tests/unit/guided-notes/xlsx-source.test.ts`、`google-sheets-source.test.ts`（兩種來源結果相同）、`web/tests/ImportPage.test.tsx`、`e2e/import-xlsx.spec.ts` | `001-guided-notes-import.md` #8、#9、#16 | |
+| E4-4 | .xlsx 備援（延期） | 暫緩 | — | — | `e2e/import-scope.spec.ts`（確認匯入頁沒有上傳控制項） | — | — |
 
 ## Guided Notes 解析與回寫規則（Q）
 
@@ -53,9 +53,9 @@
 | Q5 | 記錄作答格座標（合併格取左上角） | 001 | 001 FR-011 | `server/src/guided-notes/cell-grid.ts`、`parser/scan.ts`、`shared/src/cell-ref.ts` | `server/tests/unit/guided-notes/cell-grid.test.ts`、`parser-scan.test.ts` › 作答格與標籤 | `001-guided-notes-import.md` #1～4 | |
 | Q6 | 單題與題組 | 001 | 001 FR-012 | `server/src/guided-notes/parser/index.ts`、`shared/src/guided-notes.ts`（`QuestionSchema`） | `server/tests/integration/guided-notes-fixtures.test.ts`、`shared/tests/unit/schemas.test.ts` | `001-guided-notes-import.md` #2 | |
 | Q7 | 小題標籤格與標籤右邊的作答格 | 001（辨識）；004（只寫作答格） | 001 FR-013 | `server/src/guided-notes/parser/scan.ts`、`parser/text.ts`（`extractLabel`） | `server/tests/unit/guided-notes/parser-scan.test.ts` › 作答格與標籤、`text.test.ts` | `001-guided-notes-import.md` #2、#3 | |
-| Q8 | `{{答}}` 顯式標記（選用） | 001 | 001 FR-014 | `server/src/guided-notes/parser/marker.ts` | `server/tests/unit/guided-notes/parser-marker.test.ts` | `001-guided-notes-import.md` #21、#22 | |
+| Q8 | `{{答}}` 顯式標記 | 001 | 001 FR-014 | `server/src/guided-notes/parser/marker.ts` | `server/tests/unit/guided-notes/parser-marker.test.ts`、`guided-notes-fixtures.test.ts`（T6） | `001-guided-notes-import.md` #14、#15 | |
 | Q9 | 匯入預覽，確認後才建立 | 001 | 001 FR-016、FR-018、FR-020 | `server/src/import/import-service.ts`、`import/preview-store.ts`、`parser/checks.ts`、`web/src/pages/teacher/ImportPreview.tsx` | `server/tests/unit/import/preview-store.test.ts`、`parser-checks.test.ts`、`import-google-api.test.ts`、`web/tests/ImportPreview.test.tsx` | `001-guided-notes-import.md` #5、#12 | |
-| Q10 | 匯入錯誤訊息 | 001 | 001 FR-017 | `server/src/guided-notes/parser/messages.ts`、`server/src/import/messages.ts`、`web/src/api/client.ts` | `parser-checks.test.ts`、`import-google-api.test.ts`、`import-xlsx-api.test.ts`、`web/tests/ImportPage.test.tsx`、`api-client.test.ts` | `001-guided-notes-import.md` #6～11、#18 | |
+| Q10 | 匯入錯誤訊息 | 001 | 001 FR-017 | `server/src/guided-notes/parser/messages.ts`、`server/src/import/messages.ts`、`web/src/api/client.ts` | `parser-checks.test.ts`、`import-google-api.test.ts`、`web/tests/ImportPage.test.tsx`、`api-client.test.ts` | `001-guided-notes-import.md` #5、#6、#12、#17 | |
 | Q11 | 匯出前重新定位比對 | 004 | | | | | |
 | Q12 | 只寫作答格，備份後可還原 | 004 | | | | | |
 | Q13 | 沒有成功組的題目不寫 | 004 | | | | | |

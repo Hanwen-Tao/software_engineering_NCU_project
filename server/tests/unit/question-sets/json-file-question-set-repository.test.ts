@@ -51,8 +51,8 @@ describe('JsonFileQuestionSetRepository（research R-14、FR-021～FR-023）', (
         id: ID_A,
         name: 'T2-group - 學習單',
         importedAt: '2026-10-21T06:30:00.000Z',
-        sourceKind: 'xlsx',
-        sourceTitle: 'T2-group.xlsx',
+        sourceKind: 'google',
+        sourceTitle: 'T2-group',
         sheetName: '學習單',
         questionCount: 2,
         groupCount: 1,
@@ -95,15 +95,10 @@ describe('JsonFileQuestionSetRepository（research R-14、FR-021～FR-023）', (
   it('不存在或格式不對的編號取不到，也不會讀到資料夾以外的檔案', async () => {
     expect(await repository.get(ID_A)).toBeNull();
     expect(await repository.get('../../etc/passwd')).toBeNull();
-    expect(await repository.getSourceFile('../secret')).toBeNull();
   });
 
-  it('.xlsx 來源另存原始檔，逐位元組相同（FR-022）', async () => {
-    const data = Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 255]);
-    await repository.save(sampleQuestionSet({ id: ID_A, source: { kind: 'xlsx', fileName: 'T2.xlsx', sheetName: '學習單', storedFile: `${ID_A}.source.xlsx` } }), data);
-    const stored = await repository.getSourceFile(ID_A);
-    expect(stored?.equals(data)).toBe(true);
-    expect((await readdir(join(dataDir, 'question-sets'))).sort()).toEqual([`${ID_A}.json`, `${ID_A}.source.xlsx`]);
-    expect(await repository.getSourceFile(ID_B)).toBeNull();
+  it('保存題目集時只建立 JSON，不保存原始 .xlsx 檔（E4-4 延期）', async () => {
+    await repository.save(sampleQuestionSet({ id: ID_A }));
+    expect((await readdir(join(dataDir, 'question-sets'))).sort()).toEqual([`${ID_A}.json`]);
   });
 });

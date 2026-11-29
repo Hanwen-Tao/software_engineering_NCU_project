@@ -9,7 +9,7 @@ const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
 /**
  * 以 JSON 檔保存題目集（research R-14、plan「全專案共用約定」第 4 點）：
- * `<DATA_DIR>/question-sets/<id>.json`，.xlsx 來源另存 `<id>.source.xlsx`。
+ * `<DATA_DIR>/question-sets/<id>.json`。
  * 先寫暫存檔再改名，避免寫到一半的檔案；讀取時以 zod 驗證，損毀的檔案略過並記錄 log。
  */
 export class JsonFileQuestionSetRepository implements QuestionSetRepository {
@@ -21,12 +21,8 @@ export class JsonFileQuestionSetRepository implements QuestionSetRepository {
     this.logger = logger;
   }
 
-  async save(set: QuestionSet, sourceFile?: Buffer): Promise<void> {
+  async save(set: QuestionSet): Promise<void> {
     await mkdir(this.dir, { recursive: true });
-    // 先寫原始檔再寫 JSON：JSON 出現時，它引用的原始檔一定已經存在。
-    if (sourceFile !== undefined) {
-      await writeAtomically(join(this.dir, `${set.id}.source.xlsx`), sourceFile);
-    }
     await writeAtomically(join(this.dir, `${set.id}.json`), `${JSON.stringify(set, null, 2)}\n`);
   }
 
@@ -48,16 +44,6 @@ export class JsonFileQuestionSetRepository implements QuestionSetRepository {
 
   async get(id: string): Promise<QuestionSet | null> {
     return isUuid(id) ? this.read(id) : null;
-  }
-
-  async getSourceFile(id: string): Promise<Buffer | null> {
-    if (!isUuid(id)) return null;
-    try {
-      return await readFile(join(this.dir, `${id}.source.xlsx`));
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
-    }
   }
 
   private async read(id: string): Promise<QuestionSet | null> {
