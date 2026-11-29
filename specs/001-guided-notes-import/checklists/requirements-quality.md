@@ -19,7 +19,7 @@
 ## 需求對應（Traceability）
 
 - [ ] CHK001 Q1～Q10 每一條規則，是否都至少對應到一條功能需求（Q1→FR-007、Q2→FR-008、Q3→FR-009、Q4→FR-010、Q5→FR-011、Q6→FR-012、Q7→FR-013、Q8→FR-014、Q9→FR-016、Q10→FR-017）？[Traceability]
-- [ ] CHK002 R2、E1、E4-4 的驗收條件（題數與試算表一致、題組辨識、xlsx 與 Google 結果完全相同）是否都有對應的功能需求與成功標準？[Traceability, Spec §FR-001～FR-004、§SC-001]
+- [ ] CHK002 v0.7 草稿範圍（R2、E1、Q8）是否都有功能需求與成功標準；E4-4 是否明確延期且不列入本次驗收？[Traceability, Spec §FR-001～FR-023、§SC-001]
 - [ ] CHK003 FR-025（刪除題目集）沒有共同需求基準的來源編號，已移到 spec 的「憲章約束與待確認的提案」並列入決策單 2-12，寫明同意前不得實作、不同意就刪除；這樣的處理方式是否可以接受？[Traceability, Spec §憲章約束與待確認的提案、Tasks T076]
 - [ ] CHK004 FR-024（介面使用繁體中文）直接引用憲章原則八、不算功能需求，是否可以接受？[Traceability, Spec §憲章約束與待確認的提案]
 - [ ] CHK005 spec 中是否有任何行為只寫在 plan、research 或 contracts，卻沒有寫在 spec（例如預覽 30 分鐘到期、老師可以自訂題目集名稱）？這些是否應該補進 spec？[Gap, Consistency]
@@ -32,7 +32,7 @@
 - [ ] CHK009 是否定義了隱藏工作表要不要列出、能不能選？[Gap, Spec §FR-002]
 - [ ] CHK010 是否定義了儲存題目集失敗（例如磁碟空間不足）時要顯示什麼、是否保留預覽讓老師重試？[Gap, Exception Flow]
 - [ ] CHK011 是否定義了保存的題目集檔案損毀或被手動改壞時，清單要怎麼呈現？[Gap, Recovery]
-- [ ] CHK012 刪除題目集時，是否明確要求一併刪除保存的原始 .xlsx 檔？[Completeness, Spec §FR-022、§FR-025]
+- [ ] CHK012 題目集刪除提案是否清楚界定只刪除題目集資料，且沒有要求刪除本次不會保存的 `.xlsx` 原始檔？[Completeness, Spec §FR-025]
 - [ ] CHK013 FR-021 保存的欄位，是否足以讓 004 完成 Q11 的「重新定位比對」（例如題號格位置、作答格原值）？是否寫明比對時用哪些欄位？[Completeness, Spec §FR-021]
 
 ## 需求清楚度（Clarity）
@@ -43,31 +43,31 @@
 - [ ] CHK017 FR-009 中「題號欄為空、但題目欄有內容」就算小題；若一題的題目敘述太長、寫在兩列（第二列只有題目文字），是否會被誤判為小題？spec 是否需要排除這種情況？[Ambiguity, Edge Case, Spec §FR-009]
 - [ ] CHK018 FR-010 是否明確列出**不接受**的題號寫法（例如小數 `1.5`、`0`、中文數字「第一題」「一、」），以及這些寫法改由 FR-019 處理？[Clarity, Spec §FR-010、§FR-019]
 - [ ] CHK019 FR-013 的「（n）」標籤格式與作答格位置是否定義清楚：括號內可否有空白、n 可否是全形數字或中文數字、標籤後面接其他文字時怎麼算；標籤格右邊沒有空白格、或有多個格子時，作答格取哪一格？[Clarity, Spec §FR-013]
-- [ ] CHK020 FR-014 的標記是否寫明比對方式：`{{答}}` 必須完全相同，還是允許全形大括號或中間有空白？[Clarity, Spec §FR-014]
+- [ ] CHK020 FR-014 是否明確定義 `{{答}}` 的正規化：全半形統一、去除空白後比對，且 T6 fixture 能重現？[Clarity, Spec §FR-014]
 - [ ] CHK021 FR-018 的「題號不連續」是否定義清楚：第一題不是 1（例如從 3 開始）算不算不連續？順序顛倒（3、1、2）算不算？[Clarity, Spec §FR-018]
 - [ ] CHK022 FR-016 預覽中的題目順序，是依試算表由上到下，還是依題號由小到大？[Gap, Spec §FR-016]
 - [ ] CHK023 FR-021 預設名稱「試算表或檔案名稱加工作表名稱」的格式，以及同名時附加的「匯入時間」格式與時區，是否寫清楚？[Clarity, Spec §FR-021、§Edge Cases]
 
 ## 需求一致性（Consistency）
 
-- [ ] CHK024 User Story 4 說「表頭規則無法正確辨識時」改用 `{{答}}`，但 FR-014 規定標記模式仍要先找到表頭；兩者是否一致？找不到表頭的學習單是否應該明確說明「標記也救不了，要先補表頭」？[Conflict, Spec §User Story 4、§FR-014]
+- [ ] CHK024 User Story 3 說「表頭規則無法正確辨識時」改用 `{{答}}`，但 FR-014 規定標記模式仍要先找到表頭；兩者是否一致？找不到表頭的學習單是否明確說明「標記也無法取代表頭」？[Conflict, Spec §User Story 3、§FR-014]
 - [ ] CHK025 FR-006（不得顯示憑證內容）與 FR-017（錯誤訊息要顯示服務帳號 email）是否一致，並明確指出 email 可以顯示、金鑰檔其他內容不可以？[Consistency, Spec §FR-006、§FR-017]
-- [ ] CHK026 FR-003 的「拒絕非 .xlsx」與 User Story 3 情境 3 的「顯示『無法讀取檔案』」，兩者對錯誤訊息的描述是否一致（例如舊版 .xls 要不要有專門的提示）？[Consistency, Spec §FR-003、§User Story 3]
-- [ ] CHK027 spec 中所有題數與作答格座標，是否都與 `tests/fixtures/guided-notes/README.md` 的預期結果相同（T1～T4 與 T5 的錯誤）？[Consistency, Spec §User Story 1、2、§Edge Cases]
+- [ ] CHK026 E4-4 延期是否在需求、畫面、API、追溯與測試文件中一致；所有 `.xlsx` 內容是否只描述成本機測試 fixture？[Consistency, Scope]
+- [ ] CHK027 spec 中所有題數與作答格座標，是否都與 fixture README / expected.json 相同（含 T1～T6、T5 錯誤與 T6 標記模式）？[Consistency, Spec §User Story 1～3]
 - [ ] CHK028 這份 spec 對解析規則的描述，是否精確到 OpenSpec 組照著做會得到完全相同的題數、作答格與錯誤？哪些地方可能讓兩組做出不同結果（例如 CHK014、CHK017、CHK021）？[Consistency, 憲章原則一]
 
 ## 驗收標準品質（Acceptance Criteria Quality）
 
 - [ ] CHK029 SC-001～SC-006 是否都能客觀量測，並寫明由誰、用什麼資料、在什麼條件下量測？[Measurability, Spec §Success Criteria]
 - [ ] CHK030 SC-003 的「3 秒」是否寫清楚起點與終點，以及「Google 服務本身異常」如何判斷？[Measurability, Spec §SC-003]
-- [ ] CHK031 SC-005「每一種錯誤訊息都說明原因與下一步」是否有逐項可勾選的錯誤清單（對應 FR-017 的六種錯誤與 FR-003 的檔案錯誤）？[Measurability, Spec §SC-005]
+- [ ] CHK031 SC-005「每一種錯誤訊息都說明原因與下一步」是否有逐項可勾選的 Google 匯入錯誤清單（網址錯誤、無權限、逾時、服務異常、找不到表頭、沒有題目、題號重複）？[Measurability, Spec §SC-005]
 - [ ] CHK032 每個 User Story 的 Acceptance Scenarios 是否都寫出可判斷對錯的具體結果（題數、座標、訊息），而不是「正確顯示」這類描述？[Measurability, Spec §User Scenarios]
 
 ## 情境與邊界涵蓋（Scenario & Edge Case Coverage）
 
 - [ ] CHK033 是否涵蓋「表頭以下、第一題之前有說明文字」的情況，以及這些列的處理方式？[Coverage, Edge Case, Gap]
 - [ ] CHK034 是否涵蓋作答格合併跨兩列以上、但題號格沒有合併的情況（作答格只算一個，還是第二列算小題）？[Coverage, Edge Case, Spec §FR-009]
-- [ ] CHK035 是否涵蓋 .xlsx 有密碼保護、或含多個工作表但都找不到表頭的情況？[Coverage, Edge Case, Spec §FR-002、§FR-003]
+- [ ] CHK035 是否明確說明多工作表都找不到表頭時的行為；密碼保護 `.xlsx` 是否已排除於產品範圍，只作測試來源錯誤處理？[Coverage, Spec §FR-002、範圍排除]
 - [ ] CHK036 是否涵蓋老師在預覽尚未建立時，又在另一個分頁開始新的匯入（同時存在兩份預覽）？[Coverage, Gap]
 - [ ] CHK037 邊界情況「學習單有 100 題」是否寫明題組與小題的組成（例如含多少題組），讓效能需求可以重現？[Clarity, Spec §Edge Cases、§SC-003]
 
@@ -75,14 +75,14 @@
 
 - [ ] CHK038 憲章原則八要求老師畫面適合教室投影（字級夠大、對比清楚）；spec 是否有對應的匯入畫面需求，或明確說明這屬於全站共用的畫面規範？[Gap, 憲章原則八, Spec §FR-024]
 - [ ] CHK039 機敏資料的需求是否涵蓋 log 與錯誤訊息（例如 Google 回傳的錯誤內容可能夾帶憑證資訊）？[Coverage, Security, 憲章原則五, Spec §FR-006]
-- [ ] CHK040 FR-005「只讀取來源」是否寫明可以量測的方式（例如 SC-006 比對檔案雜湊、查看試算表版本記錄）？[Measurability, Spec §FR-005、§SC-006]
+- [ ] CHK040 FR-005「只讀取 Google 試算表」是否有可人工驗證方式（查看試算表版本記錄），且沒有上傳檔案被誤列為產品來源？[Measurability, Spec §FR-005、§SC-006]
 
 ## 相依與假設（Dependencies & Assumptions）
 
-- [ ] CHK041 「使用預先設定好的 Google 服務帳號」這個假設，是否已確認助教接受（助教回信前是否有備案，例如只用 .xlsx 測試）？[Assumption, Spec §Assumptions]
+- [ ] CHK041 「使用預先設定好的 Google 服務帳號」是否符合本地 Demo 與助教驗收方式；測試 fixtures 是否清楚標為測試用途而非產品備援？[Assumption, Spec §Assumptions]
 - [ ] CHK042 「一個題目集對應一個工作表」的假設，是否已確認官方範本與助教可能使用的學習單都符合？[Assumption, Spec §Assumptions]
 - [ ] CHK043 老師 PIN 由 002 提供的假設，是否寫明 001 完成後、002 完成前，匯入頁面是否允許任何人使用？[Dependency, Spec §Assumptions]
-- [ ] CHK044 Q8 是否保留仍待大組決定（決策單 2-9）；若決定刪除 Q8，spec 是否清楚哪些條目要一起移除（User Story 4、FR-014、相關邊界情況）？[Dependency, Spec §FR-014]
+- [ ] CHK044 Q8 `{{答}}` 是否按 v0.7 作為兩組共同需求，且 T6 fixture、spec、測試與 OpenSpec 的解析規則一致？[Consistency, Spec §FR-014]
 
 ## Notes
 
@@ -91,4 +91,4 @@
 - `/speckit-implement` reads checklist checkbox state as a gate and must not modify markers
 - `checklists/requirements.md` has a separate built-in lifecycle maintained by `/speckit-specify` and `/speckit-clarify`
 - 審查時發現的問題直接寫在該項下方，例如「→ 建議改成……」，再請 Claude 修改 spec 後重新檢查。
-- 已知會先處理的項目：CHK014、CHK017、CHK024 可能影響兩組的解析結果，建議在大組會議前先確認。
+- v0.7 草稿仍待大組確認；審查者應特別核對 CHK002、CHK026、CHK027、CHK028、CHK044。所有勾選由審查者判斷，本次修改不預先勾選。

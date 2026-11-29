@@ -45,14 +45,6 @@ describe('JsonFileActivityRepository（002 research R-08）', () => {
     expect((await repository.loadAll()).activities.map((loaded) => loaded.activity)).toEqual([sampleActivity({ revision: 2, name: '改過的名稱' })]);
   });
 
-  it('saveSourceFile 寫出 <id>.source.xlsx 並回傳檔名', async () => {
-    const data = Buffer.from('504b0304', 'hex');
-    expect(await repository.saveSourceFile(SAMPLE_ACTIVITY_ID, data)).toBe(`${SAMPLE_ACTIVITY_ID}.source.xlsx`);
-    expect((await readFile(join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.source.xlsx`))).equals(data)).toBe(true);
-    // 原始檔不是活動，不會被當成活動讀回。
-    expect((await repository.loadAll()).activities).toEqual([]);
-  });
-
   it('格式錯誤、階段與切換紀錄不一致、檔名與編號不一致的檔案略過並記錄 log，其他活動照常讀回', async () => {
     const good = sampleActivity({ id: OTHER_ID, code: 'P3R8ST' });
     await repository.save(good);

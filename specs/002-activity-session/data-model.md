@@ -28,7 +28,7 @@
 
 ```text
 準備中 ──老師「開始」──► 搶答中 ──老師「結束」──► 已結束
-                                   （006：時間到自動結束）
+                                   （006：時間到自動結束；E4-2 依 v0.7 延期，本次不實作）
 ```
 
 | 從 \ 到 | 準備中 | 搶答中 | 已結束 |
@@ -89,7 +89,7 @@
 
 ## Activity（活動，保存的檔案）
 
-`<DATA_DIR>/activities/<id>.json`；題目集來源是 .xlsx 時，原始檔複製為同目錄的 `<id>.source.xlsx`。
+`<DATA_DIR>/activities/<id>.json`。E4-4 `.xlsx` 備援依共同需求基準 v0.7 延期：不再複製原始檔，`sourceFile` 一律為 `null`（欄位保留給舊資料）。
 
 | 欄位 | 型別 | 說明 |
 |---|---|---|
@@ -129,7 +129,7 @@
   ],
   "rounds": [{ "id": "r1", "order": 1, "questionNumbers": [1, 2, 3, 4] }],
   "questionSet": { "id": "0f6c1d2e-…", "name": "T2-group - 學習單", "importedAt": "…", "source": { "kind": "xlsx", "…": "…" }, "layout": { "…": "…" }, "questions": [] },
-  "sourceFile": "7d1f3c2a-5b6e-4a8f-9c0d-1e2f3a4b5c6d.source.xlsx"
+  "sourceFile": null
 }
 ```
 

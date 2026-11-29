@@ -9,11 +9,11 @@
 
 ## Summary
 
-老師貼上 Google 試算表網址或上傳 .xlsx，系統讀出整份活頁簿的值與合併範圍，轉成相同格式的「儲存格網格」，
+老師貼上 Google 試算表網址，系統讀出整份活頁簿的值與合併範圍，轉成「儲存格網格」，
 交給一個不依賴網路的純函式解析器：依表頭關鍵字（或 `{{答}}` 標記）找出題號欄與作答格，逐列辨識單題、題組與
-空白列，產生預覽。老師確認後，伺服器依預覽快照建立題目集，保存成本機 JSON 檔（.xlsx 另存原始檔），供 002 選用、
+空白列，產生預覽。老師確認後，伺服器依預覽快照建立題目集，保存成本機 JSON 檔，供 002 選用、
 004 匯出。技術上採 TypeScript + npm workspaces（`shared/`、`server/`、`web/`）、Express 5 + Socket.IO 骨架、
-React 19 + Vite + Tailwind CSS；研究用原型已確認解析演算法對 T1～T5 六份測試資料的結果與預期完全相同
+React 19 + Vite + Tailwind CSS；研究用原型已確認解析演算法對 T1～T6 七份測試資料的結果與預期完全相同
 （[research.md](./research.md) R-10）。
 
 ## Technical Context
@@ -27,7 +27,7 @@ React 19 + Vite + Tailwind CSS；研究用原型已確認解析演算法對 T1�
 - 共用：zod 4（`shared/` 的 schema 與型別）
 - 開發：typescript 6.0、vitest 5、supertest 7、@testing-library/react 16、jsdom、@playwright/test 1.64、concurrently 10、@types/node 22
 
-**Storage**：本機 JSON 檔，`data/question-sets/<編號>.json`，.xlsx 來源另存 `<編號>.source.xlsx`（`data/` 不進版控）；
+**Storage**：本機 JSON 檔，`data/question-sets/<編號>.json`（`data/` 不進版控）；
 未確認的匯入預覽只存在伺服器記憶體（30 分鐘到期）
 
 **Testing**：Vitest（單元、測試資料比對、整合、元件）、supertest（HTTP）、@testing-library/react + jsdom（元件）、
@@ -39,10 +39,10 @@ Playwright（端對端，Chromium）；測試資料 `tests/fixtures/`，自動�
 
 **Performance Goals**：100 題以內的學習單，送出到看到預覽 ≤ 3 秒（SC-003）；解析本身 ≤ 1 秒（測試門檻）
 
-**Constraints**：只讀取來源（FR-005，Google 使用唯讀權限）；不寫死儲存格位置（憲章原則四）；上傳上限 5 MB；
+**Constraints**：只讀取 Google 試算表（FR-005，使用唯讀權限）；不寫死儲存格位置（憲章原則四）；
 Google 逾時 15 秒；金鑰不進 repo、不進 log；單一程序、單一連接埠；預設只綁定 127.0.0.1
 
-**Scale/Scope**：一位老師；題目集數十份以內；每份學習單約 100 題以內；本子功能新增 2 個頁面、9 個 API
+**Scale/Scope**：一位老師；題目集數十份以內；每份學習單約 100 題以內；本子功能新增 2 個頁面、7 個 API
 
 ## Constitution Check
 
@@ -50,16 +50,16 @@ Google 逾時 15 秒；金鑰不進 repo、不進 log；單一程序、單一連
 
 | 原則 | 本子功能的做法 | 結果 |
 |---|---|---|
-| 一、需求可追溯 | FR-001～FR-023 都有共同需求基準的來源編號。plan 檢查時發現 FR-018～FR-020 漏標，已補上 Q9、Q3；analyze 發現 FR-024（引用憲章）與 FR-025（刪除題目集，基準沒有這一條）沒有基準編號，已移到 spec 的「憲章約束與待確認的提案」，不算功能需求；FR-025 列入大組會議決策單 2-12，同意前不得實作（tasks T076 設有閘門） | 通過 |
+| 一、需求可追溯 | 所有現行正式功能需求都有共同需求基準來源編號。FR-024 是憲章約束；FR-025 是待會議決定的提案，不列為正式需求，是否實作須依共同需求基準決議與 tasks 閘門處理。 | 通過 |
 | 二、文件先於程式 | 研究中確定的標記模式細節先回寫 spec 的 FR-014；plan 對設計的調整先改 .puml 並重新產生 PNG | 通過 |
 | 三、伺服器為唯一事實來源 | 題目集由伺服器從預覽快照產生，前端只送預覽編號與名稱，無法竄改內容；本子功能沒有計時與搶答 | 通過 |
-| 四、不得以固定位置處理外部資料 | 解析器只依表頭關鍵字與 `{{答}}` 標記定位；以 T1～T5 驗證，含表頭位移（T3）、無空白列與文字題號（T4）、錯誤資料（T5） | 通過 |
+| 四、不得以固定位置處理外部資料 | 解析器只依表頭關鍵字與 `{{答}}` 標記定位；以 T1～T6 驗證，包含 Q8 標記模式（T6） | 通過 |
 | 五、機敏資料保護 | 金鑰路徑由 `GOOGLE_APPLICATION_CREDENTIALS` 指定、放在 repo 以外；`.gitignore` 已排除 `.env` 與金鑰檔；pino 遮蔽憑證欄位；`npm run check:secrets` 在本機與 CI 執行 | 通過 |
-| 六、測試與雙重驗證 | Q1～Q10 每條規則正常與邊界案例；T1～T5 比對；兩種來源結果相同的自動測試；API 整合測試；1 個端對端情境；quickstart 情境 A～H 人工驗證。跨角色端對端測試（老師 + 兩組）不適用：001 只有老師，003 起加入 | 通過 |
+| 六、測試與雙重驗證 | Q1～Q10 每條規則正常與邊界案例；T1～T6 fixture 比對；Google API 假資料；API 整合測試；匯入頁範圍端對端情境；quickstart 人工驗證。跨角色端對端測試（老師 + 兩組）不適用：001 只有老師，003 起加入 | 通過 |
 | 七、簡單、本機、可擴充 | `npm start` 單一程序；不使用資料庫；來源與儲存庫都是介面，可新增實作；預留的四個擴充點不在 001 範圍，模組邊界不妨礙 002～005 加入 | 通過 |
 | 八、使用者體驗 | 全部繁體中文；每個錯誤都有 `message`（發生什麼事）與 `hint`（下一步）；基本字級 18px 以上 | 通過 |
 | 九、子功能與版本控制 | 分支與 specs 目錄同名 `001-guided-notes-import`；commit 以 `feat(001)`、`docs(001)` 等開頭；PR 經另一位組員 Approve 後以 merge commit 合併 | 通過 |
-| 十、圖表生成 | 三張圖為藍圖，下方列出圖與程式模組的對照；調整已反映到 .puml 與 PNG；converge 時寫 `diagram-verification.md` | 通過 |
+| 十、圖表生成 | 三張圖為藍圖，下方列出圖與程式模組的對照；v0.7 範圍修訂後已重產 PNG，並完成圖與程式的一致性比對，見 `diagram-verification.md` | 通過 |
 | 附加限制 | 指令以 Windows PowerShell 為準；CI 與自動測試不連 Google；AI 對話紀錄放 `docs/ai-logs/001/` | 通過 |
 
 **Phase 0 前**：全部通過（原則一的兩處缺漏已在 spec 修正）。
@@ -79,7 +79,7 @@ Google 逾時 15 秒；金鑰不進 repo、不進 log；單一程序、單一連
 | 預覽暫存 PreviewStore（本次新增） | `server/src/import/preview-store.ts` |
 | 學習單來源 GuidedNotesSource、活頁簿快照 | `server/src/guided-notes/source.ts` |
 | Google 試算表來源 GoogleSheetsSource | `server/src/guided-notes/google-sheets-source.ts`（網址解析 `google-sheets-url.ts`、憑證 `google-auth.ts`） |
-| xlsx 來源 XlsxSource | `server/src/guided-notes/xlsx-source.ts` |
+| 本機解析測試來源 XlsxSource（不提供產品上傳） | `server/src/guided-notes/xlsx-source.ts` |
 | 儲存格網格 CellGrid、合併範圍 MergedRange | `server/src/guided-notes/cell-grid.ts` |
 | 儲存格位置 CellRef | `shared/src/cell-ref.ts` |
 | Guided Notes 解析器 GuidedNotesParser | `server/src/guided-notes/parser/`（`index.ts` 的 `parseGuidedNotes`） |
@@ -95,7 +95,7 @@ Google 逾時 15 秒；金鑰不進 repo、不進 log；單一程序、單一連
 
 ### 本次 plan 對圖表的調整
 
-依憲章原則十的補充規定，先修改 .puml 再重新產生 PNG：
+以下列出原始 plan 對圖表的調整，作為歷史設計紀錄。v0.7 修訂後的圖表與程式比對結果見 `diagram-verification.md`。
 
 1. **一次讀取整份活頁簿**（類別圖、時序圖）：「學習單來源」的兩個方法「列出工作表()」「讀取工作表(名稱)」改為
    一個「讀取活頁簿()」，回傳所有工作表的網格。原因：要找出「第一個偵測得到表頭的工作表」（FR-002）本來就要讀每個
@@ -103,8 +103,8 @@ Google 逾時 15 秒；金鑰不進 repo、不進 log；單一程序、單一連
 2. **先找表頭再偵測標記**（時序圖）：原圖寫成「有標記就進入標記模式，否則才找表頭」，改為兩種模式都先找表頭，
    標記只決定作答格（research R-12；spec FR-014 已補充）。
 3. **加入預覽暫存與老師 API**（三張圖）：預覽保存在伺服器，建立題目集時只傳預覽編號；新增「切換工作表」與
-   「取消時移除暫存」的流程；老師 API 是 002 加上 PIN 驗證的位置。
-4. **補上 FR-025 與 004 需要的資訊**（類別圖）：儲存庫加上「刪除」「取得原始檔案」；題目加上「題號格」；
+   「取消時移除暫存」的流程；老師 API 是 002 加上 PIN 驗證的位置。v0.7 現行流程只讀 Google 試算表。
+4. **補上 FR-025 與 004 需要的資訊**（類別圖）：儲存庫加上「刪除」；題目加上「題號格」；
    表頭定位的「標記模式」改成「模式：表頭／標記」；加上 JSON 檔案儲存庫實作。
 
 ## 全專案共用約定（002～006 沿用）
@@ -206,10 +206,10 @@ web/
 └── tests/
 
 e2e/
-└── import-xlsx.spec.ts         # 上傳 T2 → 預覽 → 建立 → 清單
+└── import-scope.spec.ts        # 確認 E4-4 延期後沒有 .xlsx 上傳介面
 
 tests/fixtures/
-├── guided-notes/               # T1～T5（已存在）＋ expected.json（新增，README 同步說明）
+├── guided-notes/               # T1～T6（含標記版）＋ expected.json（新增，README 同步說明）
 └── google-sheets/
     └── T2-group.sheets.json    # 依 Sheets API v4 回應格式手寫的 T2
 
@@ -230,13 +230,12 @@ docs/
 | 1. 專案骨架 | workspaces、TypeScript 設定、Express + Socket.IO + Vite 骨架、`npm run dev`／`build`／`start`、`.env.example`、`check:secrets`、CI | G2（11/01） |
 | 2. 共用基礎 | `shared/` 型別與 schema、CellGrid、`grid-builder` 測試工具、設定與 log | G2 |
 | 3. 解析器（US2） | 文字正規化、題號正規化、找表頭、逐列掃描、檢查與警告、`expected.json` 比對 | G3（11/08） |
-| 4. .xlsx 匯入（US3） | XlsxSource、預覽暫存、匯入服務、匯入 API、題目集儲存庫、匯入頁面與清單 | G3 |
-| 5. Google 匯入（US1） | 網址解析、憑證與唯讀用戶端、GoogleSheetsSource、兩種來源一致測試、工作表切換 | G3 |
-| 6. 標記模式（US4） | 標記偵測與歸屬、警告 | G3 |
+| 4. Google 匯入（US1） | 網址解析、唯讀用戶端、工作表切換 | G3 |
+| 5. 標記模式（US3） | 標記偵測與歸屬、T6 fixture 與警告 | G3 |
+
 | 7. 收尾 | 端對端測試、刪除題目集（FR-025，決策單同意後）、需求追溯表、人工測試、diagram-verification | G3 |
 
-US2 排在 US1 之前：解析器是所有情境的核心，而且不需要網路與憑證，可以最早用 T1～T5 驗證；US3 的 .xlsx 匯入
-也排在 US1 之前，讓整條流程在還沒有 Google 服務帳號時就能完整測試。
+US2 排在 US1 之前：解析器是所有情境的核心，可用離線 T1～T6 fixtures 驗證；Google 服務帳號仍是產品匯入流程的必要條件。
 
 ## Complexity Tracking
 

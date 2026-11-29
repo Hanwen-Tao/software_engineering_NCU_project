@@ -74,7 +74,7 @@ function questionSet(): QuestionSet {
     id: '0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f',
     name: 'T2-group - 學習單',
     importedAt: '2026-10-21T06:30:00.000Z',
-    source: { kind: 'xlsx', fileName: 'T2-group.xlsx', sheetName: SHEET, storedFile: '0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f.source.xlsx' },
+    source: { kind: 'google', spreadsheetId: 'sample-spreadsheet-id', spreadsheetTitle: 'T2-group', sheetName: SHEET, sheetId: 0 },
     layout: { mode: 'header', headerRow: 4, numberColumn: 2, questionColumn: 3, answerColumn: 7, answerColumnEnd: 8 },
     questions: [groupQuestion(), singleQuestion()],
     stats: { questionCount: 2, singleCount: 1, groupCount: 1, answerCellCount: 3 },
@@ -203,8 +203,6 @@ describe('API 型別', () => {
       GOOGLE_TIMEOUT: 504,
       GOOGLE_UNAVAILABLE: 502,
       FILE_TOO_LARGE: 413,
-      FILE_NOT_XLSX: 415,
-      FILE_UNREADABLE: 422,
       PREVIEW_NOT_FOUND: 404,
       PREVIEW_HAS_ERRORS: 409,
       SHEET_NOT_FOUND: 404,
@@ -212,8 +210,8 @@ describe('API 型別', () => {
       NOT_FOUND: 404,
       INTERNAL_ERROR: 500,
     });
-    // 001 的 15 個、002 的 12 個、003 的 10 個。
-    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(37);
+    // 001 的 13 個、002 的 12 個、003 的 10 個。
+    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(35);
   });
 
   it('建立題目集：name 可省略，提供時去除前後空白', () => {
@@ -223,8 +221,8 @@ describe('API 型別', () => {
   });
 
   it('匯入能力：Google 停用時必須說明原因與下一步', () => {
-    const enabled = { google: { enabled: true, serviceAccountEmail: 'x@example.com' }, xlsx: { maxBytes: 5242880 } };
-    const disabled = { google: { enabled: false, reason: 'NO_CREDENTIALS', message: '尚未設定。', hint: '請改用 .xlsx。' }, xlsx: { maxBytes: 5242880 } };
+    const enabled = { google: { enabled: true, serviceAccountEmail: 'x@example.com' } };
+    const disabled = { google: { enabled: false, reason: 'NO_CREDENTIALS', message: '尚未設定。', hint: '請依 README 設定 Google 憑證。' } };
     expect(ImportCapabilitiesSchema.safeParse(enabled).success).toBe(true);
     expect(ImportCapabilitiesSchema.safeParse(disabled).success).toBe(true);
     expect(ImportCapabilitiesSchema.safeParse({ ...disabled, google: { enabled: false } }).success).toBe(false);

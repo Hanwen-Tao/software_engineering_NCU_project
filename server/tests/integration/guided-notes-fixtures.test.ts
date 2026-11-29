@@ -6,7 +6,7 @@ import { XlsxSource } from '../../src/guided-notes/xlsx-source';
 import { fixturePath, loadExpectedResults } from '../helpers/fixtures';
 
 /**
- * T1～T5 經 XlsxSource 與解析器的結果，與 tests/fixtures/guided-notes/expected.json 逐項比對（SC-001、SC-002）。
+ * T1～T6 經 XlsxSource 與解析器的結果，與 tests/fixtures/guided-notes/expected.json 逐項比對（SC-001、SC-002）。
  * 不需要網路與憑證。
  */
 
@@ -51,7 +51,7 @@ function toExpectedShape(result: ParseResult) {
   };
 }
 
-describe('測試資料 T1～T5 的解析結果與 expected.json 完全相同', () => {
+describe('測試資料 T1～T6 的解析結果與 expected.json 完全相同', () => {
   it.each(loadExpectedResults())('$file', async (fixture) => {
     const workbook = await new XlsxSource(fixture.file, await readFile(fixturePath(fixture.file))).readWorkbook();
     const sheet = workbook.sheets.find((candidate) => candidate.name === fixture.sheet);
@@ -69,8 +69,8 @@ describe('測試資料 T1～T5 的解析結果與 expected.json 完全相同', (
     }
   });
 
-  it('T1～T4 沒有錯誤也沒有警告', async () => {
-    for (const file of ['T1-single.xlsx', 'T2-group.xlsx', 'T3-shifted.xlsx', 'T4-large.xlsx']) {
+  it('T1～T4 與 T6 沒有錯誤也沒有警告', async () => {
+    for (const file of ['T1-single.xlsx', 'T2-group.xlsx', 'T3-shifted.xlsx', 'T4-large.xlsx', 'T6-marker.xlsx']) {
       const workbook = await new XlsxSource(file, await readFile(fixturePath(file))).readWorkbook();
       const result = parseGuidedNotes(workbook.sheets[0]!.grid);
       expect(result.ok, file).toBe(true);

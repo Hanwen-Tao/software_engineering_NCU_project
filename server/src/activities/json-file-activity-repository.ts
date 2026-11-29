@@ -2,15 +2,15 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Activity, type ActivityEvent, ActivityEventSchema, ActivitySchema } from '@buzzer/shared';
 import type { Logger } from '../logger';
-import { JsonFileError, isNotFound, readJsonFile, writeFileAtomic, writeJsonAtomic } from '../storage/json-file';
+import { JsonFileError, isNotFound, readJsonFile, writeJsonAtomic } from '../storage/json-file';
 import { appendJsonLine, readJsonLines, truncateFile } from '../storage/jsonl-file';
 import type { ActivityRepository, LoadedActivities, LoadedActivity } from './activity-repository';
 
 const EVENTS_SUFFIX = '.events.jsonl';
 
 /**
- * 以 JSON 檔保存活動（002 research R-08、約定 4）：`<DATA_DIR>/activities/<id>.json`，
- * 題目集原始檔的副本為 `<id>.source.xlsx`。讀取時以 `ActivitySchema` 驗證，損毀的檔案略過並記錄 log。
+ * 以 JSON 檔保存活動（002 research R-08、約定 4）：`<DATA_DIR>/activities/<id>.json`。
+ * 共同需求基準 v0.7 將 E4-4 `.xlsx` 備援延期，不再保存題目集原始檔的副本。讀取時以 `ActivitySchema` 驗證，損毀的檔案略過並記錄 log。
  * 003 起每個活動另有逐行附加的事件紀錄 `<id>.events.jsonl`（research R-04）。
  */
 export class JsonFileActivityRepository implements ActivityRepository {
@@ -52,13 +52,6 @@ export class JsonFileActivityRepository implements ActivityRepository {
 
   async appendEvent(activityId: string, event: ActivityEvent): Promise<void> {
     await appendJsonLine(this.eventsPath(activityId), event);
-  }
-
-  async saveSourceFile(activityId: string, data: Buffer): Promise<string> {
-    await mkdir(this.dir, { recursive: true });
-    const fileName = `${activityId}.source.xlsx`;
-    await writeFileAtomic(join(this.dir, fileName), data);
-    return fileName;
   }
 
   private eventsPath(activityId: string): string {

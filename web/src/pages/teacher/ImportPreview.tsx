@@ -41,7 +41,7 @@ export function ImportPreview({ preview, busy, error, onSelectSheet, onCreate, o
 
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
         <dt className="font-bold">來源</dt>
-        <dd>{preview.source.kind === 'google' ? `Google 試算表「${preview.source.title}」` : `.xlsx 檔案「${preview.source.fileName}」`}</dd>
+        <dd>Google 試算表「{preview.source.title}」</dd>
         <dt className="font-bold">
           <label htmlFor={ids.sheet}>工作表</label>
         </dt>

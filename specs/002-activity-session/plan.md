@@ -29,7 +29,7 @@
 **Primary Dependencies**：同 001（express 5.3、socket.io 4.8、zod 4、pino 10、tsx 4、react 19.3、react-router 8、vite 8、
 tailwindcss 4.3）；新增 socket.io-client 4.8.4（`web` 的 dependencies、`server` 的 devDependencies）
 
-**Storage**：`data/activities/<id>.json`（含題目集副本），題目集來源是 .xlsx 時另存 `<id>.source.xlsx`；老師憑證與各組
+**Storage**：`data/activities/<id>.json`（含題目集副本；共同需求基準 v0.7 將 E4-4 `.xlsx` 備援延期，不另存原始檔）；老師憑證與各組
 線上人數只在伺服器記憶體；學生身分與老師憑證在前端存於各分頁的 sessionStorage
 
 **Testing**：Vitest（單元、整合、元件）、supertest（HTTP）、真實 Socket.IO 伺服器 + socket.io-client（即時同步、
@@ -55,7 +55,7 @@ tailwindcss 4.3）；新增 socket.io-client 4.8.4（`web` 的 dependencies、`s
 
 | 原則 | 本子功能的做法 | 結果 |
 |---|---|---|
-| 一、需求可追溯 | FR-001～FR-029 都有基準編號（R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3），基準 v0.6 已含 clarify 後的 D6（2～10 組）與 D12；PIN 憑證、活動代碼字元集、快照版本號等是設計細節，不是新需求 | 通過 |
+| 一、需求可追溯 | FR-001～FR-029 都有基準編號（R1、R3、R6、R9、R11、D1、D2、D5、D6、D11、D12、E4-3），基準 v0.6 已含 clarify 後的 D6（2～10 組）與 D12，現行基準為 v0.7 草稿（PR #7，E4-1、E4-2、E4-4 延期）；PIN 憑證、活動代碼字元集、快照版本號等是設計細節，不是新需求 | 通過 |
 | 二、文件先於程式 | plan 對設計的調整已先改 .puml 並重新產生 PNG（見下方「本次 plan 對圖表的調整」）；plan 沒有改動需求，spec 不需要修改 | 通過 |
 | 三、伺服器為唯一事實來源 | 階段規則、切換時間、老師身分都由伺服器決定；學生版快照由伺服器依角色產生，組別專屬資料只送到該組的房間；學生與大螢幕的連線沒有任何能改變狀態的事件，送出老師事件會被拒絕 | 通過 |
 | 四、不得以固定位置處理外部資料 | 本子功能不讀寫 Guided Notes；建立活動時複製 001 依表頭定位的結果，不新增任何儲存格位置 | 不適用（通過） |

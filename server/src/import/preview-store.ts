@@ -1,10 +1,7 @@
 import { PREVIEW_TTL_MS, type ParseResult } from '@buzzer/shared';
 import type { WorkbookSnapshot } from '../guided-notes/source';
 
-export type PreviewSource =
-  | { kind: 'google'; spreadsheetId: string; title: string; gid: number | null }
-  /** `data` 是上傳的原始檔案，建立題目集時另存成 `<id>.source.xlsx`（FR-022）。 */
-  | { kind: 'xlsx'; fileName: string; title: string; data: Buffer };
+export type PreviewSource = { kind: 'google'; spreadsheetId: string; title: string; gid: number | null };
 
 /** 伺服器內部的匯入預覽（data-model.md 的 PendingPreview），只存在記憶體。 */
 export interface PendingPreview {

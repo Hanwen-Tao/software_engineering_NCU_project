@@ -10,9 +10,9 @@ description: "001 Guided Notes 匯入的實作任務清單"
 **Prerequisites**: plan.md、spec.md、research.md、data-model.md、contracts/、quickstart.md
 
 **Tests**: 憲章原則六要求每個功能都有正常與邊界案例的自動測試、解析邏輯必須有單元測試，所以本清單包含測試任務。
-同一個階段內，先寫測試並確認測試失敗，再寫實作。
+同一個階段內，先寫測試並確認測試失敗，再寫實作。`2026-11-29 v0.7 範圍修訂`：E4-4 上傳／下載延期；原 Phase 5 的產品上傳流程已從程式移除，原始開發紀錄保留在下列 tasks，修訂後不再算本次功能。Q8 改為共同需求並以 T6 fixture 驗證。
 
-**Organization**: 依 user story 分階段。US2（解析器）是所有匯入情境的核心，而且只需要 .xlsx 測試資料，排在
+**Organization**: 依 user story 分階段。US2（解析器）是所有匯入情境的核心，可使用離線 `.xlsx` 測試資料，排在
 同為 P1 的 US1 之前；其餘依優先順序排列。
 
 **Gate**：依憲章品質關卡 1（2026-10-22 修訂），`checklists/requirements-quality.md` 由非負責人的組員全部勾選、組員 Approve 之後，本子功能才可以合併到 main；implement 可以在勾選前開始，勾選時發現需求問題，先改文件再改程式與測試。
@@ -21,7 +21,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**：可以平行進行（不同檔案、不依賴尚未完成的任務）
-- **[Story]**：所屬的 user story（US1～US4）
+- **[Story]**：所屬的 user story（US1～US3）
 - 路徑都相對於 repo 根目錄；指令以 Windows PowerShell 為準
 
 ---
@@ -82,9 +82,9 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T027 建立 `server/src/guided-notes/source.ts`：`GuidedNotesSource`（`readWorkbook(): Promise<WorkbookSnapshot>`）、`WorkbookSnapshot`、`SheetSnapshot`（`name`、`sheetId: number | null`、`hidden`、`grid`）、`SourceError`（`kind`：`not-accessible`、`timeout`、`unavailable`、`not-xlsx`、`unreadable`）（contracts/guided-notes-source.md）
 - [X] T028 寫 `server/tests/unit/guided-notes/xlsx-source.test.ts`：讀 `tests/fixtures/guided-notes/T2-group.xlsx`，B5 為數值 1、B6 為 `null`（合併範圍內非左上角）、合併範圍含 B5:B6 與 G11:H11、`lastRow` 為 13 而不是 1000、工作表名稱「學習單」；PNG 檔頭 → `not-xlsx`；OLE 檔頭（舊版 .xls）→ `not-xlsx` 並標示為舊版格式；ZIP 檔頭但內容損毀 → `unreadable`
 - [X] T029 建立 `server/src/guided-notes/xlsx-source.ts`：檢查檔頭（ZIP `PK\x03\x04`、OLE `D0 CF 11 E0`）、以 exceljs 讀入記憶體中的檔案，依 contracts/guided-notes-source.md 的 8 條規則轉成網格（非左上角為 `null`、豐富文字串接、公式取結果、超連結取文字、日期轉序列數值、空字串為 `null`、`lastRow` 由有值的格子計算、`worksheet.state` 為 hidden 時標示隱藏）；標題為檔名去掉副檔名
-- [X] T030 [P] 建立 `tests/fixtures/guided-notes/expected.json`：把 `tests/fixtures/guided-notes/README.md`「預期解析結果」的 T1～T5 寫成機器可讀格式（每份：表頭列、題號欄、作答範圍、每題的題號、類型、作答格 A1、標籤與標籤格 A1；T5 的錯誤代碼與相關儲存格），並在 README 加一段說明兩組都以此檔做自動比對
+- [X] T030 [P] 建立 `tests/fixtures/guided-notes/expected.json`：把 `tests/fixtures/guided-notes/README.md`「預期解析結果」的 T1～T6 寫成機器可讀格式（每份：表頭列、題號欄、作答範圍、每題的題號、類型、作答格 A1、標籤與標籤格 A1；T5 的錯誤代碼與相關儲存格），並在 README 加一段說明兩組都以此檔做自動比對
 
-**Checkpoint**：型別、設定、xlsx 來源就緒，可以開始 user story
+**Checkpoint**：共用型別、設定與 fixture reader 就緒，可以開始 user story
 
 ---
 
@@ -92,7 +92,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 **Goal**：完成純函式解析器，依表頭定位並逐列辨識單題、題組與空白列，所有規則都不寫死位置（Q1～Q7、Q9、Q10）
 
-**Independent Test**：`npm test` 中 T1～T5 經 xlsx 來源與解析器的結果，與 `expected.json` 完全相同（不需要網路與憑證）
+**Independent Test**：`npm test` 中 T1～T6 經離線 fixture reader 與解析器的結果，與 `expected.json` 完全相同（不需要網路與憑證）
 
 ### Tests for User Story 2 ⚠️
 
@@ -103,7 +103,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T033 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-header.test.ts`：contracts/parser.md 的 Q1、Q2 案例（表頭在第 2、4 列；第 21 列找不到；含空白的關鍵字；自訂關鍵字「答案」；「請依題號作答」單一格不算表頭；表頭格合併取左上角；「作答」表頭 G4:H4 合併 → 作答範圍 G:H、沒有合併 → 只有一欄；沒有題目欄可匯入並有 `NO_QUESTION_COLUMN`）
 - [X] T034 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-scan.test.ts`：Q3、Q5、Q6、Q7 與 FR-019 的案例（題號格合併的題組、標籤格 G5「（1）」與右邊空白的作答格 H5、作答範圍只有一欄時作答格就是標籤格、標籤格右邊已有內容時取該格、單題的 G:H 合併作答格沒有標籤、無空白列、整列合併的空白列、兩列高單題、作答格跨兩列但題號格沒有合併只算一個作答格、同一作答格不重複、第一題之前的說明列產生 `ORPHAN_ROW`、無法辨識的題號略過該列與其後的小題列並產生 `UNRECOGNIZED_NUMBER`）
 - [X] T035 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-checks.test.ts`：題號重複（每個重複題號一則錯誤並列出所有題號格）、表頭以下全空為 `NO_QUESTIONS`、題號 1、2、4 的 `NUMBER_GAP` 列出 3、作答格已有內容的 `ANSWER_HAS_CONTENT`（作答格就是標籤格時只看標籤以外的內容）、`EMPTY_DESCRIPTION`、統計數字（FR-017、FR-018）
-- [X] T036 [P] [US2] 寫 `server/tests/integration/guided-notes-fixtures.test.ts`：以 `XlsxSource` 讀 T1～T5 並解析，與 `tests/fixtures/guided-notes/expected.json` 逐項比對（SC-001、SC-002）
+- [X] T036 [P] [US2] 寫 `server/tests/integration/guided-notes-fixtures.test.ts`：以 `XlsxSource` 讀 T1～T6 並解析，與 `tests/fixtures/guided-notes/expected.json` 逐項比對（SC-001、SC-002）
 - [X] T037 [P] [US2] 寫 `server/tests/unit/guided-notes/parser-performance.test.ts`：以 grid-builder 產生 100 題（含 20 題三個小題的題組）的網格，解析時間小於 1 秒（SC-003）
 
 ### Implementation for User Story 2
@@ -117,7 +117,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T044 [US2] 建立 `server/src/guided-notes/parser/checks.ts`：題號重複與 0 題的錯誤、`NUMBER_GAP`（只檢查最小到最大題號之間）、`ANSWER_HAS_CONTENT`、`EMPTY_DESCRIPTION`、`NO_QUESTION_COLUMN`、`ParseStats`
 - [X] T045 [US2] 建立 `server/src/guided-notes/parser/index.ts`：`parseGuidedNotes(grid, options)` 依序執行找表頭 → 偵測標記 → 掃描 → 檢查，由小題數決定題型（一個為 `single`，兩個以上為 `group`），並匯出 `detectHeader`、`normalizeQuestionNumber`；執行 `npm test` 確認 T031～T037 全部通過
 
-**Checkpoint**：解析器完成，T1～T5 結果與預期完全相同
+**Checkpoint（v0.7 更新）**：解析器完成，T1～T6 結果與預期完全相同
 
 ---
 
@@ -131,7 +131,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 - [X] T046 [P] [US1] 寫 `server/tests/unit/guided-notes/google-sheets-url.test.ts`：contracts/guided-notes-source.md 網址表的每一列
 - [X] T047 [P] [US1] 建立 `tests/fixtures/google-sheets/T2-group.sheets.json`：依 Sheets API v4 `spreadsheets.get` 回應格式（`properties.title`、`sheets[].properties`、`merges` 為從 0 起算且結束不含的 `GridRange`、`data[].rowData[].values[].effectiveValue`），內容與 `T2-group.xlsx` 相同
-- [X] T048 [P] [US1] 寫 `server/tests/unit/guided-notes/google-sheets-source.test.ts`：以假的 sheets 用戶端回傳 T2 資料，轉出的網格與 `XlsxSource` 讀 `T2-group.xlsx` 的網格一致、兩者解析結果完全相同（FR-004）；請求帶有 `includeGridData` 與 fields 遮罩；403 與 404 → `not-accessible`、逾時 → `timeout`、其他 → `unavailable`
+- [X] T048 [P] [US1] 寫 `server/tests/unit/guided-notes/google-sheets-source.test.ts`：以假的 sheets 用戶端回傳 T2 資料，轉出的網格可供共用解析器使用，且與 `XlsxSource` 讀 `T2-group.xlsx` fixture 的結果一致；請求帶有 `includeGridData` 與 fields 遮罩；403 與 404 → `not-accessible`、逾時 → `timeout`、其他 → `unavailable`
 - [X] T049 [P] [US1] 寫 `server/tests/unit/guided-notes/google-auth.test.ts`：沒設定環境變數 → `NO_CREDENTIALS`；檔案不存在 → `CREDENTIALS_FILE_MISSING`；不是服務帳號金鑰 → `CREDENTIALS_INVALID`；正常時只取出 `client_email`，回傳的物件與 log 都不含 `private_key`（以暫存目錄中的假金鑰檔測試，假金鑰不得是真實金鑰）
 - [X] T050 [P] [US1] 寫 `server/tests/unit/import/preview-store.test.ts`：以注入的 clock 驗證 30 分鐘到期、最多 20 份時移除最舊的、移除後取不到
 - [X] T051 [P] [US1] 寫 `server/tests/unit/question-sets/json-file-question-set-repository.test.ts`：使用暫存目錄；儲存後可列出（依匯入時間由新到舊）與取得；寫入經由 `.tmp` 再改名；損毀的 JSON 檔被略過並記 log，清單其他項目正常
@@ -143,8 +143,8 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - [X] T054 [P] [US1] 建立 `server/src/guided-notes/google-sheets-url.ts`：`parseSpreadsheetUrl`（接受 `/spreadsheets/d/<ID>` 與 `/spreadsheets/u/<n>/d/<ID>`；ID 只允許英數、`-`、`_`；從 `#gid=` 或 `?gid=` 取工作表代碼）
 - [X] T055 [P] [US1] 建立 `server/src/guided-notes/google-auth.ts`：依 `GOOGLE_APPLICATION_CREDENTIALS` 判斷 Google 匯入狀態、只讀取金鑰檔的 `client_email`、以 `spreadsheets.readonly` 權限建立 `GoogleAuth` 與 sheets 用戶端；任何情況都不記錄或回傳金鑰內容（FR-005、FR-006）
 - [X] T056 [US1] 建立 `server/src/guided-notes/google-sheets-source.ts`：一次呼叫 `spreadsheets.get`（`includeGridData: true`、research R-08 的 fields 遮罩、15 秒逾時），依 `data[].startRow`、`startColumn` 位移轉成網格，`GridRange` 轉成從 1 起算且包含結束位置，`effectiveValue` 對應數值、文字、布林，`errorValue` 改用 `formattedValue`；錯誤轉成 `SourceError`
-- [X] T057 [P] [US1] 建立 `server/src/import/preview-store.ts`：記憶體保存 `PendingPreview`（快照、選定工作表、解析結果、匯入時間、.xlsx 原始檔），30 分鐘到期、最多 20 份，以注入的 clock 計時
-- [X] T058 [P] [US1] 建立 `server/src/question-sets/question-set-repository.ts`（介面：`save(set, sourceFile?)`、`list()`、`get(id)`、`getSourceFile(id)`）與 `server/src/question-sets/json-file-question-set-repository.ts`（`<DATA_DIR>/question-sets/<id>.json` 與 `<id>.source.xlsx`；先寫 `.tmp` 再改名；讀取時以 zod 驗證，失敗的檔案略過並記 log）
+- [X] T057 [P] [US1] 建立 `server/src/import/preview-store.ts`：目前只保存 Google 試算表快照、選定工作表、解析結果與匯入時間；E4-4 延期，不保留上傳檔案
+- [X] T058 [P] [US1] 建立 `server/src/question-sets/question-set-repository.ts`（介面：`save(set)`、`list()`、`get(id)`）與 JSON 檔案儲存庫；新建立的題目集只保存 JSON。舊 `.xlsx` source schema 僅供相容既有資料
 - [X] T059 [US1] 建立 `server/src/import/import-service.ts` 與 `server/src/import/messages.ts`：`previewGoogle(url)`（解析網址 → 讀活頁簿 → 每個工作表 `detectHeader` → 選預設工作表：gid 優先、否則第一個有表頭的、否則第一個 → 解析 → 存入暫存）、`selectSheet(previewId, sheetName)`、`createQuestionSet(previewId, name?)`（解析失敗時拒絕；預設名稱「來源名稱 - 工作表名稱」，與既有題目集同名時附加台北時間「（YYYY-MM-DD HH:mm）」；建立後移除預覽）、`cancel(previewId)`；時間與編號由注入的 clock 與 `crypto.randomUUID()` 取得；錯誤訊息與下一步說明集中在 messages.ts
 - [X] T060 [US1] 建立 `server/src/import/import-routes.ts` 與 `server/src/question-sets/question-set-routes.ts`：依 contracts/teacher-api.md 實作 `GET /api/teacher/imports/capabilities`、`POST /api/teacher/imports/google`、`PUT /api/teacher/imports/{previewId}/selected-sheet`、`DELETE /api/teacher/imports/{previewId}`、`POST /api/teacher/question-sets`、`GET /api/teacher/question-sets`、`GET /api/teacher/question-sets/{id}`，請求以 shared 的 zod schema 驗證；在 `server/src/app.ts` 與 `server/src/index.ts` 組裝，啟動時在終端機顯示 Google 匯入是否啟用與服務帳號 email
 - [X] T061 [P] [US1] 建立 `web/src/api/client.ts`：型別化的 fetch 包裝，解析錯誤格式為 `{ code, message, hint }`；網路中斷時顯示「無法連線到系統，請確認系統仍在執行」
@@ -158,43 +158,43 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 ---
 
-## Phase 5: User Story 3 - 沒有 Google 憑證時改用 .xlsx 匯入（Priority: P2）
+## Phase 5（歷史任務）：E4-4 .xlsx 上傳／下載（v0.7 延期，產品流程已移除）
 
-**Goal**：上傳 .xlsx 走相同的預覽與確認流程，並保存原始檔案供 004 使用（E4-4、FR-003、FR-004、FR-022）
+**v0.7 修訂**：以下 T067～T071 為原始開發任務；E4-4 延期後，老師端上傳介面、API 與原始檔保存已移除，保留 XlsxSource 僅供離線 parser fixtures。
 
-**Independent Test**：在沒有設定 Google 憑證的情況下，上傳 T1～T4 的 .xlsx，預覽結果與預期相同，建立後 `data/question-sets/` 有對應的 `.json` 與 `.source.xlsx`
+**目前驗收**：匯入頁不出現檔案上傳控制項，`POST /api/teacher/imports/xlsx` 不存在；`.xlsx` fixture 由 parser 測試讀取。
 
-### Tests for User Story 3 ⚠️
+### Historical tests for deferred E4-4
 
-- [X] T067 [P] [US3] 寫 `server/tests/integration/import-xlsx-api.test.ts`：上傳 T2 預覽成功且結果與 Google 假資料的結果相同；超過 5 MB 為 `FILE_TOO_LARGE`；PNG 為 `FILE_NOT_XLSX`；舊版 .xls 為 `FILE_NOT_XLSX` 且 hint 提示另存為 .xlsx；損毀的 ZIP 為 `FILE_UNREADABLE`；缺少 `fileName` 為 `VALIDATION_ERROR`；建立後保存的 `.source.xlsx` 與上傳內容逐位元組相同（FR-022）；上傳的原始內容在匯入前後雜湊相同（FR-005）
-- [X] T068 [P] [US3] 寫 `web/tests/ImportPage.test.tsx`：Google 停用時顯示原因與設定方式，且 .xlsx 上傳可用；選擇超過 5 MB 的檔案時直接顯示「檔案太大」
+- [X] T067 [DEFERRED] v0.7 延期處理：移除原 `import-xlsx-api.test.ts` 上傳流程驗收；改以同名測試檔確認該 API 回傳 404。
+- [X] T068 [P] [DEFERRED] 更新 `web/tests/ImportPage.test.tsx`：Google 停用時只顯示設定方式，移除 `.xlsx` 上傳 UI 測試。
 
-### Implementation for User Story 3
+### Historical implementation replaced by v0.7 scope update
 
-- [X] T069 [US3] 在 `server/src/import/import-service.ts` 加入 `previewXlsx(fileName, buffer)`：以 `XlsxSource` 讀取，其餘與 Google 共用同一段流程；預覽保存原始檔案，`createQuestionSet` 時透過儲存庫寫成 `<id>.source.xlsx`
-- [X] T070 [US3] 在 `server/src/import/import-routes.ts` 加入 `POST /api/teacher/imports/xlsx?fileName=`：`express.raw({ limit: '5mb', type: () => true })` 接收本文，`fileName` 必填（research R-15）
-- [X] T071 [US3] 在 `web/src/pages/teacher/ImportPage.tsx` 加入 .xlsx 上傳區（`accept=".xlsx"`、前端先檢查 5 MB 上限、以 `encodeURIComponent` 傳送檔名），Google 停用時把 .xlsx 上傳放在最上方
+- [X] T069 [DEFERRED] v0.7 延期處理：從 `ImportService` 移除 `previewXlsx` 與原始檔保存；保留 `XlsxSource` 作測試 fixture reader。
+- [X] T070 [DEFERRED] v0.7 延期處理：從 `import-routes.ts` 移除 `.xlsx` 上傳路由。
+- [X] T071 [DEFERRED] v0.7 延期處理：從 `ImportPage.tsx` 移除上傳控制項；無 Google 憑證時顯示設定指引。
 
-**Checkpoint**：沒有 Google 憑證也能完整匯入
+**Checkpoint（v0.7 更新）**：E4-4 延期；Google 匯入依 `docs/manual-tests/001-guided-notes-import.md` 驗證
 
 ---
 
-## Phase 6: User Story 4 - 以 {{答}} 標記指定作答格（Priority: P3）
+## Phase 6: User Story 3 - 以 {{答}} 標記指定作答格（Priority: P2）
 
 **Goal**：學習單中有 `{{答}}` 時改以標記格為作答格，題號仍依表頭歸屬（Q8、FR-014、research R-12）
 
 **Independent Test**：以 grid-builder 合成「T2 的作答格改成 `（1）{{答}}` 等」的網格，解析結果的題數與作答格位置與 T2 相同
 
-### Tests for User Story 4 ⚠️
+### Tests for User Story 3 ⚠️
 
-- [X] T072 [P] [US4] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版（H5、H6、H8、H9、G11、G13 填標記）與 T2 結果相同，標籤取自同一列的標籤格；標記格寫成 `（1）{{答}}` 時標籤取自標記格；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
+- [X] T072 [P] [US3] 寫 `server/tests/unit/guided-notes/parser-marker.test.ts`：T2 標記版（H5、H6、H8、H9、G11、G13 填標記）與 T2 結果相同，標籤取自同一列的標籤格；標記格寫成 `（1）{{答}}` 時標籤取自標記格；標記在合併儲存格時取左上角；同一題內依列再依欄排序；第一個題號之前的標記為 `ORPHAN_MARKER`；沒有標記的題目不匯入並有 `QUESTION_WITHOUT_MARKER`；沒有表頭時即使有標記也是 `HEADER_NOT_FOUND`；沒有任何標記時使用表頭模式
 
-### Implementation for User Story 4
+### Implementation for User Story 3
 
-- [X] T073 [US4] 建立 `server/src/guided-notes/parser/marker.ts`，並在 `server/src/guided-notes/parser/index.ts` 中於找到表頭後偵測表頭以下是否有標記；有標記時 `layout.mode` 為 `marker`，作答格改由標記決定
-- [X] T074 [P] [US4] 在 `web/src/pages/teacher/ImportPreview.tsx` 顯示「標記模式」標籤與說明
+- [X] T073 [US3] 建立 `server/src/guided-notes/parser/marker.ts`，並在 `server/src/guided-notes/parser/index.ts` 中於找到表頭後偵測表頭以下是否有標記；有標記時 `layout.mode` 為 `marker`，作答格改由標記決定
+- [X] T074 [P] [US3] 在 `web/src/pages/teacher/ImportPreview.tsx` 顯示「標記模式」標籤與說明
 
-**Checkpoint**：四個 user story 全部完成
+**Checkpoint**：三個 user story 全部完成；v0.7 後須完成 T6 與圖表重驗
 
 ---
 
@@ -202,15 +202,15 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 
 **Purpose**：端對端測試、文件、追溯與人工驗證
 
-- [X] T075 [P] 寫 `e2e/import-xlsx.spec.ts`：開啟 `/teacher/import` → 上傳 `tests/fixtures/guided-notes/T2-group.xlsx` → 預覽顯示 4 題、2 題題組 → 按「建立題目集」→ 題目集清單出現該項目
-- [ ] T076 ⚠️ **待大組會議決策單 2-12 同意並寫進共同需求基準 v1.0 後才執行**：刪除題目集（FR-025）：儲存庫加上 `delete(id)`（同時刪除 `.json` 與 `.source.xlsx`）、`DELETE /api/teacher/question-sets/{id}`、`web/src/components/ConfirmDialog.tsx`、題目集清單的刪除按鈕（刪除前再次確認），並在 `server/tests/integration/question-sets-api.test.ts` 加入刪除成功與 `QUESTION_SET_NOT_FOUND` 的案例；完成後把 spec 的 FR-025 移回功能需求並改標基準的正式編號；大組不同意則刪除 FR-025 與本任務
+- [X] T075 [P] 寫 `e2e/import-scope.spec.ts`：確認匯入頁提供 Google 試算表網址欄且沒有 `.xlsx` 上傳控制項。
+- [ ] T076 ⚠️ **待大組會議決策單 2-12 同意並寫進共同需求基準 v1.0 後才執行**：刪除題目集（FR-025）：儲存庫加上 `delete(id)`（刪除 `.json`）、`DELETE /api/teacher/question-sets/{id}`、`web/src/components/ConfirmDialog.tsx`、題目集清單的刪除按鈕（刪除前再次確認），並在 `server/tests/integration/question-sets-api.test.ts` 加入刪除成功與 `QUESTION_SET_NOT_FOUND` 的案例；完成後把 spec 的 FR-025 移回功能需求並改標基準的正式編號；大組不同意則刪除 FR-025 與本任務
 - [X] T077 [P] 更新 `README.md`「開發環境」：`npm install`、`Copy-Item .env.example .env`、`npm run dev`、`npm run build` 與 `npm start`、`npm test`、`npm run check:secrets`，以及 Google 服務帳號設定的連結（手冊 3.4）；說明新增的環境變數
-- [X] T078 [P] 在 `docs/traceability.md` 加入 001 的對應列：R2、E1、E4-4、Q1～Q10 → FR 編號 → 程式位置 → 測試檔
-- [X] T079 [P] 建立 `docs/manual-tests/001-guided-notes-import.md`：依 docs/manual-tests/README.md 的範本，列出 quickstart 情境 A～H 的步驟與預期結果，留給非負責人的組員填寫實際結果與截圖
+- [X] T078 [P] 更新 `docs/traceability.md`：對應 R2、E1、Q1～Q11；E4-4 標記延期
+- [X] T079 [P] 更新 `docs/manual-tests/001-guided-notes-import.md`：列出 v0.7 範圍的 Google 匯入、Q8 與錯誤情境，留給非負責人填寫實際結果與截圖
 - [ ] T080 [P] （服務帳號建立後）建立 `scripts/capture-sheets-fixture.mjs`：以真實的 `spreadsheets.get` 回應（只含 fields 遮罩內的欄位）取代 `tests/fixtures/google-sheets/T2-group.sheets.json`；執行 `npm run check:secrets` 後才提交
 - [X] T081 檢查 `server/src/guided-notes/` 中沒有任何寫死的儲存格座標或欄位字母（憲章原則四）；T3 測試資料通過即為證明
-- [X] T082 依 quickstart.md 執行完整驗證：`npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，把指令與結果寫進 PR 說明（憲章原則六）
-- [X] T083 converge 時比對三張圖與程式，寫成 `specs/001-guided-notes-import/diagram-verification.md`（差異清單、處理方式、結論）；設計有調整時先改 .puml 再執行 `java -jar plantuml.jar "./diagrams/*.puml"`
+- [ ] T082 v0.7 範圍修訂後由組員重跑 `npm run check:secrets`、`npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e`，把結果寫進 PR 說明（憲章原則六）
+- [X] T083 v0.7 範圍修訂後重產三張 PNG，人工比對圖與程式並更新 `diagram-verification.md`；PlantUML 未安裝時先依開發手冊安裝
 - [X] T084 每個 implement Phase 與 converge 結束後，把該段 AI 對話匯出到 `docs/ai-logs/001/`（檔名含日期與步驟，例如 `2026-11-01-claude-implement-phase1.md`），提交前執行 `npm run check:secrets`（憲章附加限制、品質關卡 5）
 
 ---
@@ -223,16 +223,14 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - **Foundational（Phase 2）**：依賴 Setup，完成前不能開始任何 user story
 - **US2（Phase 3）**：依賴 Foundational
 - **US1（Phase 4）**：依賴 US2（需要解析器）
-- **US3（Phase 5）**：依賴 US1（共用匯入服務、預覽暫存、儲存庫與畫面）
-- **US4（Phase 6）**：依賴 US2；可以和 US1、US3 平行
+- **US3（Q8 標記，Phase 6）**：依賴 US2 解析器與 US1 Google 匯入流程
 - **Polish（Phase 7）**：依賴想要完成的 user story；T076 另外依賴大組會議決策單 2-12
 
 ### User Story Dependencies
 
 - **US2（P1）**：Foundational 完成後即可開始，不依賴其他 story
 - **US1（P1）**：需要 US2 的 `parseGuidedNotes` 與 `detectHeader`
-- **US3（P2）**：需要 US1 的匯入服務與畫面；本身只新增 xlsx 的入口
-- **US4（P3）**：只修改解析器，可以在 US2 之後的任何時間進行
+- **US3（P2，Q8）**：需要 US1 的匯入服務與畫面；使用 `{{答}}` 指定作答格
 
 ### Within Each User Story
 
@@ -246,7 +244,7 @@ implement 一次只做一個 Phase，該 Phase 的測試通過後才能進入下
 - Foundational 中 T018～T021、T023、T024、T026、T030 可以同時進行
 - US2 的測試 T031～T037 可以同時撰寫；實作 T038～T041 可以同時進行
 - US1 的測試 T046～T051、T053 與實作 T054、T055、T057、T058、T061、T062 可以同時進行
-- US4 可以和 US1、US3 由不同的人平行開發
+- US3 依賴 US1、US2 完成後進行
 
 ---
 
@@ -274,8 +272,8 @@ Task: "parser/messages.ts（T041）"
 
 1. Phase 1 Setup（G2：11/01 前，CI 綠燈）
 2. Phase 2 Foundational
-3. Phase 3 US2：解析器通過 T1～T5
-4. Phase 4 US1 + Phase 5 US3：完整的匯入流程（沒有 Google 憑證也能用 .xlsx 走完）
+3. Phase 3 US2：解析器通過 T1～T6
+4. Phase 4 US1：完整的 Google 試算表匯入流程（E4-4 延期）
 5. **STOP and VALIDATE**：依 quickstart 情境 A～D 驗證（G3：11/08 前）
 
 ### Incremental Delivery
@@ -283,8 +281,8 @@ Task: "parser/messages.ts（T041）"
 1. Setup + Foundational → 骨架與 CI
 2. US2 → 解析器可用（可以先給 OpenSpec 組對照結果）
 3. US1 → Google 匯入
-4. US3 → .xlsx 匯入
-5. US4 → 標記模式（決策單 2-9 若決定刪除 Q8，跳過這個階段並同步修改 spec）
+4. US3 → Q8 `{{答}}` 標記
+
 
 ### 每個 Phase 完成後
 
@@ -302,5 +300,8 @@ Task: "parser/messages.ts（T041）"
 
 ## Phase 8: Convergence
 
-- [X] T085 更新 `quickstart.md` 第 3 節 `test:e2e` 的預期結果：目前有 5 個情境（上傳 T2 建立題目集、取消預覽、首頁與前往匯入頁、直接開啟前端路由、健康檢查 API），不是 1 個 per plan: quickstart（Phase 1 驗證指南） (partial)
-- [X] T086 把 `quickstart.md` 第 5 節情境 B、E、G 的預期訊息改成系統實際顯示的文字（「這不是 Google 試算表的網址。」、「無法存取這份試算表」、「第 4 題…沒有任何作答標記」），與 `docs/manual-tests/001-guided-notes-import.md` 一致 per plan: quickstart、Constitution II（文件與程式一致） (partial)
+- [X] T085 更新端對端測試預期：目前 4 個情境（首頁與前往匯入頁、直接開啟前端路由、健康檢查 API、確認不提供 `.xlsx` 上傳）
+- [X] T086 更新 quickstart 與人工測試訊息，納入 v0.7 Google 匯入範圍及 Q8 T6 標記案例
+- [X] T087 依 v0.7 更新匯入能力 schema、端點與 UI，移除 `.xlsx` 產品上傳及原始檔保存，保留舊資料讀取相容性
+- [X] T088 新增 T6 `{{答}}` fixture，更新 expected.json、自動測試案例清單、traceability 與人工測試步驟
+- [X] T089 安裝 Java 與 PlantUML 後重產三張 PNG，目視確認中文字與圖面可讀，並完成人工圖表驗證（詳見 `diagram-verification.md`）

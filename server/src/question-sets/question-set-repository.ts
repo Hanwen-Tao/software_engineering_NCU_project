@@ -5,12 +5,11 @@ import type { QuestionSet, QuestionSetSummary } from '@buzzer/shared';
  * 題目集建立後內容不再改變（FR-020）。
  */
 export interface QuestionSetRepository {
-  /** 保存題目集；.xlsx 來源同時保存原始檔（`source.storedFile`，FR-022）。 */
-  save(set: QuestionSet, sourceFile?: Buffer): Promise<void>;
+  /** 保存題目集。 */
+  save(set: QuestionSet): Promise<void>;
   /** 依匯入時間由新到舊（FR-023）。 */
   list(): Promise<QuestionSetSummary[]>;
   get(id: string): Promise<QuestionSet | null>;
-  getSourceFile(id: string): Promise<Buffer | null>;
 }
 
 export function toQuestionSetSummary(set: QuestionSet): QuestionSetSummary {
