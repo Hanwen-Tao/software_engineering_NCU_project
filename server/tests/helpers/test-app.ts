@@ -84,6 +84,8 @@ export async function createTestApp(options: TestAppOptions = {}) {
     teacherToken,
     /** 每個請求都附上 `Authorization: Bearer <老師憑證>`，用來呼叫 `/api/teacher` 之下的 API。 */
     teacher: request.agent(app).set('Authorization', `Bearer ${teacherToken()}`),
+    /** 假時鐘（006 的判錯事件時間使用）。 */
+    clock,
     advance: (ms: number) => {
       now += ms;
     },

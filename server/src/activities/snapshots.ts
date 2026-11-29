@@ -5,8 +5,10 @@ import {
   type ScreenSnapshot,
   type StudentSnapshot,
   type TeacherSnapshot,
+  type TimerView,
   capFor,
   currentShowQuestionText,
+  totalTimerSeconds,
 } from '@buzzer/shared';
 import { myAnswers, questionDescription, questionTexts, teacherAnswers } from '../buzzing/answer-views';
 import { acceptedSubmissionCount, publicResults, submittedCounts } from '../results/activity-results';
@@ -21,8 +23,13 @@ import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
 
 /**
  * 依角色的版本號（003 data-model「版本號」、005 data-model）。三個公式都只會遞增，重新啟動後由保存的資料重算出相同的值；
- * 沒有提交時都等於 002 的 `activity.revision`（活動檔每保存一次加 1：階段切換、題目敘述切換、規則更改）。
+ * 沒有提交時都等於 002 的 `activity.revision`（活動檔每保存一次加 1：階段切換、題目敘述切換、規則更改、006 的延長時限）。
  */
+
+/** 006：延長時限的次數與判錯事件數（結果對所有人公開，所以學生與大螢幕的版本號都計入）。 */
+function judgingTimerChanges(state: ActivityState): number {
+  return (state.activity.timer?.extensions.length ?? 0) + state.events.filter((event) => event.kind === 'judgment').length;
+}
 
 /** 老師版：任何改變（含被拒收的提交）都遞增。 */
 export function teacherRevision(state: ActivityState): number {
@@ -36,7 +43,7 @@ export function teacherRevision(state: ActivityState): number {
 export function studentRevision(state: ActivityState, groupId: string): number {
   const { activity, events } = state;
   const accepted = events.filter((event) => event.kind === 'submission' && event.groupId === groupId && event.outcome.kind === 'accepted').length;
-  return 1 + activity.transitions.length + activity.questionTextToggles.length + activity.rankingRuleChanges.length + accepted;
+  return 1 + activity.transitions.length + activity.questionTextToggles.length + activity.rankingRuleChanges.length + accepted + judgingTimerChanges(state);
 }
 
 /**
@@ -44,7 +51,13 @@ export function studentRevision(state: ActivityState, groupId: string): number {
  * 組數本來就公開，所以版本號可以隨全班的提交數遞增；被拒收的提交不改變大螢幕的內容，不計入。
  */
 export function screenRevision(state: ActivityState): number {
-  return 1 + state.activity.transitions.length + state.activity.rankingRuleChanges.length + acceptedSubmissionCount(state);
+  return 1 + state.activity.transitions.length + state.activity.rankingRuleChanges.length + acceptedSubmissionCount(state) + judgingTimerChanges(state);
+}
+
+/** 006：有設定時限的活動才有（research R-08）；頁面以快照的 `serverTime` 計算時間差。 */
+export function timerView(activity: Activity): TimerView | undefined {
+  if (activity.timer === undefined) return undefined;
+  return { endsAt: activity.timer.endsAt, totalSeconds: totalTimerSeconds(activity.timer) };
 }
 
 /** 本次採用的規則與每組最多成功的題數（005 FR-003）：上限依本回合的題數與組數計算，與均分上限規則用同一個函式。 */
@@ -55,6 +68,7 @@ export function rankingRuleView(activity: Activity): RankingRuleView {
 
 /** 三種角色都看得到的公開資訊（不含題目敘述）；版本號由呼叫端依角色決定。 */
 export function publicView(activity: Activity, revision: number, serverTime: Date) {
+  const timer = timerView(activity);
   return {
     activityId: activity.id,
     code: activity.code,
@@ -73,6 +87,7 @@ export function publicView(activity: Activity, revision: number, serverTime: Dat
     rankingRule: rankingRuleView(activity),
     revision,
     serverTime: serverTime.toISOString(),
+    ...(timer === undefined ? {} : { timer }),
   };
 }
 

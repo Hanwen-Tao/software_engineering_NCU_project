@@ -242,6 +242,44 @@ describe('匯出到 Google 試算表與還原（004 US2、contracts/http-api.md�
     expect(current.sheet.writes).toEqual([]);
   });
 
+  it('006：匯出後判錯或取消判錯時提醒重新匯出；重新匯出或還原後不再提醒（006 FR-010、research R-09）', async () => {
+    current = await setup();
+    const judge = (action: 'mark-wrong' | 'undo', seq: number) => {
+      current!.app.advance(1_000);
+      const event = { kind: 'judgment', seq, at: current!.app.clock().toISOString(), questionNumber: 1, groupId: 'g2', action, by: { kind: 'teacher', teacherSessionId: TEACHER.sessionId } } as const;
+      return current!.app.activities.transact(current!.activityId, () => ({ change: { event, broadcast: null }, result: null }));
+    };
+    const status = async () => (await current!.app.teacher.get(api('/export'))).body.status as { resultsChangedSinceExport?: true };
+    const exportNow = async () => {
+      current!.app.advance(1_000);
+      const preview = await previewExport();
+      expect((await current!.app.teacher.post(api('/export/confirm')).send({ planId: preview.planId })).status).toBe(200);
+      return preview;
+    };
+
+    // 還沒匯出過：判錯也不提醒
+    await judge('mark-wrong', 4);
+    expect(await status()).not.toHaveProperty('resultsChangedSinceExport');
+    // 匯出（第 1 題已由第 1 組遞補）後沒有新的判錯：不提醒
+    const first = await exportNow();
+    expect(first.cells.slice(0, 2).map((cell) => cell.next)).toEqual(['GPU', '韌體']);
+    expect(await status()).not.toHaveProperty('resultsChangedSinceExport');
+    // 匯出後取消判錯：提醒
+    await judge('undo', 5);
+    expect((await status()).resultsChangedSinceExport).toBe(true);
+    // 重新匯出：不再提醒，寫入的是取消後的結果
+    const second = await exportNow();
+    expect(second.cells.slice(0, 2).map((cell) => cell.next)).toEqual(['CPU', '作業系統']);
+    expect(await status()).not.toHaveProperty('resultsChangedSinceExport');
+    // 再判錯之後還原：試算表已經沒有結果，不提醒
+    await judge('mark-wrong', 6);
+    expect((await status()).resultsChangedSinceExport).toBe(true);
+    current.app.advance(1_000);
+    const restore = await previewRestore();
+    expect((await current.app.teacher.post(api('/restore/confirm')).send({ planId: restore.planId })).status).toBe(200);
+    expect(await status()).not.toHaveProperty('resultsChangedSinceExport');
+  });
+
   it('還沒結束、Google 停用時不能匯出；沒有匯出過不能還原', async () => {
     current = await setup({ ended: false });
     const notEnded = await current.app.teacher.post(api('/export/preview')).send({});

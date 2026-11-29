@@ -19,6 +19,8 @@ import { createBuzzingHandlers } from './buzzing/buzzing-handlers';
 import { BuzzingService } from './buzzing/buzzing-service';
 import { createFairnessHandlers } from './fairness/fairness-handlers';
 import { FairnessService } from './fairness/fairness-service';
+import { createJudgingHandlers } from './judging/judging-handlers';
+import { JudgingService } from './judging/judging-service';
 import { createActivityHandlers, registerActivityChannel } from './realtime/activity-channel';
 import { ActivityBroadcaster } from './realtime/broadcaster';
 import { PresenceTracker } from './realtime/presence';
@@ -117,12 +119,14 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
   const activityHandlers = createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock });
   const buzzing = new BuzzingService({ activities: built.activities, presence: built.presence, clock: deps.clock, logger: deps.logger });
   const fairness = new FairnessService({ activities: built.activities, presence: built.presence, clock: deps.clock, logger: deps.logger });
+  const judging = new JudgingService({ activities: built.activities, clock: deps.clock, logger: deps.logger });
   registerActivityChannel(io, {
     logger: deps.logger,
     handlers: {
       ...activityHandlers.handlers,
       ...createBuzzingHandlers({ buzzing, clock: deps.clock }),
       ...createFairnessHandlers({ fairness }),
+      ...createJudgingHandlers({ judging }),
     },
     ...(activityHandlers.onDisconnect === undefined ? {} : { onDisconnect: activityHandlers.onDisconnect }),
   });

@@ -1,6 +1,7 @@
 import {
   type Activity,
   type CellValue,
+  type ExportHistoryEntry,
   type ExportPreview,
   type ExportStatus,
   type ExportUnavailableReason,
@@ -52,7 +53,8 @@ export class ExportService {
 
   /** 匯出區的狀態（contracts/http-api.md「GET /activities/:id/export」）。 */
   async status(activityId: string): Promise<ExportStatus> {
-    const { activity } = this.#state(activityId);
+    const state = this.#state(activityId);
+    const { activity } = state;
     const { google } = this.#deps;
     const reason = this.#unavailableReason(activity);
     const source = activity.questionSet.source;
@@ -66,6 +68,7 @@ export class ExportService {
       sheetName: source.kind === 'google' ? source.sheetName : null,
       canRestore: reason === null && record !== null && record.written !== null,
       history: record?.history ?? [],
+      ...(judgedSinceExport(state, record?.history ?? []) ? { resultsChangedSinceExport: true as const } : {}),
     };
   }
 
@@ -297,4 +300,15 @@ function planNotFound(): ApiError {
 
 function nothingToRestore(): ApiError {
   return new ApiError('NOTHING_TO_RESTORE', EXPORT_MESSAGES.nothingToRestore.message, { hint: EXPORT_MESSAGES.nothingToRestore.hint });
+}
+
+/**
+ * 006 FR-010（research R-09）：最後一個動作是匯出，而且之後有判錯或取消判錯。
+ * 還原之後試算表已經沒有結果，所以不提醒；只是提醒，不自動匯出。
+ */
+function judgedSinceExport(state: ActivityState, history: readonly ExportHistoryEntry[]): boolean {
+  const last = history.at(-1);
+  if (last?.kind !== 'export') return false;
+  const exportedAt = Date.parse(last.at);
+  return state.events.some((event) => event.kind === 'judgment' && Date.parse(event.at) > exportedAt);
 }
