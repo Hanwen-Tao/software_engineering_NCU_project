@@ -27,7 +27,7 @@ class "公開結果\nPublicQuestionResult" as PublicResult {
 }
 
 class "活動結果\nActivityResult" as ActivityResult {
-  計算時間
+  每題判定（需要時重新計算）
 }
 
 class "定位比對結果\nRelocationCheck" as RelocationCheck {
@@ -35,10 +35,9 @@ class "定位比對結果\nRelocationCheck" as RelocationCheck {
 }
 
 class "位置差異\nRelocationDiff" as RelocationDiff {
-  題號
-  項目 : 題號／作答格／標籤格
-  匯入時
-  現在
+  題號（工作表層級的差異沒有）
+  儲存格（可能沒有）
+  說明句子（含匯入時與現在的位置）
 }
 
 class "寫回計畫\nWritePlan" as WritePlan {
@@ -82,13 +81,14 @@ class "匯出備份\nExportBackup" as Backup {
 class "匯出紀錄\nExportRecord" as ExportRecord {
   時間
   動作 : 匯出／還原
-  寫入格數
-  結果
+  寫入格數（只記錄成功的寫入）
 }
 
 interface "回寫目標\nSheetsWriter" as WriteTarget {
+  +一次寫入(工作表名稱, 格子清單)（RAW）
+}
+class "試算表來源（001）\nGuidedNotesSource" as Source #EEF5FF {
   +讀取工作表() : 儲存格網格
-  +一次寫入(格子清單)（RAW）
 }
 class "Google 試算表回寫\nGoogleSheetsWriter" as SheetsTarget
 
@@ -125,6 +125,7 @@ RestoreCell --> Backup : 原值
 PlanStore o-- WritePlan
 PlanStore o-- RestorePlan
 RelocationCheck ..> Backup : 先把寫過的格子換回原值
+RelocationCheck ..> Source : 重新讀取同一個工作表
 
 note right of Backup
   同一個活動匯出多次，只保留第一次匯出前的原值；
