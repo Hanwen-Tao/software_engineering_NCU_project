@@ -1,0 +1,87 @@
+@startuml 005-fairness-class
+skinparam defaultFontName "Microsoft JhengHei"
+hide empty members
+title 005 公平機制：類別圖（領域概念）
+
+class "活動（002）\nActivity" as Activity #EEF5FF {
+  目前規則 : 純速度／均分上限（預設純速度）
+  +更改規則(老師)（只限準備中）
+}
+
+class "規則更改紀錄\nRankingRuleChange" as RankingRuleChange {
+  更改前的規則
+  更改後的規則
+  時間
+  老師頁面
+}
+
+class "事件紀錄（003）\nEventLog" as EventLog #EEF5FF
+
+interface "排名規則（003）\nRankingRule" as RankingRule {
+  +判定(事件紀錄, 題目, 組別) : 判定結果
+}
+
+class "純速度規則（003）\nSpeedRule" as SpeedRule #EEF5FF
+
+class "均分上限規則\nCapRule" as CapRule {
+  +上限(題數, 組數) : ⌈題數 ÷ 組數⌉
+}
+
+class "判定結果\nJudgeResult" as JudgeResult
+class "題目判定\nQuestionRanking" as QuestionRanking {
+  題號
+  成功組（可能沒有）
+}
+
+class "提交的排名結果\nRankingEntry" as RankingEntry {
+  組別
+  序號
+  原始順位
+  最終順位（被跳過時沒有）
+  是否成功
+}
+
+abstract class "說明\nRankingNote" as RankingNote
+
+class "跳過\nSkipped" as Skipped {
+  組別
+  上限
+  文字：「第 1 組已達上限 2 題」
+}
+
+class "遞補\nSubstitute" as Substitute {
+  被跳過的組（依序號）
+  文字：「遞補：第 1 組已達上限」
+}
+
+class "沒有成功組的原因\nNoWinnerReason" as NoWinnerReason {
+  送出的組（都已達上限）
+  上限
+  文字：「唯一送出的第 1 組已達上限 1 題」
+}
+
+SpeedRule ..|> RankingRule
+CapRule ..|> RankingRule
+Activity --> RankingRule : 本次採用
+Activity "1" *-- "0..*" RankingRuleChange : 依時間排序
+RankingRule ..> EventLog : 讀取
+RankingRule ..> JudgeResult : 產生
+JudgeResult "1" *-- "1..*" QuestionRanking
+QuestionRanking "1" *-- "0..*" RankingEntry : 依原始順位排列
+QuestionRanking "1" o-- "0..1" NoWinnerReason
+RankingEntry "1" o-- "0..1" RankingNote
+Skipped --|> RankingNote
+Substitute --|> RankingNote
+
+note right of CapRule
+  題組算一題；沒有人作答的題目也算在題數內。
+  同一份事件紀錄 + 同一個規則 → 永遠相同的結果（D11）。
+  純速度規則：最終順位 = 原始順位，沒有說明。
+end note
+
+note bottom of RankingNote
+  規則只輸出組別編號與數字；
+  句子由共用的說明文字函式依組名產生，
+  老師矩陣、結果頁與 CSV 的文字一定相同。
+end note
+@enduml

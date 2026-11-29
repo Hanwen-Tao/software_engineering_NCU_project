@@ -1,4 +1,14 @@
-import type { Activity, ActivityEvent, MyAnswer, Question, QuestionText, SubmissionEvent, TeacherQuestionAnswers } from '@buzzer/shared';
+import {
+  type Activity,
+  type ActivityEvent,
+  type MyAnswer,
+  type Question,
+  type QuestionText,
+  type SubmissionEvent,
+  type TeacherQuestionAnswers,
+  describeNoWinnerReason,
+  describeRankingNote,
+} from '@buzzer/shared';
 import type { ActivityState } from '../activities/activity-service';
 import { currentRound, roundQuestions } from '../activities/rounds';
 import { rankingRuleFor } from './ranking';
@@ -49,22 +59,29 @@ export function questionTexts(activity: Activity): QuestionText[] {
 }
 
 /**
- * 老師的「題 × 組」矩陣（FR-019）：依回合題目順序每題一筆，順位與成功組由活動的排名規則計算（R-06，不保存）。
- * 被拒收的提交不出現；還沒送出的組別不在 `entries` 中。
+ * 老師的「題 × 組」矩陣（FR-019）：依回合題目順序每題一筆，順位與成功組由活動選定的排名規則計算（R-06，不保存）。
+ * 被拒收的提交不出現；還沒送出的組別不在 `entries` 中。005 起每一格另有最終順位、是否跳過與說明句子，
+ * 每題另有沒有成功組的原因（005 FR-010、FR-011、FR-015）；句子依活動的組名產生（005 research R-05）。
  */
 export function teacherAnswers(state: ActivityState): TeacherQuestionAnswers[] {
   const { activity, events } = state;
   const submissions = new Map(events.flatMap((event) => (event.kind === 'submission' ? [[event.seq, event] as const] : [])));
+  const names = new Map(activity.groups.map((group) => [group.id, group.name]));
+  const groupName = (groupId: string) => names.get(groupId);
   const rankings = rankingRuleFor(activity).rank({ events, questionNumbers: currentRound(activity).questionNumbers, groups: activity.groups });
   return rankings.map((ranking) => ({
     questionNumber: ranking.questionNumber,
     winnerGroupId: ranking.winner?.groupId ?? null,
+    noWinnerNote: ranking.noWinnerReason === null ? null : describeNoWinnerReason(ranking.noWinnerReason, groupName),
     entries: ranking.entries.map((entry) => {
       const event = submissions.get(entry.seq);
       if (event === undefined) throw new Error(`找不到序號 ${entry.seq} 的提交`);
       return {
         groupId: entry.groupId,
         position: entry.position,
+        finalPosition: entry.finalPosition,
+        skipped: entry.note?.kind === 'skipped',
+        note: entry.note === null ? null : describeRankingNote(entry.note, groupName),
         seq: entry.seq,
         answers: event.answers.map((answer) => answer.normalized),
         submittedAt: event.receivedAt,

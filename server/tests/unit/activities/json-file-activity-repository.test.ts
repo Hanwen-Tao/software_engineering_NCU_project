@@ -111,13 +111,52 @@ describe('JsonFileActivityRepository（002 research R-08）', () => {
       expect(warnings.filter((line) => line.msg === '活動的事件紀錄不一致，已略過這個活動')).toHaveLength(3);
     });
 
-    it('1 版的活動檔讀回為 2 版，題目敘述的切換紀錄為空', async () => {
-      const { questionTextToggles: _, ...rest } = sampleActivity();
+    it('1 版的活動檔讀回為 3 版，題目敘述的切換紀錄為空、規則是純速度', async () => {
+      const { questionTextToggles: _, rankingRule: _rule, rankingRuleChanges: _changes, ...rest } = sampleActivity();
       await repository.save(sampleActivity());
       await writeFile(join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.json`), JSON.stringify({ ...rest, schemaVersion: 1 }));
       const [loaded] = (await repository.loadAll()).activities;
-      expect(loaded?.activity.schemaVersion).toBe(2);
+      expect(loaded?.activity.schemaVersion).toBe(3);
       expect(loaded?.activity.questionTextToggles).toEqual([]);
+      expect(loaded?.activity.rankingRule).toBe('speed');
+    });
+
+    it('2 版的活動檔（003 建立，沒有規則欄位）讀回為 3 版純速度；更改規則後保存為 3 版（005 tasks T035）', async () => {
+      const { rankingRule: _rule, rankingRuleChanges: _changes, ...rest } = sampleActivity({ questionTextToggles: [{ show: true, at: '2026-11-03T06:01:00.000Z', by: STARTED.by }] });
+      const file = join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.json`);
+      await repository.save(sampleActivity());
+      await writeFile(file, JSON.stringify({ ...rest, schemaVersion: 2 }));
+      const [loaded] = (await repository.loadAll()).activities;
+      expect(loaded?.activity).toMatchObject({ schemaVersion: 3, rankingRule: 'speed', rankingRuleChanges: [] });
+      expect(loaded?.activity.questionTextToggles).toHaveLength(1);
+
+      const change = { from: 'speed', to: 'cap', at: '2026-11-03T06:02:00.000Z', by: STARTED.by } as const;
+      await repository.save({ ...loaded!.activity, revision: 2, rankingRule: 'cap', rankingRuleChanges: [change] });
+      const saved = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+      expect(saved).toMatchObject({ schemaVersion: 3, rankingRule: 'cap', rankingRuleChanges: [change] });
+    });
+
+    it('規則的更改紀錄不合法（最後一筆和目前的規則不同、在開始之後更改）的活動檔被略過並列在 skippedFiles', async () => {
+      const change = { from: 'speed', to: 'cap', at: '2026-11-03T06:02:00.000Z', by: STARTED.by } as const;
+      await repository.save(sampleActivity());
+      await writeFile(join(dataDir, 'activities', `${SAMPLE_ACTIVITY_ID}.json`), JSON.stringify(sampleActivity({ rankingRule: 'speed', rankingRuleChanges: [change] })));
+      await writeFile(
+        join(dataDir, 'activities', `${OTHER_ID}.json`),
+        JSON.stringify(
+          sampleActivity({
+            id: OTHER_ID,
+            code: 'P3R5TW',
+            phase: 'running',
+            revision: 3,
+            transitions: [STARTED],
+            rankingRule: 'cap',
+            rankingRuleChanges: [{ ...change, at: '2026-11-03T06:06:00.000Z' }],
+          }),
+        ),
+      );
+      const loaded = await repository.loadAll();
+      expect(loaded.activities).toEqual([]);
+      expect(loaded.skippedFiles.toSorted()).toEqual([`${SAMPLE_ACTIVITY_ID}.json`, `${OTHER_ID}.json`].toSorted());
     });
 
     it('附加的事件不會改變活動檔', async () => {

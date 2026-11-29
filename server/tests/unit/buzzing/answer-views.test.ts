@@ -85,9 +85,10 @@ describe('作答狀態的檢視（003 research R-08）', () => {
       expect(matrix[0]).toEqual({
         questionNumber: 1,
         winnerGroupId: 'g1',
+        noWinnerNote: null,
         entries: [
-          { groupId: 'g1', position: 1, seq: 4, answers: ['CPU', '作業系統'], submittedAt: matrixEvents[3]!.receivedAt },
-          { groupId: 'g3', position: 2, seq: 6, answers: ['GPU', '系統'], submittedAt: matrixEvents[5]!.receivedAt },
+          { groupId: 'g1', position: 1, finalPosition: 1, skipped: false, note: null, seq: 4, answers: ['CPU', '作業系統'], submittedAt: matrixEvents[3]!.receivedAt },
+          { groupId: 'g3', position: 2, finalPosition: 2, skipped: false, note: null, seq: 6, answers: ['GPU', '系統'], submittedAt: matrixEvents[5]!.receivedAt },
         ],
       });
       for (const row of matrix) expect(TeacherQuestionAnswersSchema.parse(row)).toEqual(row);
@@ -95,7 +96,7 @@ describe('作答狀態的檢視（003 research R-08）', () => {
 
     it('還沒送出的組別不在 entries 中；被拒收的提交不出現；沒有人送出的題目沒有成功組', () => {
       const matrix = teacherAnswers(stateOf(running, matrixEvents));
-      expect(matrix[1]).toEqual({ questionNumber: 2, winnerGroupId: null, entries: [] });
+      expect(matrix[1]).toEqual({ questionNumber: 2, winnerGroupId: null, noWinnerNote: null, entries: [] });
       expect(matrix[2]?.entries.map((entry) => entry.groupId)).toEqual(['g2']);
       expect(matrix.flatMap((row) => row.entries).map((entry) => entry.seq)).not.toContain(7);
     });
@@ -105,5 +106,50 @@ describe('作答狀態的檢視（003 research R-08）', () => {
       const ranking = rankingRuleFor(running).rank({ events: matrixEvents, questionNumbers: [1, 2, 3, 4], groups: running.groups });
       expect(matrix.map((row) => row.winnerGroupId)).toEqual(ranking.map((row) => row.winner?.groupId ?? null));
     });
+
+    it('純速度：每一格的最終順位等於原始順位、沒有跳過與說明，每題沒有原因（005 tasks T010）', () => {
+      for (const row of teacherAnswers(stateOf(running, matrixEvents))) {
+        expect(row.noWinnerNote).toBeNull();
+        for (const entry of row.entries) expect(entry).toMatchObject({ finalPosition: entry.position, skipped: false, note: null });
+      }
+    });
+  });
+});
+
+describe('均分上限下的老師矩陣（005 FR-010、FR-011、tasks T027、T030）', () => {
+  const twoGroups = (names = ['第 1 組', '第 2 組']) => names.map((name, index) => ({ id: `g${index + 1}`, order: index + 1, name }));
+  /** spec US2 的範例：T2（4 題）、2 組，上限 2。 */
+  const example = [
+    submissionEvent({ seq: 1, groupId: 'g1', questionNumber: 1, answers: ['CPU', 'OS'] }),
+    submissionEvent({ seq: 2, groupId: 'g2', questionNumber: 1, answers: ['CPU', '作業系統'] }),
+    submissionEvent({ seq: 3, groupId: 'g1', questionNumber: 2, answers: ['A', 'B'] }),
+    submissionEvent({ seq: 4, groupId: 'g2', questionNumber: 2, answers: ['C', 'D'] }),
+    submissionEvent({ seq: 5, groupId: 'g1', questionNumber: 3, answers: ['0'] }),
+    submissionEvent({ seq: 6, groupId: 'g2', questionNumber: 3, answers: ['1'] }),
+    submissionEvent({ seq: 7, groupId: 'g2', questionNumber: 4, answers: ['IP'] }),
+  ];
+  const capActivity = (names?: string[]) => activityInPhase('running', { rankingRule: 'cap', groups: twoGroups(names) });
+
+  it('rankingRule 為 cap 時依均分上限計算成功組；為 speed 時與 003 相同', () => {
+    expect(teacherAnswers(stateOf(capActivity(), example)).map((row) => row.winnerGroupId)).toEqual(['g1', 'g1', 'g2', 'g2']);
+    const speed = activityInPhase('running', { groups: twoGroups() });
+    expect(teacherAnswers(stateOf(speed, example)).map((row) => row.winnerGroupId)).toEqual(['g1', 'g1', 'g1', 'g2']);
+  });
+
+  it('第 3 題：第 1 組已達上限而跳過，第 2 組遞補成功；說明使用組名', () => {
+    const matrix = teacherAnswers(stateOf(capActivity(), example));
+    expect(matrix[2]?.entries.map(({ groupId, position, finalPosition, skipped, note }) => ({ groupId, position, finalPosition, skipped, note }))).toEqual([
+      { groupId: 'g1', position: 1, finalPosition: null, skipped: true, note: '第 1 組已達上限 2 題' },
+      { groupId: 'g2', position: 2, finalPosition: 1, skipped: false, note: '遞補：第 1 組已達上限' },
+    ]);
+    for (const row of matrix) expect(TeacherQuestionAnswersSchema.parse(row)).toEqual(row);
+
+    const named = teacherAnswers(stateOf(capActivity(['紅隊', '藍隊']), example));
+    expect(named[2]?.entries.map((entry) => entry.note)).toEqual(['紅隊已達上限 2 題', '遞補：紅隊已達上限']);
+  });
+
+  it('只送到序號 5 時，第 3 題沒有成功組並說明原因', () => {
+    const matrix = teacherAnswers(stateOf(capActivity(), example.slice(0, 5)));
+    expect(matrix[2]).toMatchObject({ winnerGroupId: null, noWinnerNote: '唯一送出的第 1 組已達上限 2 題' });
   });
 });

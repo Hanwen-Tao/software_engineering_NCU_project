@@ -1,4 +1,4 @@
-import type { ScreenSnapshot } from '@buzzer/shared';
+import { type ScreenSnapshot, describeRankingRule } from '@buzzer/shared';
 import { useNavigate, useParams } from 'react-router';
 import { ConnectionBanner } from '../../components/ConnectionBanner';
 import { PhaseBadge } from '../../components/PhaseBadge';
@@ -58,7 +58,10 @@ function ScreenView({ snapshot }: { snapshot: ScreenSnapshot }) {
   return (
     <section className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-6">
-        <h1 className="text-5xl leading-tight font-bold">{snapshot.name}</h1>
+        <div className="space-y-2">
+          <h1 className="text-5xl leading-tight font-bold">{snapshot.name}</h1>
+          <p className="text-3xl text-slate-200">{SCREEN_MESSAGES.rankingRule(describeRankingRule(snapshot.rankingRule))}</p>
+        </div>
         <PhaseBadge phase={snapshot.phase} size="screen" />
       </div>
 

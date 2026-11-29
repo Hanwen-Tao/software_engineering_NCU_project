@@ -67,7 +67,7 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       const snapshot = toStudentSnapshot(stateOf(activity), 'g3', SERVER_TIME);
       expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
       expect(Object.keys(snapshot).sort()).toEqual([
-        'activityId', 'code', 'groups', 'myAnswers', 'myGroup', 'name', 'phase', 'questionTexts', 'revision', 'round', 'serverTime', 'showQuestionText',
+        'activityId', 'code', 'groups', 'myAnswers', 'myGroup', 'name', 'phase', 'questionTexts', 'rankingRule', 'revision', 'round', 'serverTime', 'showQuestionText',
       ]);
       expect(snapshot.myGroup).toEqual({ id: 'g3', name: '第 3 組' });
       expect(snapshot.revision).toBe(2);
@@ -95,7 +95,7 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       const activity = activityInPhase('ended');
       const snapshot = toScreenSnapshot(stateOf(activity), SERVER_TIME);
       expect(ScreenSnapshotSchema.parse(snapshot)).toEqual(snapshot);
-      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'name', 'phase', 'revision', 'round', 'serverTime']);
+      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'name', 'phase', 'rankingRule', 'revision', 'round', 'serverTime']);
       expect(snapshot).toMatchObject({ code: activity.code, name: activity.name, phase: 'ended', revision: 3, serverTime: SERVER_TIME.toISOString() });
       expect(snapshot.groups.map((group) => group.name)).toEqual(['第 1 組', '第 2 組', '第 3 組', '第 4 組']);
     });
@@ -156,6 +156,51 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       const withToggles = { ...running, revision: running.revision + 1, questionTextToggles: toggled([true]) };
       expect(screenRevision(stateOf(withToggles, events))).toBe(2);
       expect(screenRevision(stateOf(activityInPhase('ended'), events))).toBe(3);
+    });
+  });
+
+  describe('排名規則與版本號（005 data-model「快照的修改」）', () => {
+    const changed = (rules: ('speed' | 'cap')[]) =>
+      rules.slice(1).map((to, index) => ({ from: rules[index]!, to, at: new Date(Date.parse('2026-11-03T06:01:00.000Z') + index * 1000).toISOString(), by: SAMPLE_TEACHER_BY }));
+    const groups = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `g${index + 1}`, order: index + 1, name: `第 ${index + 1} 組` }));
+    const all = (state: ReturnType<typeof stateOf>) => [
+      toTeacherSnapshot(state, emptyPresence(state.activity), SERVER_TIME),
+      toStudentSnapshot(state, 'g1', SERVER_TIME),
+      toScreenSnapshot(state, SERVER_TIME),
+    ];
+
+    it('純速度：三種快照的規則都是 { speed, null }', () => {
+      for (const snapshot of all(stateOf(sampleActivity()))) expect(snapshot.rankingRule).toEqual({ id: 'speed', cap: null });
+    });
+
+    it('均分上限：上限 = ⌈本回合題數 ÷ 組數⌉（T2 配 2 組為 2、4 組為 1）', () => {
+      for (const snapshot of all(stateOf(sampleActivity({ rankingRule: 'cap', groups: groups(2) })))) expect(snapshot.rankingRule).toEqual({ id: 'cap', cap: 2 });
+      for (const snapshot of all(stateOf(sampleActivity({ rankingRule: 'cap' })))) expect(snapshot.rankingRule).toEqual({ id: 'cap', cap: 1 });
+      const fewer = sampleActivity({ rankingRule: 'cap', groups: groups(2), rounds: [{ id: 'r1', order: 1, questionNumbers: [1, 2, 3] }] });
+      expect(toScreenSnapshot(stateOf(fewer), SERVER_TIME).rankingRule).toEqual({ id: 'cap', cap: 2 });
+    });
+
+    it('規則每更改一次，三種角色的版本號都加 1；沒有提交時仍等於 activity.revision', () => {
+      const activity = sampleActivity({ rankingRule: 'speed', revision: 3, rankingRuleChanges: changed(['speed', 'cap', 'speed']) });
+      const state = stateOf(activity);
+      expect(teacherRevision(state)).toBe(3);
+      expect(studentRevision(state, 'g1')).toBe(3);
+      expect(screenRevision(state)).toBe(3);
+    });
+
+    it('學生版與大螢幕版以 strict schema 解析通過，沒有最終順位、跳過與說明', () => {
+      const running = activityInPhase('running', { rankingRule: 'cap', groups: groups(2) });
+      const events = [1, 2, 3].map((questionNumber, index) => submissionEvent({ seq: index + 1, groupId: 'g1', questionNumber, answers: questionNumber <= 2 ? ['A', 'B'] : ['C'] }));
+      const state = stateOf(running, events);
+      const student = toStudentSnapshot(state, 'g1', SERVER_TIME);
+      const screen = toScreenSnapshot(state, SERVER_TIME);
+      expect(StudentSnapshotSchema.parse(student)).toEqual(student);
+      expect(ScreenSnapshotSchema.parse(screen)).toEqual(screen);
+      for (const text of [JSON.stringify(student), JSON.stringify(screen)]) {
+        for (const key of ['finalPosition', 'skipped', '"note"', 'noWinnerNote', '已達上限', '遞補']) expect(text).not.toContain(key);
+      }
+      const teacher = toTeacherSnapshot(state, emptyPresence(running), SERVER_TIME);
+      expect(TeacherSnapshotSchema.parse(teacher)).toEqual(teacher);
     });
   });
 

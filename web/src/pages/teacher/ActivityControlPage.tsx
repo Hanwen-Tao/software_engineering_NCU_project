@@ -14,6 +14,7 @@ import { ACTIVITY_PAGE_MESSAGES } from './messages';
 import { AnswerMatrix } from './AnswerMatrix';
 import { PhaseControls } from './PhaseControls';
 import { QuestionTextToggle } from './QuestionTextToggle';
+import { RankingRuleControl } from './RankingRuleControl';
 
 /** 從建立頁帶過來的「剛建立的活動」；網址直接開啟或狀態格式不對時為 null。 */
 function readCreated(state: unknown): ActivitySummary | null {
@@ -67,6 +68,7 @@ export function ActivityControlPage() {
           <>
             <PhaseControls snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
             <QuestionTextToggle snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
+            <RankingRuleControl snapshot={channel.snapshot} socket={channel.socket} connected={channel.status === 'connected'} />
           </>
         }
       />

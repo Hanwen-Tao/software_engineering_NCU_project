@@ -183,17 +183,18 @@ describe('學生作答（003 contracts/realtime.md `student:submit`）', () => {
       expect(first?.[2]).toEqual({
         questionNumber: 3,
         winnerGroupId: 'g2',
-        entries: [{ groupId: 'g2', position: 1, seq: 1, answers: ['0'], submittedAt: expect.any(String) }],
+        noWinnerNote: null,
+        entries: [{ groupId: 'g2', position: 1, finalPosition: 1, skipped: false, note: null, seq: 1, answers: ['0'], submittedAt: expect.any(String) }],
       });
 
       const fourth = await harness.joinStudent(code, 'g4');
       await harness.submit(fourth, 3, ['1']);
       await harness.waitFor(() => teachers[0]!.received('teacher:snapshot').length === 2);
-      expect(latestMatrix(teachers[0]!)[2]).toMatchObject({ winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1 }, { groupId: 'g4', position: 2 }] });
+      expect(latestMatrix(teachers[0]!)[2]).toMatchObject({ winnerGroupId: 'g2', noWinnerNote: null, entries: [{ groupId: 'g2', position: 1 }, { groupId: 'g4', position: 2 }] });
 
       await harness.submit(a, 2, ['演算法', ' 堆疊 ']);
       await harness.waitFor(() => teachers[0]!.received('teacher:snapshot').length === 3);
-      expect(latestMatrix(teachers[0]!)[1]?.entries).toEqual([{ groupId: 'g1', position: 1, seq: 3, answers: ['演算法', '堆疊'], submittedAt: expect.any(String) }]);
+      expect(latestMatrix(teachers[0]!)[1]?.entries).toEqual([{ groupId: 'g1', position: 1, finalPosition: 1, skipped: false, note: null, seq: 3, answers: ['演算法', '堆疊'], submittedAt: expect.any(String) }]);
     });
 
     it('teacher:watch 的回覆快照含完整矩陣（FR-022）', async () => {

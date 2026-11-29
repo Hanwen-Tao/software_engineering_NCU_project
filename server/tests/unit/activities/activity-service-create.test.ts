@@ -60,10 +60,19 @@ describe('ActivityService.create（FR-005～FR-010）', () => {
     const activity = service.getById(summary.id);
     expect(activity).not.toBeNull();
     expect(ActivitySchema.parse(activity)).toEqual(activity);
-    expect(activity).toMatchObject({ schemaVersion: 2, revision: 1, phase: 'preparing', transitions: [], questionTextToggles: [] });
+    expect(activity).toMatchObject({ schemaVersion: 3, revision: 1, phase: 'preparing', transitions: [], questionTextToggles: [], rankingRule: 'speed', rankingRuleChanges: [] });
     expect(activity?.groups).toEqual(DEFAULT_GROUPS.map((name, index) => ({ id: `g${index + 1}`, order: index + 1, name })));
     expect(activity?.rounds).toEqual([{ id: 'r1', order: 1, questionNumbers: t2QuestionSet().questions.map((question) => question.number) }]);
     expect(repository.saved.get(summary.id)).toEqual(activity);
+  });
+
+  it('排名規則：省略時為純速度，帶均分上限時為均分上限；建立時的選擇不寫更改紀錄（005 FR-001）', async () => {
+    const { service, repository } = setup();
+    const speed = service.getById((await service.create(request())).id);
+    expect(speed).toMatchObject({ rankingRule: 'speed', rankingRuleChanges: [] });
+    const cap = service.getById((await service.create(request({ rankingRule: 'cap' }))).id);
+    expect(cap).toMatchObject({ rankingRule: 'cap', rankingRuleChanges: [], revision: 1 });
+    expect(repository.saved.get(cap!.id)?.rankingRule).toBe('cap');
   });
 
   it('複製題目集內容：之後修改題目集不影響活動', async () => {

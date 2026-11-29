@@ -24,6 +24,7 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
     phase: 'preparing',
     groups: [1, 2, 3].map((order) => ({ id: `g${order}`, order, name: `第 ${order} 組` })),
     round: { id: 'r1', questions: [{ number: 1, type: 'single', subQuestionCount: 1, subQuestionLabels: [null] }, { number: 2, type: 'group', subQuestionCount: 2, subQuestionLabels: ['（1）', '（2）'] }] },
+    rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
     ...overrides,
@@ -95,6 +96,16 @@ describe('大螢幕（User Story 5、FR-029）', () => {
     expect(screen.getByText('本回合共 2 題')).toBeTruthy();
     act(() => socket.fire('screen:snapshot', screenSnapshot({ phase: 'ended', revision: 3 })));
     expect(screen.getByText('搶答已結束')).toBeTruthy();
+  });
+
+  it('準備中與搶答中顯示本次活動的排名規則，快照的規則改變時跟著改變（005 FR-003）', async () => {
+    renderAt('/screen/K7M2QX');
+    const socket = await connect(async () => ({ ok: true, snapshot: screenSnapshot() }));
+    expect(await screen.findByText('排名規則：純速度')).toBeTruthy();
+    act(() => socket.fire('screen:snapshot', screenSnapshot({ revision: 2, rankingRule: { id: 'cap', cap: 1 } })));
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 1 題）')).toBeTruthy();
+    act(() => socket.fire('screen:snapshot', screenSnapshot({ phase: 'running', revision: 3, rankingRule: { id: 'cap', cap: 1 } })));
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 1 題）')).toBeTruthy();
   });
 
   it('代碼不存在時回到輸入畫面並顯示「找不到這個活動代碼」', async () => {

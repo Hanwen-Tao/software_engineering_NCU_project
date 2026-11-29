@@ -1,4 +1,13 @@
-import { type Activity, type Presence, type ScreenSnapshot, type StudentSnapshot, type TeacherSnapshot, currentShowQuestionText } from '@buzzer/shared';
+import {
+  type Activity,
+  type Presence,
+  type RankingRuleView,
+  type ScreenSnapshot,
+  type StudentSnapshot,
+  type TeacherSnapshot,
+  capFor,
+  currentShowQuestionText,
+} from '@buzzer/shared';
 import { myAnswers, questionDescription, questionTexts, teacherAnswers } from '../buzzing/answer-views';
 import type { ActivityState } from './activity-service';
 import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
@@ -10,8 +19,8 @@ import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
  */
 
 /**
- * 依角色的版本號（003 data-model「版本號」）。三個公式都只會遞增，重新啟動後由保存的資料重算出相同的值；
- * 沒有提交與題目敘述切換時都等於 002 的 `activity.revision`。
+ * 依角色的版本號（003 data-model「版本號」、005 data-model）。三個公式都只會遞增，重新啟動後由保存的資料重算出相同的值；
+ * 沒有提交時都等於 002 的 `activity.revision`（活動檔每保存一次加 1：階段切換、題目敘述切換、規則更改）。
  */
 
 /** 老師版：任何改變（含被拒收的提交）都遞增。 */
@@ -20,18 +29,24 @@ export function teacherRevision(state: ActivityState): number {
 }
 
 /**
- * 學生版：只隨這一組看得到的變化遞增（階段切換、題目敘述切換、本組被接受的提交）。
+ * 學生版：只隨這一組看得到的變化遞增（階段切換、題目敘述切換、規則更改、本組被接受的提交）。
  * 不能用老師版的版本號：版本號跳了多少就等於全班送出了幾次，會透露別組的作答狀況（R9）。
  */
 export function studentRevision(state: ActivityState, groupId: string): number {
   const { activity, events } = state;
   const accepted = events.filter((event) => event.kind === 'submission' && event.groupId === groupId && event.outcome.kind === 'accepted').length;
-  return 1 + activity.transitions.length + activity.questionTextToggles.length + accepted;
+  return 1 + activity.transitions.length + activity.questionTextToggles.length + activity.rankingRuleChanges.length + accepted;
 }
 
-/** 大螢幕版：只隨階段切換遞增（004 加入已送出組數時調整）。 */
+/** 大螢幕版：只隨階段切換與規則更改遞增（004 加入已送出組數時調整）。 */
 export function screenRevision(state: ActivityState): number {
-  return 1 + state.activity.transitions.length;
+  return 1 + state.activity.transitions.length + state.activity.rankingRuleChanges.length;
+}
+
+/** 本次採用的規則與每組最多成功的題數（005 FR-003）：上限依本回合的題數與組數計算，與均分上限規則用同一個函式。 */
+export function rankingRuleView(activity: Activity): RankingRuleView {
+  if (activity.rankingRule === 'speed') return { id: 'speed', cap: null };
+  return { id: 'cap', cap: capFor(currentRound(activity).questionNumbers.length, activity.groups.length) };
 }
 
 /** 三種角色都看得到的公開資訊（不含題目敘述）；版本號由呼叫端依角色決定。 */
@@ -51,6 +66,7 @@ export function publicView(activity: Activity, revision: number, serverTime: Dat
         subQuestionLabels: subQuestionLabels(question),
       })),
     },
+    rankingRule: rankingRuleView(activity),
     revision,
     serverTime: serverTime.toISOString(),
   };

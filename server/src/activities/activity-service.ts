@@ -148,10 +148,13 @@ export class ActivityService {
         // E4-4 `.xlsx` 備援依共同需求基準 v0.7 延期：不保存原始檔副本，欄位保留給舊資料相容。
         sourceFile: null,
         questionTextToggles: [],
+        // 建立時選的規則直接是初始值，不寫更改紀錄（005 data-model「RankingRuleChange」）。
+        rankingRule: request.rankingRule ?? 'speed',
+        rankingRuleChanges: [],
       } satisfies Activity);
       await this.#deps.repository.save(activity);
       this.#remember({ activity, events: [] });
-      this.#deps.logger.info({ id, code, groupCount: activity.groups.length }, '已建立活動');
+      this.#deps.logger.info({ id, code, groupCount: activity.groups.length, rankingRule: activity.rankingRule }, '已建立活動');
       return toActivitySummary(activity);
     } finally {
       this.#reservedCodes.delete(code);

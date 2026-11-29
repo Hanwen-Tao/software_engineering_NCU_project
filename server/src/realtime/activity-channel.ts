@@ -37,7 +37,8 @@ export interface ActivityChannelDeps {
   logger: Logger;
   /**
    * 各子功能的事件處理：002 的 `teacher:watch`、`teacher:change-phase`、`student:join`、`student:leave`、`screen:watch`
-   * （`createActivityHandlers`），003 的 `student:submit`、`teacher:set-question-text`（`createBuzzingHandlers`）。
+   * （`createActivityHandlers`），003 的 `student:submit`、`teacher:set-question-text`（`createBuzzingHandlers`），
+   * 005 的 `teacher:set-ranking-rule`（`createFairnessHandlers`）。
    */
   handlers: ActivityHandlers;
   /** 連線中斷時呼叫（US2 用來更新線上人數）。 */

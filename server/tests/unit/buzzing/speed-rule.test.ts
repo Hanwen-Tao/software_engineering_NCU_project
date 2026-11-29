@@ -23,19 +23,20 @@ describe('純速度規則（003 research R-06、FR-013～FR-015）', () => {
     expect(first).toEqual({
       questionNumber: 1,
       entries: [
-        { groupId: 'g2', seq: 41, position: 1 },
-        { groupId: 'g1', seq: 42, position: 2 },
+        { groupId: 'g2', seq: 41, position: 1, finalPosition: 1, success: true, note: null },
+        { groupId: 'g1', seq: 42, position: 2, finalPosition: 2, success: false, note: null },
       ],
       winner: { groupId: 'g2', seq: 41 },
+      noWinnerReason: null,
     });
   });
 
   it('沒有被接受提交的題目 entries 為空、winner 為 null；輸出依 questionNumbers 的順序每題一筆', () => {
     const result = speedRule.rank({ events: EVENTS, questionNumbers: [4, 3, 2, 1], groups });
     expect(result.map((ranking) => ranking.questionNumber)).toEqual([4, 3, 2, 1]);
-    expect(result[0]).toEqual({ questionNumber: 4, entries: [], winner: null });
+    expect(result[0]).toEqual({ questionNumber: 4, entries: [], winner: null, noWinnerReason: null });
     expect(result[1]?.winner).toEqual({ groupId: 'g4', seq: 44 });
-    expect(result[2]).toEqual({ questionNumber: 2, entries: [], winner: null });
+    expect(result[2]).toEqual({ questionNumber: 2, entries: [], winner: null, noWinnerReason: null });
   });
 
   it('輸入的事件順序打亂時仍依序號排序', () => {
@@ -57,7 +58,19 @@ describe('純速度規則（003 research R-06、FR-013～FR-015）', () => {
     expect(events.map((event) => event.seq)).toEqual([40, 41, 42, 43, 44]);
   });
 
-  it('rankingRuleFor(activity) 本次一律回傳純速度規則', () => {
+  it('005 的欄位：最終順位等於原始順位、只有第一筆成功、沒有說明（005 data-model「RankingRule」）', () => {
+    const many = Array.from({ length: 4 }, (_, index) => submissionEvent({ seq: index + 1, groupId: `g${index + 1}`, questionNumber: 3 }));
+    for (const ranking of speedRule.rank({ events: [...EVENTS, ...many], questionNumbers: [1, 2, 3, 4], groups })) {
+      expect(ranking.noWinnerReason).toBeNull();
+      for (const entry of ranking.entries) {
+        expect(entry.finalPosition).toBe(entry.position);
+        expect(entry.success).toBe(entry.position === 1);
+        expect(entry.note).toBeNull();
+      }
+    }
+  });
+
+  it('rankingRuleFor(activity)：活動的規則是純速度時回傳純速度規則', () => {
     expect(rankingRuleFor(activity).id).toBe('speed');
     expect(rankingRuleFor(activityInPhase('ended'))).toBe(speedRule);
   });

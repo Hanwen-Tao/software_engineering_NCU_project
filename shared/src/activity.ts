@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RANKING_RULE_LABELS, RankingRuleIdSchema } from './fairness';
 import { HeaderLayoutSchema, QuestionSchema } from './guided-notes';
 import { QuestionSetNameSchema, SourceInfoSchema } from './question-set';
 
@@ -77,6 +78,16 @@ export const QuestionTextToggleSchema = z.object({
 });
 export type QuestionTextToggle = z.infer<typeof QuestionTextToggleSchema>;
 
+/** 排名規則的一次更改（005 data-model「RankingRuleChange」）：只能在「準備中」，建立活動時的選擇不寫紀錄。 */
+export const RankingRuleChangeSchema = z.object({
+  from: RankingRuleIdSchema,
+  to: RankingRuleIdSchema,
+  /** 伺服器時間。 */
+  at: z.iso.datetime(),
+  by: TransitionBySchema,
+});
+export type RankingRuleChange = z.infer<typeof RankingRuleChangeSchema>;
+
 /** 建立活動時複製的題目集內容；之後題目集被修改或刪除都不影響活動（spec 假設）。 */
 export const ActivityQuestionSetSchema = z.object({
   /** 原題目集編號，只供查閱。 */
@@ -93,18 +104,22 @@ export type ActivityQuestionSet = z.infer<typeof ActivityQuestionSetSchema>;
 export const ActivityNameSchema = QuestionSetNameSchema;
 
 /**
- * 活動檔的版本：002 為 1；003 加入 `questionTextToggles` 後為 2。
- * 讀到 1 版的檔案時補上空的切換紀錄並視為 2 版，下一次保存時寫成 2 版（003 research R-14）。
+ * 活動檔的版本：002 為 1；003 加入 `questionTextToggles` 後為 2；005 加入 `rankingRule`、`rankingRuleChanges` 後為 3。
+ * 讀到舊版的檔案時依序補上欄位（1 版補上空的切換紀錄、1 與 2 版補上純速度與空的更改紀錄），下一次保存時寫成 3 版
+ * （003 research R-14、005 research R-01）。
  */
-export const ACTIVITY_SCHEMA_VERSION = 2;
+export const ACTIVITY_SCHEMA_VERSION = 3;
 
 function upgradeActivity(input: unknown): unknown {
   if (typeof input !== 'object' || input === null) return input;
-  const record = input as Record<string, unknown>;
+  let record = input as Record<string, unknown>;
   if (record.schemaVersion === 1 && !('questionTextToggles' in record)) {
-    return { ...record, schemaVersion: ACTIVITY_SCHEMA_VERSION, questionTextToggles: [] };
+    record = { ...record, schemaVersion: 2, questionTextToggles: [] };
   }
-  return input;
+  if (record.schemaVersion === 2 && !('rankingRule' in record) && !('rankingRuleChanges' in record)) {
+    record = { ...record, schemaVersion: 3, rankingRule: 'speed', rankingRuleChanges: [] };
+  }
+  return record;
 }
 
 const ActivityObjectSchema = z
@@ -125,6 +140,10 @@ const ActivityObjectSchema = z
     sourceFile: z.string().min(1).nullable(),
     /** 「顯示題目敘述」的切換紀錄，依時間排序；目前的設定是最後一筆（003）。 */
     questionTextToggles: z.array(QuestionTextToggleSchema),
+    /** 目前採用的排名規則（005 FR-001、FR-004）。 */
+    rankingRule: RankingRuleIdSchema,
+    /** 「準備中」更改規則的紀錄，依時間排序（005）。 */
+    rankingRuleChanges: z.array(RankingRuleChangeSchema),
   })
   .superRefine((activity, ctx) => {
     let expected: Phase = 'preparing';
@@ -179,6 +198,30 @@ const ActivityObjectSchema = z
       }
       previousToggleAt = toggle.at;
     });
+
+    // 排名規則的更改紀錄前後相接、最後一筆等於目前的規則，而且都在「開始」之前（005 data-model）。
+    const startedAt = activity.transitions[0]?.at;
+    let previousChangeAt = '';
+    activity.rankingRuleChanges.forEach((change, index) => {
+      const previous = activity.rankingRuleChanges[index - 1];
+      if (change.from === change.to) {
+        ctx.addIssue({ code: 'custom', message: '規則的更改紀錄前後不能是同一個規則', path: ['rankingRuleChanges', index, 'to'] });
+      }
+      if (previous !== undefined && change.from !== previous.to) {
+        ctx.addIssue({ code: 'custom', message: `第 ${index + 1} 筆規則更改應該從「${RANKING_RULE_LABELS[previous.to]}」開始`, path: ['rankingRuleChanges', index, 'from'] });
+      }
+      if (change.at < previousChangeAt) {
+        ctx.addIssue({ code: 'custom', message: '規則的更改紀錄必須依時間排序', path: ['rankingRuleChanges', index, 'at'] });
+      }
+      if (startedAt !== undefined && change.at > startedAt) {
+        ctx.addIssue({ code: 'custom', message: '規則只能在「準備中」更改', path: ['rankingRuleChanges', index, 'at'] });
+      }
+      previousChangeAt = change.at;
+    });
+    const lastChange = activity.rankingRuleChanges.at(-1);
+    if (lastChange !== undefined && lastChange.to !== activity.rankingRule) {
+      ctx.addIssue({ code: 'custom', message: '目前的規則和最後一筆更改紀錄不一致', path: ['rankingRule'] });
+    }
   });
 
 export const ActivitySchema = z.preprocess(upgradeActivity, ActivityObjectSchema);

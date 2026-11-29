@@ -226,8 +226,8 @@ describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
     expect(screen.getByRole('heading', { name: '題目（2 題）' })).toBeTruthy();
 
     const answers = [
-      { questionNumber: 1, winnerGroupId: 'g2', entries: [{ groupId: 'g2', position: 1, seq: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }] },
-      { questionNumber: 2, winnerGroupId: null, entries: [] },
+      { questionNumber: 1, winnerGroupId: 'g2', noWinnerNote: null, entries: [{ groupId: 'g2', position: 1, finalPosition: 1, skipped: false, note: null, seq: 1, answers: ['CPU'], submittedAt: '2026-11-03T06:07:01.120Z' }] },
+      { questionNumber: 2, winnerGroupId: null, noWinnerNote: null, entries: [] },
     ];
     act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'running' })));
     expect(matrix()).toBeTruthy();
@@ -240,6 +240,15 @@ describe('ActivityControlPage 作答矩陣（003 US3、tasks T050）', () => {
 
     act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 4, phase: 'ended', answers })));
     expect(within(matrix()!).getByText('CPU')).toBeTruthy();
+  });
+
+  it('排名規則（005 tasks T018）：準備中可以選，搶答中只顯示目前的規則', async () => {
+    const socket = await openControlPage(async () => ({ ok: true, snapshot: teacherSnapshot() }));
+    const group = await screen.findByRole('group', { name: '排名規則' });
+    expect(within(group).getAllByRole('radio')).toHaveLength(2);
+    act(() => socket.fire('teacher:snapshot', teacherSnapshot({ revision: 2, phase: 'running', rankingRule: { id: 'cap', cap: 1 } })));
+    expect(screen.queryByRole('group', { name: '排名規則' })).toBeNull();
+    expect(screen.getByText('排名規則：均分上限（每組最多成功 1 題）')).toBeTruthy();
   });
 
   it('準備中與搶答中顯示「在學生頁顯示題目敘述」開關，已結束時不顯示', async () => {

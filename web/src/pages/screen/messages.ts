@@ -10,4 +10,6 @@ export const SCREEN_MESSAGES = {
     ended: '搶答已結束',
   },
   questionCount: (count: number) => `本回合共 ${count} 題`,
+  /** 005：本次活動的排名規則。 */
+  rankingRule: (text: string) => `排名規則：${text}`,
 };

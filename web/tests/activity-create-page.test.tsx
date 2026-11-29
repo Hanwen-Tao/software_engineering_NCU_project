@@ -105,7 +105,48 @@ describe('ActivityCreatePage（FR-005～FR-008）', () => {
       questionSetId: SET_A.id,
       name: '第三週搶答',
       groups: ['第 1 組', '第 2 組', '第 3 組', '第 4 組'],
+      rankingRule: 'speed',
     });
     expect(within(screen.getByRole('main')).queryByRole('button', { name: '建立活動' })).toBeNull();
+  });
+});
+
+describe('ActivityCreatePage 的排名規則（005 FR-001、FR-005）', () => {
+  const ruleGroup = () => screen.getByRole('group', { name: '排名規則' });
+  const radio = (name: RegExp) => within(ruleGroup()).getByRole('radio', { name }) as HTMLInputElement;
+
+  it('預設選「純速度」；說明均分上限每組最多成功幾題，隨題目集題數與組數即時改變', async () => {
+    stubTeacherFetch(() => ({ status: 200, body: { items: [SET_A, SET_B] } }));
+    renderPage();
+    await screen.findByLabelText('題目集');
+    expect(radio(/^純速度/u).checked).toBe(true);
+    expect(radio(/^均分上限/u).checked).toBe(false);
+    // T2（4 題）4 組：⌈4 ÷ 4⌉ = 1。
+    expect(ruleGroup().textContent).toContain('每組最多成功 1 題');
+
+    fireEvent.click(radio(/^均分上限/u));
+    expect(radio(/^均分上限/u).checked).toBe(true);
+    // 2 組：⌈4 ÷ 2⌉ = 2；3 組：⌈4 ÷ 3⌉ = 2；5 組：⌈4 ÷ 5⌉ = 1。
+    fireEvent.click(screen.getByRole('button', { name: '刪除第 4 組' }));
+    expect(ruleGroup().textContent).toContain('每組最多成功 2 題');
+    fireEvent.click(screen.getByRole('button', { name: '刪除第 3 組' }));
+    expect(ruleGroup().textContent).toContain('每組最多成功 2 題');
+    for (let count = 0; count < 3; count += 1) fireEvent.click(screen.getByRole('button', { name: '新增一組' }));
+    expect(ruleGroup().textContent).toContain('每組最多成功 1 題');
+    // 換成 6 題的題目集、5 組：⌈6 ÷ 5⌉ = 2。
+    fireEvent.change(screen.getByLabelText('題目集'), { target: { value: SET_B.id } });
+    expect(ruleGroup().textContent).toContain('每組最多成功 2 題');
+  });
+
+  it('選「均分上限」後建立：請求帶 rankingRule: cap', async () => {
+    const { requests } = stubTeacherFetch((request) =>
+      request.method === 'POST' ? { status: 201, body: { activity: activitySummary() } } : { status: 200, body: { items: [SET_A] } },
+    );
+    renderPage();
+    await screen.findByLabelText('題目集');
+    fireEvent.click(radio(/^均分上限/u));
+    fireEvent.click(screen.getByRole('button', { name: '建立活動' }));
+    expect(await screen.findByText('正在取得活動狀態…')).toBeTruthy();
+    expect(requests.find((request) => request.method === 'POST')?.body).toMatchObject({ rankingRule: 'cap' });
   });
 });

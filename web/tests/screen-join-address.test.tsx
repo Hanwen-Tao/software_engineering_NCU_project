@@ -41,6 +41,7 @@ describe('大螢幕的學生加入網址（plan.md「實作補充」、T092）',
       phase: 'preparing' as const,
       groups: [{ id: 'g1', order: 1, name: '第 1 組' }],
       round: { id: 'r1', questions: [{ number: 1, type: 'single' as const, subQuestionCount: 1 }] },
+      rankingRule: { id: 'speed', cap: null },
       revision: 1,
       serverTime: '2026-11-03T06:00:00.000Z',
     };
