@@ -23,6 +23,8 @@ import { checkGroups } from './group-rules';
 import { KeyedSerialQueue } from './keyed-serial-queue';
 import { ACTIVITY_MESSAGES } from './messages';
 import { checkTransition } from './phase-rules';
+import { TIMER_MESSAGES } from '../timer/messages';
+import { checkTimeLimit, isDue, startTimer } from '../timer/timer-rules';
 
 export interface ActivityServiceDeps {
   repository: ActivityRepository;
@@ -208,24 +210,63 @@ export class ActivityService {
   /**
    * 切換階段（FR-020、FR-023）：在該活動的佇列內「讀目前狀態 → 檢查規則 → 組成新版本 → 保存 → 更新記憶體 → 廣播」。
    * 保存失敗時記憶體不變、不廣播，錯誤交給呼叫端回覆 `INTERNAL_ERROR`（R-08）。
+   * 006：「開始」可以帶時限，和切換紀錄在同一次保存寫入（research R-04）；不帶就是不限時。
+   * 自動結束的排程由呼叫端交給 `TimerService`。
    */
-  async changePhase(activityId: string, to: Phase, teacher: TeacherSession): Promise<BroadcastResult> {
+  async changePhase(activityId: string, to: Phase, teacher: TeacherSession, timeLimitSeconds?: number): Promise<BroadcastResult> {
+    if (timeLimitSeconds !== undefined) {
+      if (to !== 'running') {
+        const text = TIMER_MESSAGES.timeLimitOnEnd;
+        throw new ApiError('VALIDATION_ERROR', text.message, { hint: text.hint });
+      }
+      checkTimeLimit(timeLimitSeconds);
+    }
     const outcome = await this.transact(activityId, ({ activity: current }) => {
       checkTransition(current.phase, to);
+      const now = this.#deps.clock();
       const next: Activity = {
         ...current,
         revision: current.revision + 1,
         phase: to,
-        transitions: [
-          ...current.transitions,
-          { from: current.phase, to, at: this.#deps.clock().toISOString(), by: { kind: 'teacher', teacherSessionId: teacher.sessionId } },
-        ],
+        transitions: [...current.transitions, { from: current.phase, to, at: now.toISOString(), by: { kind: 'teacher', teacherSessionId: teacher.sessionId } }],
+        ...(timeLimitSeconds === undefined ? {} : { timer: startTimer(timeLimitSeconds, now) }),
       };
       return { change: { activity: next, broadcast: 'everyone' }, result: { from: current.phase } };
     });
-    this.#deps.logger.info({ id: activityId, from: outcome.result.from, to, revision: outcome.state.activity.revision }, '活動階段已切換');
+    this.#deps.logger.info(
+      { id: activityId, from: outcome.result.from, to, revision: outcome.state.activity.revision, ...(timeLimitSeconds === undefined ? {} : { timeLimitSeconds }) },
+      '活動階段已切換',
+    );
     if (outcome.broadcast === null) throw new Error('階段切換必須廣播');
     return outcome.broadcast;
+  }
+
+  /**
+   * 時間到時自動結束（006 research R-06、FR-013、FR-018）：在佇列內再檢查一次。已經不是「搶答中」或沒有時限時不動（`skipped`）；
+   * 延長後還沒到結束時間點時不動（`not-due`，呼叫端重新排程）。切換紀錄的時間是結束時間點、發出者是時間到，
+   * 所以重新啟動後才補上的結束與正常到點的紀錄相同。
+   */
+  async endByTimer(activityId: string): Promise<'ended' | 'not-due' | 'skipped'> {
+    const outcome = await this.transact(activityId, ({ activity: current }): Decision<'ended' | 'not-due' | 'skipped'> => {
+      if (current.phase !== 'running' || current.timer === undefined) return { change: null, result: 'skipped' };
+      if (!isDue(current.timer, this.#deps.clock())) return { change: null, result: 'not-due' };
+      const next: Activity = {
+        ...current,
+        revision: current.revision + 1,
+        phase: 'ended',
+        transitions: [...current.transitions, { from: 'running', to: 'ended', at: current.timer.endsAt, by: { kind: 'system', reason: 'timer' } }],
+      };
+      return { change: { activity: next, broadcast: 'everyone' }, result: 'ended' };
+    });
+    if (outcome.result === 'ended') {
+      this.#deps.logger.info({ id: activityId, endsAt: outcome.state.activity.timer?.endsAt, revision: outcome.state.activity.revision }, '時間到，活動已自動結束');
+    }
+    return outcome.result;
+  }
+
+  /** 記憶體中的全部活動狀態（006 啟動時恢復倒數使用）。 */
+  allStates(): ActivityState[] {
+    return [...this.#states.values()];
   }
 
   /** 活動清單，依建立時間由新到舊（FR-011）。 */

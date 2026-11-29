@@ -9,6 +9,7 @@ import { createLogger } from '../../src/logger';
 import type { RealtimeServer } from '../../src/realtime/socket';
 import { type BuiltServer, buildServer } from '../../src/server';
 import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
+import type { TimerScheduler } from '../../src/timer/timer-service';
 import { FakeQuestionSetRepository, T2_QUESTION_SET_ID } from './fake-question-set-repository';
 
 export type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -67,6 +68,32 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
   const teacherPin = String(randomInt(10_000_000, 100_000_000));
   let now = new Date(options.start ?? '2026-11-03T06:00:00.000Z').getTime();
   const clock = () => new Date(now);
+  // 006：自動結束的計時器跟著假時鐘走，`advance()` 時觸發已到時間的計時器。
+  interface ScheduledTask {
+    due: number;
+    order: number;
+    callback: () => void;
+  }
+  const pending: ScheduledTask[] = [];
+  let taskOrder = 0;
+  const timerScheduler: TimerScheduler = {
+    schedule: (callback, delayMs) => {
+      const task: ScheduledTask = { due: now + delayMs, order: ++taskOrder, callback };
+      pending.push(task);
+      return task;
+    },
+    cancel: (handle) => {
+      const index = pending.indexOf(handle as ScheduledTask);
+      if (index !== -1) pending.splice(index, 1);
+    },
+  };
+  function fireDueTimers(): void {
+    const due = pending.filter((task) => task.due <= now).sort((a, b) => a.due - b.due || a.order - b.order);
+    for (const task of due) {
+      pending.splice(pending.indexOf(task), 1);
+      task.callback();
+    }
+  }
   let sequence = 0;
   const newId = () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}`;
 
@@ -87,10 +114,12 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
       newId,
       randomInt,
       questionSets,
+      timerScheduler,
     });
   }
 
   async function stopServer(): Promise<void> {
+    server.timers.close();
     await closeServer(server.io);
   }
 
@@ -160,6 +189,10 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     submit(client: RecordedClient, questionNumber: number, answers: string[], submissionId = randomBytes(16).toString('hex')): Promise<unknown> {
       return client.emit('student:submit', { questionNumber, answers, submissionId });
     },
+    /** 老師連線送出 `teacher:change-phase` 並等待回覆；`timeLimitSeconds` 是 006 的時限。 */
+    changePhase(client: RecordedClient, activityId: string, to: 'running' | 'ended', timeLimitSeconds?: number): Promise<unknown> {
+      return client.emit('teacher:change-phase', { activityId, to, ...(timeLimitSeconds === undefined ? {} : { timeLimitSeconds }) });
+    },
     /** 老師連線送出 `teacher:set-ranking-rule` 並等待回覆（005 tasks T013）。 */
     setRankingRule(client: RecordedClient, activityId: string, rule: string): Promise<unknown> {
       return client.emit('teacher:set-ranking-rule', { activityId, rule });
@@ -190,8 +223,17 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
     get loadReport() {
       return server.loadReport;
     },
-    advance(ms: number) {
+    /**
+     * 假時鐘往後移，並觸發已到時間的 006 自動結束計時器。
+     * `fireTimers: false` 模擬計時器比時鐘晚觸發（006 晚到的提交以 TIME_UP 拒收的情境）。
+     */
+    advance(ms: number, options: { fireTimers?: boolean } = {}) {
       now += ms;
+      if (options.fireTimers ?? true) fireDueTimers();
+    },
+    /** 還在排程中的自動結束計時器數量（006）。 */
+    get pendingTimers() {
+      return pending.length;
     },
     teacherToken,
     /** 以老師憑證連線。 */
@@ -203,9 +245,13 @@ export async function startRealtimeHarness(options: HarnessOptions = {}) {
       await waitFor(() => client.socket.connected);
     },
     waitFor,
-    /** 以同一個資料目錄與連接埠重新啟動（記憶體中的狀態與老師憑證都消失）。 */
-    async restart(): Promise<void> {
+    /**
+     * 以同一個資料目錄與連接埠重新啟動（記憶體中的狀態與老師憑證都消失）。
+     * `downtimeMs`：停機期間經過的時間（006 重新啟動時已過結束時間點的情境），不觸發計時器。
+     */
+    async restart(options: { downtimeMs?: number } = {}): Promise<void> {
       await stopServer();
+      now += options.downtimeMs ?? 0;
       teacherAuth = new TeacherAuth(teacherPin);
       server = await build();
       port = await listen(server, port);

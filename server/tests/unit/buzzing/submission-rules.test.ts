@@ -22,6 +22,24 @@ describe('decideSubmission（003 research R-02、data-model「SubmissionOutcome�
     });
   });
 
+  describe('時間到（006 FR-014、research R-07）', () => {
+    const timer = { limitSeconds: 60, startedAt: '2026-11-03T06:05:00.000Z', endsAt: '2026-11-03T06:06:00.000Z', extensions: [] };
+    const timed = activityInPhase('running', { timer });
+    const at = (iso: string) => new Date(iso);
+
+    it('收到時間早於結束時間點時照常處理；等於或晚於時拒收 TIME_UP、details 為空', () => {
+      expect(reasonOf({ activity: timed, receivedAt: at('2026-11-03T06:05:59.999Z') })).toBe('accepted');
+      expect(decideSubmission(input({ activity: timed, receivedAt: at('2026-11-03T06:06:00.000Z') })).rejection).toEqual({ reason: 'TIME_UP', details: null });
+      expect(reasonOf({ activity: timed, receivedAt: at('2026-11-03T06:07:00.000Z') })).toBe('TIME_UP');
+    });
+
+    it('不限時的活動不檢查；已結束仍是 SUBMISSION_CLOSED；時間到排在題號檢查之前', () => {
+      expect(reasonOf({ receivedAt: at('2026-11-03T09:00:00.000Z') })).toBe('accepted');
+      expect(reasonOf({ activity: activityInPhase('ended', { timer }), receivedAt: at('2026-11-03T06:07:00.000Z') })).toBe('SUBMISSION_CLOSED');
+      expect(reasonOf({ activity: timed, questionNumber: 9, receivedAt: at('2026-11-03T06:07:00.000Z') })).toBe('TIME_UP');
+    });
+  });
+
   describe('題號與本組已送出', () => {
     it('題號 5 不在本回合 → QUESTION_NOT_IN_ROUND，details 帶題號', () => {
       expect(decideSubmission(input({ questionNumber: 5 })).rejection).toEqual({ reason: 'QUESTION_NOT_IN_ROUND', details: { questionNumber: 5 } });

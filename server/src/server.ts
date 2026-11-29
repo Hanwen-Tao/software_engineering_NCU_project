@@ -26,6 +26,7 @@ import { ActivityBroadcaster } from './realtime/broadcaster';
 import { PresenceTracker } from './realtime/presence';
 import { type RealtimeServer, attachRealtime } from './realtime/socket';
 import type { TeacherAuth } from './teacher-auth/teacher-auth';
+import { type TimerScheduler, TimerService, createTimerHandlers, realScheduler } from './timer/timer-service';
 
 export interface ServerDeps {
   dataDir: string;
@@ -43,6 +44,8 @@ export interface ServerDeps {
   questionSets?: QuestionSetRepository;
   /** 004 匯出到試算表使用的 Google 讀寫；預設依 `google.status` 建立（測試換成假的試算表）。 */
   googleExport?: GoogleExport;
+  /** 006 自動結束的計時器；預設是 `setTimeout`，整合測試換成跟著假時鐘走的版本。 */
+  timerScheduler?: TimerScheduler;
 }
 
 export interface BuiltApp {
@@ -60,6 +63,8 @@ export interface BuiltApp {
 export interface BuiltServer extends BuiltApp {
   httpServer: HttpServer;
   io: RealtimeServer;
+  /** 006 的倒數計時；關閉伺服器時呼叫 `close()` 清除計時器。 */
+  timers: TimerService;
 }
 
 /**
@@ -116,7 +121,8 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
   const httpServer = createServer(built.app);
   const io = attachRealtime(httpServer, { teacherAuth: deps.teacherAuth, logger: deps.logger });
   built.broadcaster.attach(io);
-  const activityHandlers = createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock });
+  const timers = new TimerService({ activities: built.activities, clock: deps.clock, logger: deps.logger, scheduler: deps.timerScheduler ?? realScheduler });
+  const activityHandlers = createActivityHandlers({ activities: built.activities, presence: built.presence, clock: deps.clock, timers });
   const buzzing = new BuzzingService({ activities: built.activities, presence: built.presence, clock: deps.clock, logger: deps.logger });
   const fairness = new FairnessService({ activities: built.activities, presence: built.presence, clock: deps.clock, logger: deps.logger });
   const judging = new JudgingService({ activities: built.activities, clock: deps.clock, logger: deps.logger });
@@ -127,8 +133,12 @@ export async function buildServer(deps: ServerDeps): Promise<BuiltServer> {
       ...createBuzzingHandlers({ buzzing, clock: deps.clock }),
       ...createFairnessHandlers({ fairness }),
       ...createJudgingHandlers({ judging }),
+      ...createTimerHandlers({ timers }),
     },
     ...(activityHandlers.onDisconnect === undefined ? {} : { onDisconnect: activityHandlers.onDisconnect }),
   });
-  return { ...built, httpServer, io };
+  // 開始接受連線前恢復倒數：已過結束時間點的活動直接結束，還沒到的重新排程（006 FR-018）。
+  await timers.resume();
+  httpServer.on('close', () => timers.close());
+  return { ...built, httpServer, io, timers };
 }

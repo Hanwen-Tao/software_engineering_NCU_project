@@ -221,6 +221,41 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
     expect(labels(toScreenSnapshot(state, SERVER_TIME).round.questions)).toEqual(expected);
   });
 
+  describe('時限與判錯（006 data-model「快照的修改」）', () => {
+    const timer = {
+      limitSeconds: 60,
+      startedAt: '2026-11-03T06:05:00.000Z',
+      endsAt: '2026-11-03T06:06:30.000Z',
+      extensions: [{ at: '2026-11-03T06:05:40.000Z', addSeconds: 30, by: SAMPLE_TEACHER_BY }],
+    };
+    const judgment = { kind: 'judgment', seq: 2, at: '2026-11-03T06:20:00.000Z', questionNumber: 3, groupId: 'g1', action: 'mark-wrong', by: SAMPLE_TEACHER_BY } as const;
+
+    it('不限時時沒有 timer；有時限時三種快照都帶結束時間點與總時限（時限 + 延長）', () => {
+      const plain = stateOf(activityInPhase('running'));
+      expect(toTeacherSnapshot(plain, emptyPresence(plain.activity), SERVER_TIME)).not.toHaveProperty('timer');
+      const timed = stateOf(activityInPhase('running', { timer }));
+      const expected = { endsAt: '2026-11-03T06:06:30.000Z', totalSeconds: 90 };
+      expect(TeacherSnapshotSchema.parse(toTeacherSnapshot(timed, emptyPresence(timed.activity), SERVER_TIME)).timer).toEqual(expected);
+      expect(StudentSnapshotSchema.parse(toStudentSnapshot(timed, 'g1', SERVER_TIME)).timer).toEqual(expected);
+      expect(ScreenSnapshotSchema.parse(toScreenSnapshot(timed, SERVER_TIME)).timer).toEqual(expected);
+    });
+
+    it('學生與大螢幕的版本號隨延長與判錯遞增（結果公開，所以不透露別組的作答）', () => {
+      const ended = activityInPhase('ended');
+      const base = stateOf(ended, [submissionEvent({ seq: 1, groupId: 'g1', questionNumber: 3 })]);
+      const judged = stateOf(ended, [...base.events, judgment]);
+      expect(studentRevision(judged, 'g2')).toBe(studentRevision(base, 'g2') + 1);
+      expect(screenRevision(judged)).toBe(screenRevision(base) + 1);
+      expect(teacherRevision(judged)).toBe(teacherRevision(base) + 1);
+      const running = activityInPhase('running');
+      const extended = stateOf({ ...running, revision: running.revision + 1, timer });
+      const unextended = stateOf({ ...running, timer: { ...timer, endsAt: '2026-11-03T06:06:00.000Z', extensions: [] } });
+      expect(studentRevision(extended, 'g2')).toBe(studentRevision(unextended, 'g2') + 1);
+      expect(screenRevision(extended)).toBe(screenRevision(unextended) + 1);
+      expect(teacherRevision(extended)).toBe(teacherRevision(unextended) + 1);
+    });
+  });
+
   describe('學生版的作答欄位（003 data-model「快照的修改」）', () => {
     const running = activityInPhase('running');
     const events = [

@@ -38,7 +38,8 @@ export interface ActivityChannelDeps {
   /**
    * 各子功能的事件處理：002 的 `teacher:watch`、`teacher:change-phase`、`student:join`、`student:leave`、`screen:watch`
    * （`createActivityHandlers`），003 的 `student:submit`、`teacher:set-question-text`（`createBuzzingHandlers`），
-   * 005 的 `teacher:set-ranking-rule`（`createFairnessHandlers`）。
+   * 005 的 `teacher:set-ranking-rule`（`createFairnessHandlers`），006 的 `teacher:judge`（`createJudgingHandlers`）
+   * 與 `teacher:extend-timer`（`createTimerHandlers`）。
    */
   handlers: ActivityHandlers;
   /** 連線中斷時呼叫（US2 用來更新線上人數）。 */
@@ -99,11 +100,13 @@ export interface ActivityHandlerDeps {
   activities: ActivityService;
   presence: PresenceTracker;
   clock: () => Date;
+  /** 006：階段切換後重新排程自動結束（`TimerService.sync`）；只測 002 的情境可以省略。 */
+  timers?: { sync(activityId: string): void };
 }
 
 /** 002 的活動事件（contracts/realtime.md「用戶端 → 伺服器」）與斷線時的處理。 */
 export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<ActivityChannelDeps, 'handlers' | 'onDisconnect'> {
-  const { activities, presence, clock } = deps;
+  const { activities, presence, clock, timers } = deps;
 
   const findActivity = (activityId: string) => {
     const state = activities.getState(activityId);
@@ -155,7 +158,7 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
       },
       'teacher:change-phase': {
         schema: ChangePhaseRequestSchema,
-        handle: async (socket, { activityId, to }) => {
+        handle: async (socket, { activityId, to, timeLimitSeconds }) => {
           // 已經以學生或大螢幕身分加入的連線不能切換（SC-004）；還沒有角色的連線要先有老師憑證。
           const role = socket.data.membership?.role;
           if (role === 'student' || role === 'screen') {
@@ -163,7 +166,8 @@ export function createActivityHandlers(deps: ActivityHandlerDeps): Pick<Activity
           }
           const teacher = socket.data.teacher;
           if (teacher === null) throw authRequiredError();
-          const result = await activities.changePhase(activityId, to, teacher);
+          const result = await activities.changePhase(activityId, to, teacher, timeLimitSeconds);
+          timers?.sync(activityId);
           return { snapshot: result.teacher };
         },
       },
