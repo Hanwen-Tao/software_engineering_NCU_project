@@ -5,19 +5,25 @@ title 004 結果與匯出：類別圖（領域概念）
 
 class "活動（002）\nActivity" as Activity #EEF5FF
 class "題目集（001）\nQuestionSet" as QuestionSet #EEF5FF {
-  來源 : Google 試算表／.xlsx
+  來源 : Google 試算表
+  試算表代碼、工作表代碼（gid）
   工作表名稱
-  原始 .xlsx（來源是 .xlsx 時）
 }
 class "小題（001）\nSubQuestion" as SubQuestion #EEF5FF {
   標籤
   標籤格
   作答格
 }
-class "題目判定（003）\nQuestionResult" as QuestionResult #EEF5FF {
+class "題目判定（003、005）\nQuestionRanking" as QuestionResult #EEF5FF {
   題號
-  順位清單
+  順位清單（原始、最終）
   成功組（可能沒有）
+  沒有成功組的原因
+}
+
+class "公開結果\nPublicQuestionResult" as PublicResult {
+  成功組與答案
+  其他組：組名與原始順位
 }
 
 class "活動結果\nActivityResult" as ActivityResult {
@@ -36,7 +42,23 @@ class "位置差異\nRelocationDiff" as RelocationDiff {
 }
 
 class "寫回計畫\nWritePlan" as WritePlan {
-  目標 : Google 試算表／.xlsx
+  工作表名稱
+}
+
+class "還原計畫\nRestorePlan" as RestorePlan
+
+class "還原項目\nRestoreCell" as RestoreCell {
+  作答格位置
+  目前內容
+  最後一次寫入的內容
+  第一次匯出前的原值
+  匯出後被修改 : 是／否
+}
+
+class "預覽計畫暫存\nPlanStore" as PlanStore {
+  計畫編號
+  有效期限（10 分鐘）
+  +取出(計畫編號) : 用過即刪
 }
 
 class "寫入項目\nCellWrite" as CellWrite {
@@ -64,12 +86,11 @@ class "匯出紀錄\nExportRecord" as ExportRecord {
   結果
 }
 
-interface "回寫目標\nWriteTarget" as WriteTarget {
-  +讀取(作答格) : 目前內容
-  +一次寫入(寫回計畫)
+interface "回寫目標\nSheetsWriter" as WriteTarget {
+  +讀取工作表() : 儲存格網格
+  +一次寫入(格子清單)（RAW）
 }
-class "Google 試算表回寫\nSheetsWriteTarget" as SheetsTarget
-class ".xlsx 回寫\nXlsxWriteTarget" as XlsxTarget
+class "Google 試算表回寫\nGoogleSheetsWriter" as SheetsTarget
 
 class "結果 CSV 列\nResultCsvRow" as CsvRow {
   題號
@@ -96,9 +117,14 @@ WritePlan ..> ActivityResult : 成功組的答案
 Activity "1" *-- "0..*" Backup
 Activity "1" *-- "0..*" ExportRecord
 SheetsTarget ..|> WriteTarget
-XlsxTarget ..|> WriteTarget
 WriteTarget ..> WritePlan
 ActivityResult ..> CsvRow : 產生
+ActivityResult ..> PublicResult : 去掉非成功組的答案
+RestorePlan "1" *-- "1..*" RestoreCell
+RestoreCell --> Backup : 原值
+PlanStore o-- WritePlan
+PlanStore o-- RestorePlan
+RelocationCheck ..> Backup : 先把寫過的格子換回原值
 
 note right of Backup
   同一個活動匯出多次，只保留第一次匯出前的原值；
@@ -108,6 +134,6 @@ end note
 
 note bottom of ActivityResult
   不另外保存：由 003 的排名規則根據事件紀錄計算，
-  005、006 改變規則或判錯後自動跟著改變。
+  005 的規則決定成功組與說明（006 依 v0.7 延期）。
 end note
 @enduml

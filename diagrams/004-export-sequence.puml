@@ -8,6 +8,7 @@ participant "匯出服務" as Export
 participant "定位比對\n（001 解析規則）" as Relocate
 participant "結果服務" as Result
 participant "匯出備份" as Backup
+participant "預覽計畫暫存" as Plans
 participant "Google 試算表回寫" as Target
 database "原 Google 試算表" as Sheet
 
@@ -17,6 +18,8 @@ UI -> Export : 匯出（活動已結束）
 Export -> Relocate : 重新讀取並比對
 Relocate -> Sheet : 讀取同一個工作表
 Sheet --> Relocate : 目前內容
+Relocate -> Backup : 系統寫過的格子與原值
+Relocate -> Relocate : 覆蓋層：寫過的格子換回原值
 Relocate -> Relocate : 重新定位，逐題比對\n題號、作答格、標籤格
 alt 與匯入時不同（Q11）
   Relocate --> Export : 差異清單
@@ -26,28 +29,35 @@ else 一致
   Relocate --> Export : 一致
   Export -> Result : 每題成功組與答案
   Result --> Export : 判定結果（003 排名規則）
-  Export -> Export : 產生寫回計畫：只含作答格；\n標籤格不動；沒有成功組的題不寫
-  Export -> Target : 讀取作答格目前內容
-  Target --> Export : 目前內容
+  Export -> Export : 產生寫回計畫：只含作答格；\n標籤格不動；{{答}} 取代標記；沒有成功組的題不寫
+  Export -> Plans : 保存計畫（10 分鐘）
   Export --> UI : 預覽（位置、目前內容、即將寫入、覆蓋提示）
   Teacher -> UI : 按「確認寫入」
-  UI -> Export : 確認
+  UI -> Export : 確認（計畫編號）
+  Export -> Plans : 取出計畫（用過即刪）
   Export -> Backup : 備份原值（同一活動只保留第一次匯出前的）
-  Export -> Target : 一次寫入全部作答格（以文字寫入）
+  Export -> Target : 一次寫入全部作答格（RAW，以文字寫入）
   Target -> Sheet : 批次寫入
   Sheet --> Target : 完成
+  alt 服務帳號沒有編輯權限
+    Sheet --> Target : 403
+    Export --> UI : 請把試算表共享給服務帳號並設為「編輯者」\n（備份已保存）
+  end
   Export --> UI : 完成：寫入 12 格，可以還原
 end
 
 == 還原 ==
 Teacher -> UI : 按「還原」
-UI -> Export : 還原
-Export -> Target : 讀取作答格目前內容
+UI -> Export : 還原預覽
+Export -> Relocate : 與匯出相同的重新讀取與比對
 Export -> Backup : 取得原值與最後一次寫入的內容
+Export -> Export : 目前內容 ≠ 最後一次寫入 → 匯出後被修改
+Export -> Plans : 保存還原計畫
 Export --> UI : 還原預覽（標出匯出後被修改的格子）
 Teacher -> UI : 確認還原
-UI -> Export : 確認
-Export -> Target : 一次寫回原值
+UI -> Export : 確認（計畫編號）
+Export -> Target : 一次寫回第一次匯出前的原值（v0.7 Q12）
 Target -> Sheet : 批次寫入
+Export -> Backup : 最後一次寫入改為空、加入還原紀錄
 Export --> UI : 已還原
 @enduml
