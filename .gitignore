@@ -21,8 +21,9 @@ secrets/
 *-sa.json
 credentials*.json
 
-# 執行期資料
-data/
+# 執行期資料（只排除根目錄的 data/，避免誤排除其他同名資料夾）
+/data/
+.e2e-data/
 logs/
 *.log
 
