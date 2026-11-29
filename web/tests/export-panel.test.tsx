@@ -132,6 +132,19 @@ describe('老師的匯出區（004 US2、US3）', () => {
     expect(screen.getByRole('button', { name: '下載 CSV' })).toBeTruthy();
   });
 
+  it('伺服器沒有設定 Google 服務帳號：說明原因，沒有匯出與還原，仍可下載 CSV', async () => {
+    setup((request) =>
+      request.path === `${BASE}/export`
+        ? { status: 200, body: { status: status({ available: false, reason: 'GOOGLE_DISABLED', message: '伺服器沒有設定 Google 服務帳號，不能匯出到試算表；仍可以下載 CSV。', canRestore: false }) } }
+        : undefined,
+    );
+    render(<ExportPanel activityId={ACTIVITY_ID} />);
+    expect(await screen.findByText(/沒有設定 Google 服務帳號/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '匯出到試算表' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '還原' })).toBeNull();
+    expect(screen.getByRole('button', { name: '下載 CSV' })).toBeTruthy();
+  });
+
   it('下載 CSV：帶老師憑證取得檔案，以伺服器的檔名另存', async () => {
     const saved: string[] = [];
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:csv', revokeObjectURL: () => undefined }));

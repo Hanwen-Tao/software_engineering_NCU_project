@@ -29,7 +29,7 @@ function toPanelError(error: unknown): PanelError {
   return { error: toDisplayError(error), differences: differences?.success === true ? differences.data : [] };
 }
 
-/** 把下載的檔案交給瀏覽器另存（建立暫時的連結再點一下）。 */
+/** 把下載的檔案交給瀏覽器另存（建立暫時的連結再點一下）；瀏覽器開始下載後才移除連結並釋放網址，太早移除時檔名會變成「download」。 */
 function saveFile(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -37,8 +37,10 @@ function saveFile(blob: Blob, fileName: string): void {
   link.download = fileName;
   document.body.append(link);
   link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 60_000);
 }
 
 /**
