@@ -18,31 +18,31 @@
 
 ## 需求對應（Traceability）
 
-- [x] CHK001 R4、R5、R8、E2、E4-3、Q7、Q8、Q11～Q13、D12 是否都至少對應到一條功能需求與一項成功標準？[Traceability]
-- [x] CHK002 E4-4 延期是否在 spec 開頭、User Story 4、FR-018～FR-020 與 Assumptions 一致標示，沒有其他需求仍要求 `.xlsx` 下載？[Consistency, Spec §FR-018～FR-020]
-- [x] CHK003 spec 提到 006（判錯）的地方，是否都只是說明結果的來源，而不是本次要驗收的行為？[Conflict, Spec §FR-001]
+- [ ] CHK001 R4、R5、R8、E2、E4-3、Q7、Q8、Q11～Q13、D12 是否都至少對應到一條功能需求與一項成功標準？[Traceability]
+- [ ] CHK002 E4-4 延期是否在 spec 開頭、User Story 4、FR-018～FR-020 與 Assumptions 一致標示，沒有其他需求仍要求 `.xlsx` 下載？[Consistency, Spec §FR-018～FR-020]
+- [ ] CHK003 spec 提到 006（判錯）的地方，是否都只是說明結果的來源，而不是本次要驗收的行為？[Conflict, Spec §FR-001]
 
 ## 結果與可見性
 
-- [x] CHK004 FR-002 是否清楚規定學生與大螢幕看到「其他組的組名與原始順位」而不是最終順位，與 R8 的文字一致？[Clarity, Spec §FR-002]
-- [x] CHK005 「沒有組別送出」與「有提交但沒有成功組」的顯示方式，是否在結果頁、學生頁、大螢幕、CSV 與匯出預覽中一致？[Consistency, Spec §FR-001、§FR-015]
+- [ ] CHK004 FR-002 是否清楚規定學生與大螢幕看到「其他組的組名與原始順位」而不是最終順位，與 R8 的文字一致？[Clarity, Spec §FR-002]
+- [ ] CHK005 「沒有組別送出」與「有提交但沒有成功組」的顯示方式，是否在結果頁、學生頁、大螢幕、CSV 與匯出預覽中一致？[Consistency, Spec §FR-001、§FR-015]
 - [ ] CHK006 FR-021 的「已送出組數」是否寫明只計被接受的提交、不含被拒收的提交？[Clarity, Spec §FR-021]
 
 ## 匯出與還原
 
 - [ ] CHK007 FR-005 的比對項目（題號、作答格、標籤格）是否足以發現「插入列、刪除列、改題號、工作表改名」四種情況（SC-002）？[Coverage, Spec §FR-005]
-- [x] CHK008 再次匯出時作答格已有答案、或 `{{答}}` 已被取代，是否有需求說明不應判定為不一致（Clarifications Session 2026-11-29）？[Gap, Spec §FR-005、§FR-013]
+- [ ] CHK008 再次匯出時作答格已有答案、或 `{{答}}` 已被取代，是否有需求說明不應判定為不一致（Clarifications Session 2026-11-29）？[Gap, Spec §FR-005、§FR-013]
 - [ ] CHK009 FR-007 的三種寫入方式（一般作答格、標籤格即作答格、含 `{{答}}`）的優先順序是否明確？[Ambiguity, Spec §FR-007]
-- [x] CHK010 FR-011 與 FR-012 是否清楚區分「第一次匯出前的原值」與「最後一次寫入的內容」，以及還原預覽要用哪一個比較？[Clarity, Spec §FR-011、§FR-012]
-- [x] CHK011 寫入失敗（權限不足、網路中斷）時，備份與試算表的狀態是否都有需求說明？[Coverage, Spec §FR-010、§Edge Cases]
+- [ ] CHK010 FR-011 與 FR-012 是否清楚區分「第一次匯出前的原值」與「最後一次寫入的內容」，以及還原預覽要用哪一個比較？[Clarity, Spec §FR-011、§FR-012]
+- [ ] CHK011 寫入失敗（權限不足、網路中斷）時，備份與試算表的狀態是否都有需求說明？[Coverage, Spec §FR-010、§Edge Cases]
 - [ ] CHK012 預覽之後、確認之前試算表被修改的情況，是否需要需求（目前的設計是確認時不重新讀取）？[Gap, Spec §FR-006]
 
 ## CSV
 
-- [x] CHK013 FR-014～FR-017 的欄位順序、列的順序、時間格式與防公式方式，是否與共同需求基準 v0.7 E2 及 OpenSpec 組的實作一致？[Consistency, Spec §FR-014～FR-017]
-- [x] CHK014 SC-004 的列數公式是否涵蓋「有提交但沒有成功組」的題目（那些列仍是被接受的提交）？[Measurability, Spec §SC-004]
+- [ ] CHK013 FR-014～FR-017 的欄位順序、列的順序、時間格式與防公式方式，是否與共同需求基準 v0.7 E2 及 OpenSpec 組的實作一致？[Consistency, Spec §FR-014～FR-017]
+- [ ] CHK014 SC-004 的列數公式是否涵蓋「有提交但沒有成功組」的題目（那些列仍是被接受的提交）？[Measurability, Spec §SC-004]
 
 ## 成功標準與假設
 
 - [ ] CHK015 SC-001 改成以假的 Google 用戶端驗證後，是否仍需要一項人工測試證明真正的 Google 寫入（quickstart 情境 D）？[Measurability, Spec §SC-001、§SC-008]
-- [x] CHK016 Assumptions 中「題組以整題計算、所有小題寫入同一組的答案」是否與 003 的 E1 規則一致？[Assumption, Spec §Assumptions]
+- [ ] CHK016 Assumptions 中「題組以整題計算、所有小題寫入同一組的答案」是否與 003 的 E1 規則一致？[Assumption, Spec §Assumptions]

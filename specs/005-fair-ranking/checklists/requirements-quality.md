@@ -22,11 +22,11 @@
 
 ## 需求對應（Traceability）
 
-- [x] CHK001 E3、D7、E2（CSV 的原始順位、最終順位、是否成功、說明欄）、D11、D12 的驗收條件，是否都至少對應到一條功能需求與一項成功標準（E3→FR-001～FR-003、FR-010、FR-011、SC-004、SC-005；D7→FR-005～FR-008、SC-001、SC-002；E2→FR-012、SC-005；D11→FR-009、FR-014、SC-003；D12→FR-004、SC-003）？[Traceability]
+- [ ] CHK001 E3、D7、E2（CSV 的原始順位、最終順位、是否成功、說明欄）、D11、D12 的驗收條件，是否都至少對應到一條功能需求與一項成功標準（E3→FR-001～FR-003、FR-010、FR-011、SC-004、SC-005；D7→FR-005～FR-008、SC-001、SC-002；E2→FR-012、SC-005；D11→FR-009、FR-014、SC-003；D12→FR-004、SC-003）？[Traceability]
 - [ ] CHK002 FR-013（R9：結束前學生看不到跳過與最終順位）與 FR-015（R4：搶答中老師矩陣依規則計算）沒有對應的成功標準；是否需要可量測的標準（例如「學生收到的資料中跳過與最終順位出現 0 次」）？[Traceability, Gap, Spec §FR-013、§FR-015]
-- [x] CHK003 spec 開頭與 Assumptions 引用的現行基準是否都是 v0.7 草稿（PR #7），歷史紀錄（v0.5、v0.6）是否只當作來源說明，而沒有和 v0.7 的 E3、D7 衝突？[Conflict, Dependency, Spec §Assumptions]
+- [ ] CHK003 spec 開頭與 Assumptions 引用的現行基準是否都是 v0.7 草稿（PR #7），歷史紀錄（v0.5、v0.6）是否只當作來源說明，而沒有和 v0.7 的 E3、D7 衝突？[Conflict, Dependency, Spec §Assumptions]
 - [ ] CHK004 Clarifications 的讀法（達上限之後的提交一律跳過，即使該題已有成功組）是否和基準 D7 的文字一致，或需要把這個讀法補進 D7，讓 OpenSpec 組算出相同的結果？[Traceability, Consistency, Spec §Clarifications、§FR-006]
-- [x] CHK005 spec 的跳過原因、遞補說明與「沒有成功組」句子，是否與共同需求基準 v0.7 E3 的句型一致（「第 1 組已達上限 2 題」「遞補：第 1 組已達上限」「唯一送出的{組名}已達上限 {k} 題」「送出的{組名列表}都已達上限 {k} 題」），讓兩組 CSV 說明欄的文字相同？[Consistency, Constitution I, Spec §FR-008、§FR-011]
+- [ ] CHK005 spec 的跳過原因、遞補說明與「沒有成功組」句子，是否與共同需求基準 v0.7 E3 的句型一致（「第 1 組已達上限 2 題」「遞補：第 1 組已達上限」「唯一送出的{組名}已達上限 {k} 題」「送出的{組名列表}都已達上限 {k} 題」），讓兩組 CSV 說明欄的文字相同？[Consistency, Constitution I, Spec §FR-008、§FR-011]
 
 ## 需求完整性（Completeness）
 
@@ -35,33 +35,33 @@
 - [ ] CHK008 更改規則時是否需要確認對話方塊（002 的階段切換有確認），是否有寫明？[Gap, Spec §FR-002]
 - [ ] CHK009 FR-015 只要求被跳過的提交標示「已達上限」；搶答中遞補成功的提交、沒有成功組的題目在老師矩陣中要不要顯示說明，是否有寫明？[Gap, Spec §FR-015]
 - [ ] CHK010 活動「已結束」到 004 的結果頁完成之前，老師要在哪裡看到最終順位與說明（例如老師矩陣保留同樣的標示），是否有寫明？FR-015 只寫了「搶答中」。[Gap, Spec §FR-013、§FR-015]
-- [x] CHK011 沒有任何組送出的題目：成功組與說明欄要顯示什麼（空白、「沒有組別送出」），是否和 FR-008 的「全部被跳過」清楚區分？[Gap, Clarity, Spec §FR-008]
+- [ ] CHK011 沒有任何組送出的題目：成功組與說明欄要顯示什麼（空白、「沒有組別送出」），是否和 FR-008 的「全部被跳過」清楚區分？[Gap, Clarity, Spec §FR-008]
 - [ ] CHK012 規則更改被拒絕時，老師頁面要看到什麼（訊息與目前規則），是否有寫明？FR-002 只寫了伺服器的說明文字。[Gap, Exception Flow, Spec §FR-002]
 
 ## 需求清楚度（Clarity）
 
-- [x] CHK013 FR-006 的「送出的組目前成功的題數」中，「目前」是指依序號處理到這一筆時的題數（不是活動結束時的總數），是否寫得夠清楚？[Ambiguity, Spec §FR-006]
-- [x] CHK014 FR-005 的題數是「活動的總題數（本次只有一個回合）」；方案三若有多個回合，上限要依回合還是依整個活動計算，是否需要先寫明？[Ambiguity, Spec §FR-005]
+- [ ] CHK013 FR-006 的「送出的組目前成功的題數」中，「目前」是指依序號處理到這一筆時的題數（不是活動結束時的總數），是否寫得夠清楚？[Ambiguity, Spec §FR-006]
+- [ ] CHK014 FR-005 的題數是「活動的總題數（本次只有一個回合）」；方案三若有多個回合，上限要依回合還是依整個活動計算，是否需要先寫明？[Ambiguity, Spec §FR-005]
 - [ ] CHK015 FR-011 的遞補說明只舉了一組被跳過的例子；同一題前面有兩組以上被跳過時，說明要列出全部組別還是只列一組，是否有寫明？[Ambiguity, Spec §FR-011]
-- [x] CHK016 FR-008 與 data-model 的例句是否涵蓋 v0.7 E3 的兩種「沒有成功組」句型（唯一一組送出、兩組以上都已達上限）？[Ambiguity, Spec §FR-008]
+- [ ] CHK016 FR-008 與 data-model 的例句是否涵蓋 v0.7 E3 的兩種「沒有成功組」句型（唯一一組送出、兩組以上都已達上限）？[Ambiguity, Spec §FR-008]
 - [ ] CHK017 說明中的「第 1 組」是組名還是組別編號？老師可以自訂組名（002 FR-007），例如「紅隊」，說明要用哪一個，是否有寫明？[Ambiguity, Spec §FR-011]
 - [ ] CHK018 FR-003 的「1 秒內」從哪一刻開始計算（老師按下、伺服器保存完成），是否有寫明？[Ambiguity, Spec §FR-003]
-- [x] CHK019 FR-010 的「是否成功」對被跳過的提交、以及排在成功組之後的提交都是「否」；結果頁要不要區分「跳過」與「不成功」兩種，是否寫得清楚？[Ambiguity, Spec §FR-010]
+- [ ] CHK019 FR-010 的「是否成功」對被跳過的提交、以及排在成功組之後的提交都是「否」；結果頁要不要區分「跳過」與「不成功」兩種，是否寫得清楚？[Ambiguity, Spec §FR-010]
 
 ## 需求一致性（Consistency）
 
 - [ ] CHK020 US2 的描述是「題目沒有成功組、且該組還沒達上限 → 成功；已達上限 → 跳過」，先講題目再講上限；FR-006（clarify 後）是先看上限、不論題目是否已有成功組。兩處的判斷順序是否一致，US2 是否需要改寫？[Consistency, Spec §US2、§FR-006]
-- [x] CHK021 FR-002 要求「已結束」也不能更改規則，US1 情境 3 只寫了「搶答中」；兩處是否一致、是否需要補一個情境？[Consistency, Coverage, Spec §US1、§FR-002]
-- [x] CHK022 FR-012 用 MUST 規定 004 的結果頁與 CSV；這條需求在 005 還是 004 驗收，與 004 spec 的 FR-016（「005 完成後由 005 的規則提供」）是否一致？[Consistency, Dependency, Spec §FR-012]
+- [ ] CHK021 FR-002 要求「已結束」也不能更改規則，US1 情境 3 只寫了「搶答中」；兩處是否一致、是否需要補一個情境？[Consistency, Coverage, Spec §US1、§FR-002]
+- [ ] CHK022 FR-012 用 MUST 規定 004 的結果頁與 CSV；這條需求在 005 還是 004 驗收，與 004 spec 的 FR-016（「005 完成後由 005 的規則提供」）是否一致？[Consistency, Dependency, Spec §FR-012]
 - [ ] CHK023 SC-005 量測的是「結果頁與 CSV」，但兩者屬於 004；005 合併時要如何量測 SC-005（例如以規則的資料代替），是否有寫明？[Consistency, Measurability, Spec §SC-005]
-- [x] CHK024 Key Entities 的「跳過原因」同時包含「某一筆被跳過的原因」與「整題沒有成功組的原因」；兩者的資料內容不同（一組或多組），定義是否需要分開？[Consistency, Spec §Key Entities]
+- [ ] CHK024 Key Entities 的「跳過原因」同時包含「某一筆被跳過的原因」與「整題沒有成功組的原因」；兩者的資料內容不同（一組或多組），定義是否需要分開？[Consistency, Spec §Key Entities]
 
 ## 驗收標準品質（Acceptance Criteria Quality）
 
 - [ ] CHK025 SC-006 要讓學生看「結果頁的說明」，但結果頁屬於 004；004 完成前要用什麼材料測試，是否有寫明？[Measurability, Dependency, Spec §SC-006]
 - [ ] CHK026 SC-004 的「100% 被拒絕」：要送出幾次、包含哪些身分（學生、大螢幕、沒有憑證的連線）與哪些階段（搶答中、已結束），是否有寫明？[Measurability, Spec §SC-004]
 - [ ] CHK027 US3 的 Independent Test 依賴 004 的結果頁與 CSV；每個 user story 的 Independent Test 是否都能在 005 單獨完成時執行？[Acceptance Criteria, Spec §US3]
-- [x] CHK028 US2 的範例與情境 3～6 是否涵蓋 FR-006 的三個分支（跳過、成功、不成功但有最終順位），以及 Clarifications 的情況（已達上限的組送出別組已成功的題目）？[Coverage, Spec §US2、§Clarifications]
+- [ ] CHK028 US2 的範例與情境 3～6 是否涵蓋 FR-006 的三個分支（跳過、成功、不成功但有最終順位），以及 Clarifications 的情況（已達上限的組送出別組已成功的題目）？[Coverage, Spec §US2、§Clarifications]
 
 ## 情境涵蓋（Scenario Coverage）
 
@@ -81,9 +81,9 @@
 ## 相依與假設（Dependencies & Assumptions）
 
 - [ ] CHK038 Assumptions 假設決策單 2-5 採建議選項 (a)；如果會議改選（例如加入方案三的規則），哪些 FR 要改是否已經寫明？[Dependency, Spec §Assumptions]
-- [x] CHK039 Assumptions 決定「不在學生畫面提示已達上限」；老師與學生是否可以接受「已達上限的組繼續作答但不會成功」，或需要在開始前的規則說明中告知學生？[Assumption, UX, Spec §Assumptions]
+- [ ] CHK039 Assumptions 決定「不在學生畫面提示已達上限」；老師與學生是否可以接受「已達上限的組繼續作答但不會成功」，或需要在開始前的規則說明中告知學生？[Assumption, UX, Spec §Assumptions]
 - [ ] CHK040 006 判錯後，原成功組的那一題是否還算在它的成功題數內（影響其他題的跳過與遞補）；spec 交給 006 決定，005 的需求（FR-014「可以重新執行的純計算」）是否足以支援兩種做法？[Dependency, Spec §Assumptions、§FR-014]
-- [x] CHK041 004 的 CSV 欄位（E2：題號、小題、組別、答案、原始順位、最終順位、是否成功、送出時間、說明）與 FR-010 的欄位名稱是否一致，004 是否可以不再解讀就直接使用？[Dependency, Consistency, Spec §FR-010、§FR-012]
+- [ ] CHK041 004 的 CSV 欄位（E2：題號、小題、組別、答案、原始順位、最終順位、是否成功、送出時間、說明）與 FR-010 的欄位名稱是否一致，004 是否可以不再解讀就直接使用？[Dependency, Consistency, Spec §FR-010、§FR-012]
 
 ## Notes
 
