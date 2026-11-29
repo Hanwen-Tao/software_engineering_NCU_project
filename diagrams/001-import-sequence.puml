@@ -1,0 +1,99 @@
+@startuml 001-import-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 001 Guided Notes 匯入：時序圖（Google 試算表）
+
+actor "老師" as Teacher
+participant "匯入畫面" as Page
+participant "匯入服務" as Service
+participant "Google 試算表來源" as Source
+participant "Guided Notes 解析器" as Parser
+participant "預覽暫存" as Store
+participant "題目集儲存庫" as Repo
+participant "Google 試算表服務" as Google
+
+Teacher -> Page : 開啟匯入頁
+Page -> Service : 匯入能力()
+Service --> Page : Google 匯入是否可用（服務帳號 email 或停用原因）
+alt 沒有設定 Google 憑證
+  Page --> Teacher : 說明原因與設定方式；本功能不提供替代檔案上傳
+else Google 可用
+  Page --> Teacher : 顯示網址欄與要共用的服務帳號 email
+end
+
+autonumber
+Teacher -> Page : 貼上試算表網址
+Page -> Service : 預覽Google(網址)
+Service -> Service : 檢查網址，取出試算表ID與工作表代碼
+alt 網址格式不正確
+  Service --> Page : 錯誤：網址格式不正確（附正確範例）
+  Page --> Teacher : 顯示錯誤，不建立題目集
+else 網址正確
+  Service -> Source : 讀取活頁簿()
+  Source -> Google : 一次讀取所有工作表的值與合併範圍（唯讀，15 秒逾時）
+  alt 沒有權限或試算表不存在
+    Google --> Source : 拒絕存取
+    Source --> Service : 錯誤：無法存取
+    Service --> Page : 錯誤：請把試算表共享給服務帳號 email
+    Page --> Teacher : 顯示錯誤與共享步驟
+  else 逾時
+    Source --> Service : 錯誤：逾時
+    Service --> Page : 錯誤：讀取逾時，請稍後再試
+    Page --> Teacher : 顯示錯誤
+  else 其他錯誤
+    Source --> Service : 錯誤：服務無法使用
+    Service --> Page : 錯誤：Google 試算表服務暫時無法使用
+    Page --> Teacher : 顯示錯誤與稍後重試方式
+  else 可以存取
+    Google --> Source : 試算表資料
+    Source --> Service : 活頁簿快照（每個工作表一個儲存格網格）
+    Service -> Parser : 每個工作表：尋找表頭()
+    Parser --> Service : 哪些工作表找得到表頭
+    Service -> Service : 選預設工作表\n（網址的工作表代碼優先，否則第一個找得到表頭的，都沒有就選第一個）
+    Service -> Parser : 解析(選定工作表的網格, 解析設定)
+    Parser -> Parser : 在前 20 列尋找表頭，定出題號欄、題目欄、作答範圍
+    Parser -> Parser : 表頭以下有 {{答}} 標記？→ 標記模式（作答格改由標記決定）
+    Parser -> Parser : 逐列掃描：新題目／小題／空白列\n正規化題號、記錄作答格、標籤與標籤格
+    Parser -> Parser : 檢查題號重複、不連續與其他警告
+    Parser --> Service : 解析結果（題目與警告，或錯誤）
+    Service -> Store : 保存(預覽：快照 + 解析結果)
+    Service --> Page : 匯入預覽
+    Page --> Teacher : 顯示題數、題型、作答格、題目摘要與警告
+    opt 老師改選其他工作表
+      Teacher -> Page : 選擇工作表
+      Page -> Service : 切換工作表(預覽編號, 工作表名稱)
+      Service -> Store : 取得(預覽編號)
+      Service -> Parser : 解析(該工作表的網格, 解析設定)
+      Parser --> Service : 解析結果
+      Service -> Store : 更新(預覽編號, 選定工作表與結果)
+      Service --> Page : 匯入預覽（不再連線讀取 Google）
+      Page --> Teacher : 顯示新的預覽
+    end
+    alt 解析失敗（找不到表頭、0 題、題號重複）
+      Teacher -> Page : 回到試算表修改後重新讀取
+    else 老師按「建立題目集」
+      Teacher -> Page : 建立題目集（可修改名稱）
+      Page -> Service : 建立題目集(預覽編號, 名稱)
+      Service -> Store : 取出(預覽編號)（同時移除，同一個預覽不會建立兩次）
+      Service -> Repo : 儲存(題目集 JSON)
+      alt 儲存失敗
+        Service -> Store : 放回(預覽)
+        Service --> Page : 錯誤（預覽仍在，可以再按一次）
+      else 儲存成功
+        Repo --> Service : 完成
+        Service --> Page : 成功（題目集摘要）
+        Page --> Teacher : 轉到題目集清單，顯示成功訊息
+      end
+    else 老師按「取消」
+      Teacher -> Page : 取消
+      Page -> Service : 取消(預覽編號)
+      Service -> Store : 移除(預覽編號)
+      Page --> Teacher : 回到匯入頁，不留下任何資料
+    end
+  end
+end
+
+note over Source, Google
+  E4-4（.xlsx 上傳／下載）延期；`.xlsx` 只作本機解析器測試 fixture，
+  不屬於產品流程，也不提供給老師上傳。
+end note
+@enduml

@@ -1,0 +1,93 @@
+@startuml 005-fairness-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 005 公平機制：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+
+package "老師畫面" {
+  [建立活動\n（排名規則：純速度／均分上限，即時顯示上限）] as CreatePage
+  [控制頁的規則選擇\n（準備中可改；之後唯讀）] as RuleControl
+  [作答矩陣（003）\n（已達上限、最終順位、遞補說明、\n沒有成功組的原因）] as MatrixPage
+}
+
+package "學生、大螢幕畫面（002、003）" #EEF5FF {
+  [學生頁] as StudentPage
+  [大螢幕] as ScreenPage
+}
+
+package "共用（shared）" {
+  [上限計算\n（⌈題數 ÷ 組數⌉）] as CapCalc
+  [說明文字\n（規則名稱、跳過、遞補、沒有成功組）] as NoteText
+}
+
+package "伺服器" {
+  [規則更改\n（只限準備中、只限老師）] as RuleService
+  [判定器（003）\n（依活動的規則選擇）] as Judge
+  interface "排名規則（003）" as RankingRule
+  [純速度規則（003）] as SpeedRule
+  [均分上限規則] as CapRule
+}
+
+package "002、003 子功能" #EEF5FF {
+  [活動服務\n（依序佇列：檢查 → 保存 → 廣播）] as ActivityService
+  [即時通道] as Channel
+  [事件紀錄（003）\n（只增不改）] as EventLog
+  [可見性過濾\n（老師版、各組版、大螢幕版）] as Visibility
+}
+
+database "本機資料\n（活動：目前規則與更改紀錄；事件紀錄）" as LocalData
+
+package "後續子功能（本子功能只提供資料與文字）" #EEEEEE {
+  [結果頁與 CSV（004）] as Results
+}
+
+Teacher --> CreatePage
+Teacher --> RuleControl
+Teacher --> MatrixPage
+
+CreatePage --> ActivityService : 建立活動（HTTP，附規則；省略時為純速度）
+CreatePage ..> CapCalc
+RuleControl ..> CapCalc : 選項說明的上限
+RuleControl --> Channel : 更改規則
+Channel --> RuleService : 只接受老師連線
+RuleService --> ActivityService : 在該活動的佇列內處理\n（與「開始」共用；不在準備中就拒絕）
+ActivityService --> LocalData : 保存活動（規則、更改紀錄）
+EventLog --> LocalData
+ActivityService --> Visibility : 保存成功後廣播（規則更改：所有人）
+Visibility --> Judge : 老師版的順位與成功組
+Judge --> ActivityService : 讀取本次規則
+Judge --> RankingRule : 依規則計算
+SpeedRule ..|> RankingRule
+CapRule ..|> RankingRule
+CapRule --> CapCalc
+RankingRule ..> EventLog : 讀取被接受的提交
+Visibility --> NoteText : 說明句子（依組名）
+Visibility --> Channel : 依角色產生資料
+Channel --> MatrixPage : 原始順位、最終順位、跳過、說明
+Channel --> RuleControl : 目前規則與上限
+Channel --> StudentPage : 只有規則名稱與上限
+Channel --> ScreenPage : 只有規則名稱與上限
+StudentPage ..> NoteText : 「排名規則：…」
+ScreenPage ..> NoteText : 「排名規則：…」
+
+Results ..> Judge : 結束後讀取結果
+Results ..> NoteText : 同樣的說明句子
+
+note right of CapRule
+  跨所有題目、依序號由小到大逐筆處理：
+  該組已達上限 → 跳過（不論該題是否已有成功組），保留原始順位；
+  否則該題還沒有成功組 → 成功（前面都被跳過時是遞補）；
+  否則 → 不成功，照常有最終順位（D7）。
+end note
+
+note bottom of Visibility
+  結束前，學生版與大螢幕版只有規則名稱與上限；
+  不含跳過、最終順位、成敗與說明（R9、FR-013）。
+end note
+
+note bottom of Judge
+  判定結果不保存，每次由「事件紀錄 + 規則」重算；
+  003 的提交、驗證、序號與事件紀錄都不修改（E3、D11）。
+end note
+@enduml

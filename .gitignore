@@ -9,6 +9,8 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+# 個人電腦上的 Playwright 設定（例如指定已安裝的瀏覽器位置）
+playwright.local.config.ts
 
 # 環境變數與機敏資料（絕不提交）
 .env
@@ -21,8 +23,9 @@ secrets/
 *-sa.json
 credentials*.json
 
-# 執行期資料
-data/
+# 執行期資料（只排除根目錄的 data/，避免誤排除其他同名資料夾）
+/data/
+.e2e-data/
 logs/
 *.log
 

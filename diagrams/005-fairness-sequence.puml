@@ -1,0 +1,66 @@
+@startuml 005-fairness-sequence
+skinparam defaultFontName "Microsoft JhengHei"
+title 005 公平機制：時序圖（範例：4 題、2 組、上限 2）
+
+participant "老師畫面" as Teacher
+participant "學生頁、大螢幕" as Others
+participant "即時通道" as Channel
+participant "活動服務\n（依序佇列）" as Service
+participant "可見性過濾" as Visibility
+participant "判定器" as Judge
+participant "均分上限規則" as Cap
+participant "事件紀錄" as Log
+
+== 準備中更改規則 ==
+Teacher -> Channel : 更改規則：均分上限
+Channel -> Service : 老師連線 → 進入該活動的佇列
+Service -> Service : 準備中、與目前規則不同\n→ 加一筆更改紀錄，保存活動
+Service -> Visibility : 廣播給所有人
+par 1 秒內送達
+  Visibility -> Teacher : 規則：均分上限（每組最多成功 2 題）
+  Visibility -> Others : 規則：均分上限（每組最多成功 2 題）\n（只有規則名稱與上限）
+end
+Service --> Teacher : 回覆：老師版快照
+
+== 開始後更改（被拒絕） ==
+Teacher -> Channel : 「開始」
+Channel -> Service : 準備中 → 搶答中（002）
+Teacher -> Channel : 更改規則：純速度
+Channel -> Service : 進入佇列（在「開始」之後）
+Service --> Teacher : 拒絕：搶答開始後不能更改規則\n（不保存、不廣播）
+
+== 搶答中：每次產生老師版快照時重算 ==
+note over Log
+  被接受的提交（序號由小到大）：
+  1 第 1 組第 1 題、2 第 2 組第 1 題、3 第 1 組第 2 題、4 第 2 組第 2 題、
+  5 第 1 組第 3 題、6 第 2 組第 3 題、7 第 2 組第 4 題
+end note
+Visibility -> Judge : 老師版的順位與成功組
+Judge -> Cap : 本次規則是均分上限
+Cap -> Log : 依序號讀取被接受的提交（跨所有題目）
+Cap -> Cap : 上限 = ⌈4 ÷ 2⌉ = 2
+
+group 逐筆處理
+  Cap -> Cap : 序號 1：第 1 組 0 題、第 1 題沒有成功組 → 成功（第 1 組 1 題）
+  Cap -> Cap : 序號 2：第 2 組 0 題、第 1 題已有成功組 → 最終順位 2
+  Cap -> Cap : 序號 3：第 1 組 1 題、第 2 題沒有成功組 → 成功（第 1 組 2 題，達上限）
+  Cap -> Cap : 序號 4：第 2 組 0 題、第 2 題已有成功組 → 最終順位 2
+  Cap -> Cap : 序號 5：第 1 組已達上限 2 題 → 跳過\n（保留原始順位 1，沒有最終順位）
+  Cap -> Cap : 序號 6：第 2 組 0 題、第 3 題沒有成功組 → 遞補成功\n（原始順位 2、最終順位 1）
+  Cap -> Cap : 序號 7：第 2 組 1 題、第 4 題沒有成功組 → 成功（第 2 組 2 題）
+end
+
+Cap --> Judge : 每題成功組；每筆的原始順位、最終順位、是否成功與說明（結構化）
+Judge --> Visibility
+Visibility -> Visibility : 說明句子：「第 1 組已達上限 2 題」、「遞補：第 1 組已達上限」
+Visibility -> Teacher : 矩陣：第 3 題第 1 組「已達上限（跳過）」，\n第 2 組「最終第 1 位、成功、遞補：第 1 組已達上限」
+note over Others
+  學生頁與大螢幕收不到跳過、最終順位與成敗（R9）；
+  結束後的結果頁與 CSV 由 004 以同樣的規則與說明句子產生。
+end note
+
+note over Judge, Cap
+  純速度下同一份紀錄：第 1 組成功第 1、2、3 題，第 2 組成功第 4 題。
+  均分上限：兩組各 2 題。
+end note
+@enduml
