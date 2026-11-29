@@ -13,6 +13,7 @@ export interface PublicResultListProps {
 /**
  * 學生頁與大螢幕的結果（004 FR-002、FR-022、R8）：每題的成功組與答案（題組依小題標籤分行），其他組只有「第 n 位：組名」。
  * 資料由伺服器先去掉非成功組的答案（`PublicQuestionResult`），畫面沒有可以隱藏的答案。
+ * 006：被老師判錯的組加上「判錯」標示。
  */
 export function PublicResultList({ results, questions, groups, variant, myGroupId }: PublicResultListProps) {
   const names = new Map(groups.map((group) => [group.id, group.name]));
@@ -22,6 +23,8 @@ export function PublicResultList({ results, questions, groups, variant, myGroupI
   const card = screen ? 'rounded-xl border-4 border-slate-300 bg-slate-900 p-6 text-3xl' : 'rounded-lg border-2 border-slate-400 p-4 text-lg';
   const winnerBox = screen ? 'rounded-lg border-4 border-green-300 bg-green-950 p-4' : 'rounded border-2 border-green-900 bg-green-50 p-3';
   const noneBox = screen ? 'rounded-lg border-4 border-slate-500 p-4 font-bold' : 'rounded border-2 border-slate-500 bg-slate-50 p-3 font-bold';
+  // 006：被判錯的組只多一個標示，仍然沒有答案（FR-004）。
+  const judgedTag = screen ? 'ml-3 rounded border-2 border-red-300 px-2 font-bold text-red-200' : 'ml-2 rounded border-2 border-red-800 bg-red-50 px-1 font-bold text-red-900';
 
   return (
     <ol className={screen ? 'grid gap-6 lg:grid-cols-2' : 'space-y-4'} aria-label="每題結果">
@@ -55,6 +58,7 @@ export function PublicResultList({ results, questions, groups, variant, myGroupI
                 {others.map((entry) => (
                   <li key={entry.groupId}>
                     第 {entry.position} 位：{name(entry.groupId)}
+                    {entry.judgedWrong === true ? <span className={judgedTag}>判錯</span> : null}
                   </li>
                 ))}
               </ul>

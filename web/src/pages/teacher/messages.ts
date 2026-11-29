@@ -24,6 +24,20 @@ export const ACTIVITY_PAGE_MESSAGES = {
     ended: { title: '要切換到「已結束」嗎？', body: '結束後所有作答都不再接受，不能重新開始。' },
   },
   irreversible: '切換後不能復原。',
+  /** 006：開始對話框的時限（FR-011、FR-012）。 */
+  timeLimit: '時限',
+  noTimeLimit: '不限時',
+  timeLimitNote: '時間到時自動結束搶答；不限時就由老師按「結束」。',
+  timeLimitChosen: (duration: string) => `時間到（${duration}）時會自動結束。`,
+  /** 006：延長（FR-019）。 */
+  extendLabel: '延長時限',
+  extendButton: '延長',
+  extendMax: '總時限已經是 60 分鐘，不能再延長。',
+  extendNoResponse: {
+    message: '沒有收到伺服器的回應，不確定是否已經延長。',
+    hint: '請看畫面上的剩餘時間；連線恢復後會自動更新，再決定要不要重按。',
+  },
+  byTimer: '（時間到）',
   phaseOffline: '連線恢復後才能切換階段。',
   phaseNoResponse: {
     message: '沒有收到伺服器的回應，不確定階段是否已經切換。',
@@ -77,6 +91,25 @@ export const RANKING_RULE_MESSAGES = {
 /** 004：結束後的結果區（FR-001）。 */
 export const RESULTS_PANEL_MESSAGES = {
   title: '結果',
+  /** 006：判錯與取消判錯（FR-001、FR-007）。 */
+  judge: '判錯',
+  undoJudge: '取消判錯',
+  judgedWrong: '已判錯',
+  judgeConfirm: (groupName: string, questionNumber: number) => ({
+    title: `要把${groupName}在第 ${questionNumber} 題判錯嗎？`,
+    body: '判錯後由下一順位的組遞補；均分上限下會跳過已達上限的組。學生頁與大螢幕會立即更新。',
+    after: '需要時可以按「取消判錯」回到原本的結果。',
+  }),
+  undoConfirm: (groupName: string, questionNumber: number) => ({
+    title: `要取消${groupName}在第 ${questionNumber} 題的判錯嗎？`,
+    body: '取消後重新計算這一題的成功組，學生頁與大螢幕會立即更新。',
+    after: '需要時可以再判錯一次。',
+  }),
+  judgeNoResponse: {
+    message: '沒有收到伺服器的回應，不確定是否已經判錯。',
+    hint: '請看結果是否已經更新；連線恢復後會自動顯示最新的結果，再決定要不要重按。',
+  },
+  judgeOffline: '連線恢復後才能判錯。',
   note: '每題的成功組與所有送出組別的順位；學生頁與大螢幕只顯示成功組的答案，其他組只顯示順位。',
   winner: '成功組',
   ranking: '順位',
@@ -123,4 +156,6 @@ export const EXPORT_PANEL_MESSAGES = {
   restoring: '正在還原…',
   restored: (count: number) => `已還原 ${count} 格。`,
   cellLabel: (questionNumber: number, label: string | null) => (label === null ? `第 ${questionNumber} 題` : `第 ${questionNumber} 題 ${label}`),
+  /** 006 FR-010：匯出後有判錯或取消判錯。 */
+  resultsChanged: '匯出之後結果有變更（判錯或取消判錯），試算表裡還是舊的結果。請重新匯出。',
 };

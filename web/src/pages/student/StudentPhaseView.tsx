@@ -1,4 +1,5 @@
 import { type StudentSnapshot, describeRankingRule, formatTaipeiSeconds, subQuestionDisplayLabel } from '@buzzer/shared';
+import { Countdown } from '../../components/Countdown';
 import { PhaseBadge } from '../../components/PhaseBadge';
 import { secondaryButton } from '../../components/styles';
 import type { ClientSocket } from '../../realtime/socket';
@@ -17,6 +18,7 @@ export interface StudentPhaseViewProps {
 /**
  * 學生加入後的畫面（FR-017～FR-019）：上方是自己的組別與「離開活動」，下方依階段顯示。
  * 沒有任何老師控制項；搶答中每題一張作答卡片（003），已結束時顯示結果（004 FR-002）與本組送出的答案。
+ * 006：有時限時在階段下方倒數。
  */
 export function StudentPhaseView({ snapshot, onLeave, socket, connected }: StudentPhaseViewProps) {
   const questions = snapshot.round.questions;
@@ -42,6 +44,7 @@ export function StudentPhaseView({ snapshot, onLeave, socket, connected }: Stude
         <PhaseBadge phase={snapshot.phase} size="large" />
         <h1 className="text-4xl font-bold">{text.title}</h1>
         <p className="text-lg">{text.hint}</p>
+        <Countdown timer={snapshot.timer} serverTime={snapshot.serverTime} phase={snapshot.phase} variant="page" />
       </div>
       {snapshot.phase === 'running' ? <AnswerSheet snapshot={snapshot} socket={socket} connected={connected} /> : null}
       {snapshot.phase === 'ended' ? <StudentResults snapshot={snapshot} /> : null}

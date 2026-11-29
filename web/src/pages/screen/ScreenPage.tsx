@@ -1,6 +1,7 @@
 import { type ScreenSnapshot, describeRankingRule } from '@buzzer/shared';
 import { useNavigate, useParams } from 'react-router';
 import { ConnectionBanner } from '../../components/ConnectionBanner';
+import { Countdown } from '../../components/Countdown';
 import { PhaseBadge } from '../../components/PhaseBadge';
 import { PublicResultList } from '../../components/PublicResultList';
 import { ACK_TIMEOUT_MS, type ClientSocket } from '../../realtime/socket';
@@ -13,6 +14,7 @@ import { SCREEN_MESSAGES } from './messages';
  * 大螢幕頁（`/screen/:code`，FR-028、FR-029）：唯讀、深色背景、高對比，階段與代碼至少 64px（憲章原則八）。
  * 以 `screen:watch` 加入，只收到公開資訊；沒有任何按鈕。代碼不存在時回到輸入畫面並說明。
  * 004：搶答中每題顯示已送出的組數（不含組名與答案，FR-021）；已結束顯示與學生頁相同的結果（FR-022）。
+ * 006：有時限時以大字倒數，最後 10 秒改成紅色。
  */
 export function ScreenPage() {
   const { code = '' } = useParams();
@@ -78,6 +80,7 @@ function ScreenView({ snapshot }: { snapshot: ScreenSnapshot }) {
           <p className="font-bold">{SCREEN_MESSAGES.phaseText[snapshot.phase]}</p>
           {snapshot.phase === 'running' ? <p>{SCREEN_MESSAGES.questionCount(snapshot.round.questions.length)}</p> : null}
           {snapshot.phase === 'preparing' ? <JoinHint /> : null}
+          <Countdown timer={snapshot.timer} serverTime={snapshot.serverTime} phase={snapshot.phase} variant="screen" />
         </div>
       </div>
 

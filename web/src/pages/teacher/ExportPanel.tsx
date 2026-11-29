@@ -47,8 +47,9 @@ function saveFile(blob: Blob, fileName: string): void {
  * 老師的匯出區（004 US2、US3、research R-11）：下載 CSV、匯出到試算表（預覽 → 確認）、還原（預覽 → 確認）。
  * 預覽的內容就是要寫入的內容；伺服器發現版面和匯入時不同時，列出每一處差異，試算表不會被改變（Q11）。
  * 題目集來自 `.xlsx` 或伺服器沒有 Google 服務帳號時，只說明原因並保留「下載 CSV」。
+ * 006：快照的版本號改變（判錯或取消判錯）時重新讀取狀態；匯出後結果有變更時提醒重新匯出（FR-010）。
  */
-export function ExportPanel({ activityId }: { activityId: string }) {
+export function ExportPanel({ activityId, revision }: { activityId: string; revision?: number }) {
   const [status, setStatus] = useState<ExportStatus | null>(null);
   const [step, setStep] = useState<Step>({ kind: 'idle' });
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export function ExportPanel({ activityId }: { activityId: string }) {
 
   useEffect(() => {
     void reload();
-  }, [reload]);
+  }, [reload, revision]);
 
   const run = async (label: string, task: () => Promise<void>) => {
     setBusy(label);
@@ -140,6 +141,7 @@ export function ExportPanel({ activityId }: { activityId: string }) {
       ) : status.available ? (
         <div className="space-y-2">
           {status.spreadsheetTitle !== null && status.sheetName !== null ? <p>{M.target(status.spreadsheetTitle, status.sheetName)}</p> : null}
+          {status.resultsChangedSinceExport === true ? <Notice tone="warning">{M.resultsChanged}</Notice> : null}
           <div className="flex flex-wrap gap-3">
             <button type="button" className={primaryButton} onClick={() => void startExport()} disabled={!idle}>
               {M.exportToSheet}

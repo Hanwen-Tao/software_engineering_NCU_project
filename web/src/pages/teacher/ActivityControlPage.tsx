@@ -64,6 +64,8 @@ export function ActivityControlPage() {
       <ConnectionBanner status={channel.status} />
       <ControlView
         snapshot={channel.snapshot}
+        socket={channel.socket}
+        connected={channel.status === 'connected'}
         presence={presence ?? channel.snapshot.presence}
         notice={created !== null && created.id === activityId ? ACTIVITY_PAGE_MESSAGES.created(created.code) : null}
         controls={
@@ -98,7 +100,16 @@ function usePresence(socket: ClientSocket | null, snapshot: TeacherSnapshot | nu
   return presence !== null && presence.activityId === snapshot?.activityId ? presence : null;
 }
 
-function ControlView({ snapshot, presence, notice, controls }: { snapshot: TeacherSnapshot; presence: Presence; notice: string | null; controls: ReactNode }) {
+interface ControlViewProps {
+  snapshot: TeacherSnapshot;
+  socket: ClientSocket | null;
+  connected: boolean;
+  presence: Presence;
+  notice: string | null;
+  controls: ReactNode;
+}
+
+function ControlView({ snapshot, socket, connected, presence, notice, controls }: ControlViewProps) {
   return (
     <section className="space-y-8">
       {notice === null ? null : <Notice tone="success">{notice}</Notice>}
@@ -128,8 +139,8 @@ function ControlView({ snapshot, presence, notice, controls }: { snapshot: Teach
         </div>
         {snapshot.phase === 'preparing' ? <QuestionList snapshot={snapshot} /> : null}
       </div>
-      {snapshot.phase === 'ended' ? <ResultsPanel snapshot={snapshot} /> : null}
-      {snapshot.phase === 'ended' ? <ExportPanel activityId={snapshot.activityId} /> : null}
+      {snapshot.phase === 'ended' ? <ResultsPanel snapshot={snapshot} socket={socket} connected={connected} /> : null}
+      {snapshot.phase === 'ended' ? <ExportPanel activityId={snapshot.activityId} revision={snapshot.revision} /> : null}
       {snapshot.phase === 'preparing' ? null : <AnswerMatrix snapshot={snapshot} />}
     </section>
   );

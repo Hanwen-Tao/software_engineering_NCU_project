@@ -177,6 +177,23 @@ describe('老師的匯出區（004 US2、US3）', () => {
     expect(screen.getByRole('button', { name: '下載 CSV' })).toBeTruthy();
   });
 
+  it('006：快照的版本號改變時重新讀取狀態，匯出後結果有變更時提醒重新匯出（006 FR-010）', async () => {
+    let changed = false;
+    const requests: string[] = [];
+    setup((request) => {
+      if (request.path !== `${BASE}/export`) return undefined;
+      requests.push(request.path);
+      return { status: 200, body: { status: status({ canRestore: true, ...(changed ? { resultsChangedSinceExport: true as const } : {}) }) } };
+    });
+    const view = render(<ExportPanel activityId={ACTIVITY_ID} revision={10} />);
+    expect(await screen.findByRole('button', { name: '匯出到試算表' })).toBeTruthy();
+    expect(screen.queryByText(/請重新匯出/)).toBeNull();
+    changed = true;
+    view.rerender(<ExportPanel activityId={ACTIVITY_ID} revision={11} />);
+    expect(await screen.findByText('匯出之後結果有變更（判錯或取消判錯），試算表裡還是舊的結果。請重新匯出。')).toBeTruthy();
+    expect(requests).toHaveLength(2);
+  });
+
   it('下載 CSV：帶老師憑證取得檔案，以伺服器的檔名另存', async () => {
     const saved: string[] = [];
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:csv', revokeObjectURL: () => undefined }));
