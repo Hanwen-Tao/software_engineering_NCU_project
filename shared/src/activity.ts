@@ -1,0 +1,156 @@
+import { z } from 'zod';
+import { HeaderLayoutSchema, QuestionSchema } from './guided-notes';
+import { QuestionSetNameSchema, SourceInfoSchema } from './question-set';
+
+/**
+ * 活動（002 data-model.md）：保存成 `<DATA_DIR>/activities/<id>.json`，讀檔時以這裡的 schema 驗證。
+ * 003～006 在活動上加入的資料，由各自的 data-model 擴充這份定義，並視需要遞增 `schemaVersion`。
+ */
+
+/** 活動代碼使用的 31 個字元：去掉容易混淆的 0、O、1、I、L（002 research R-07）。 */
+export const ACTIVITY_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ACTIVITY_CODE_LENGTH = 6;
+export const ActivityCodeSchema = z.string().regex(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/, '活動代碼格式不正確');
+
+/** 組數 2～10 組（FR-006、D6）；組名去除前後空白後 1～20 字（FR-007）。 */
+export const GROUP_COUNT_MIN = 2;
+export const GROUP_COUNT_MAX = 10;
+export const GROUP_NAME_MAX_LENGTH = 20;
+
+/** 階段：準備中 → 搶答中 → 已結束（D2）。 */
+export const PhaseSchema = z.enum(['preparing', 'running', 'ended']);
+export type Phase = z.infer<typeof PhaseSchema>;
+
+/** 畫面上的階段名稱。 */
+export const PHASE_LABELS: Readonly<Record<Phase, string>> = Object.freeze({
+  preparing: '準備中',
+  running: '搶答中',
+  ended: '已結束',
+});
+
+export const GroupNameSchema = z
+  .string()
+  .trim()
+  .refine((name) => name.length > 0, { message: '組名不可空白' })
+  .refine((name) => [...name].length <= GROUP_NAME_MAX_LENGTH, { message: `組名最多 ${GROUP_NAME_MAX_LENGTH} 字` });
+
+export const GroupIdSchema = z.string().regex(/^g([1-9]|10)$/, '組別編號格式不正確');
+
+export const GroupSchema = z.object({
+  /** `g1`～`g10`，依順序產生，建立後不變。 */
+  id: GroupIdSchema,
+  order: z.number().int().min(1).max(GROUP_COUNT_MAX),
+  name: GroupNameSchema,
+});
+export type Group = z.infer<typeof GroupSchema>;
+
+/** 回合（D11 擴充點）：本次只有一個回合，依題目集順序包含全部題號（FR-008）。 */
+export const RoundSchema = z.object({
+  id: z.string().min(1),
+  order: z.number().int().positive(),
+  questionNumbers: z.array(z.number().int().positive()).min(1),
+});
+export type Round = z.infer<typeof RoundSchema>;
+
+/** 由誰發出階段切換：002 只有老師頁面；006 會加入 `{ kind: 'system', reason: 'timer' }`。 */
+export const TransitionBySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('teacher'), teacherSessionId: z.uuid() }),
+]);
+export type TransitionBy = z.infer<typeof TransitionBySchema>;
+
+export const PhaseTransitionSchema = z.object({
+  from: PhaseSchema,
+  to: PhaseSchema,
+  /** 伺服器時間（FR-023）。 */
+  at: z.iso.datetime(),
+  by: TransitionBySchema,
+});
+export type PhaseTransition = z.infer<typeof PhaseTransitionSchema>;
+
+/** 建立活動時複製的題目集內容；之後題目集被修改或刪除都不影響活動（spec 假設）。 */
+export const ActivityQuestionSetSchema = z.object({
+  /** 原題目集編號，只供查閱。 */
+  id: z.uuid(),
+  name: QuestionSetNameSchema,
+  importedAt: z.iso.datetime(),
+  source: SourceInfoSchema,
+  layout: HeaderLayoutSchema,
+  questions: z.array(QuestionSchema).min(1),
+});
+export type ActivityQuestionSet = z.infer<typeof ActivityQuestionSetSchema>;
+
+/** 活動名稱：去除前後空白後 1～100 字（FR-005），規則與題目集名稱相同。 */
+export const ActivityNameSchema = QuestionSetNameSchema;
+
+export const ActivitySchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.uuid(),
+    code: ActivityCodeSchema,
+    name: ActivityNameSchema,
+    createdAt: z.iso.datetime(),
+    /** 每次保存遞增，重新啟動後延續（002 research R-04）。 */
+    revision: z.number().int().positive(),
+    phase: PhaseSchema,
+    transitions: z.array(PhaseTransitionSchema),
+    groups: z.array(GroupSchema).min(GROUP_COUNT_MIN).max(GROUP_COUNT_MAX),
+    rounds: z.array(RoundSchema).min(1),
+    questionSet: ActivityQuestionSetSchema,
+    /** 原始 .xlsx 副本的檔名；來源是 Google 試算表或原始檔已不存在時為 `null`。 */
+    sourceFile: z.string().min(1).nullable(),
+  })
+  .superRefine((activity, ctx) => {
+    let expected: Phase = 'preparing';
+    let previousAt = '';
+    activity.transitions.forEach((transition, index) => {
+      if (transition.from !== expected) {
+        ctx.addIssue({ code: 'custom', message: `第 ${index + 1} 筆切換紀錄應該從「${PHASE_LABELS[expected]}」開始`, path: ['transitions', index, 'from'] });
+      }
+      if (transition.at < previousAt) {
+        ctx.addIssue({ code: 'custom', message: '切換紀錄必須依時間排序', path: ['transitions', index, 'at'] });
+      }
+      expected = transition.to;
+      previousAt = transition.at;
+    });
+    if (activity.phase !== expected) {
+      ctx.addIssue({ code: 'custom', message: '目前階段和最後一筆切換紀錄不一致', path: ['phase'] });
+    }
+
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    activity.groups.forEach((group, index) => {
+      if (group.order !== index + 1) {
+        ctx.addIssue({ code: 'custom', message: '組別必須依順序排列', path: ['groups', index, 'order'] });
+      }
+      if (ids.has(group.id)) {
+        ctx.addIssue({ code: 'custom', message: `組別編號 ${group.id} 重複`, path: ['groups', index, 'id'] });
+      }
+      if (names.has(group.name)) {
+        ctx.addIssue({ code: 'custom', message: `組名「${group.name}」重複`, path: ['groups', index, 'name'] });
+      }
+      ids.add(group.id);
+      names.add(group.name);
+    });
+
+    const numbers = new Set(activity.questionSet.questions.map((question) => question.number));
+    activity.rounds.forEach((round, roundIndex) => {
+      round.questionNumbers.forEach((number, index) => {
+        if (!numbers.has(number)) {
+          ctx.addIssue({ code: 'custom', message: `第 ${number} 題不在題目集中`, path: ['rounds', roundIndex, 'questionNumbers', index] });
+        }
+      });
+    });
+  });
+export type Activity = z.infer<typeof ActivitySchema>;
+
+/** 活動清單的一列（FR-011）。 */
+export const ActivitySummarySchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  code: ActivityCodeSchema,
+  phase: PhaseSchema,
+  createdAt: z.iso.datetime(),
+  groupCount: z.number().int().positive(),
+  questionCount: z.number().int().positive(),
+});
+export type ActivitySummary = z.infer<typeof ActivitySummarySchema>;

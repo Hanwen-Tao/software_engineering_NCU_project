@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
-import { stubFetch } from './helpers/fetch-stub';
 import { summarySample } from './helpers/preview-sample';
+import { stubTeacherFetch } from './helpers/teacher';
 
 function renderList(state?: unknown) {
   render(
@@ -15,7 +15,7 @@ function renderList(state?: unknown) {
 
 describe('QuestionSetsPage', () => {
   it('列出名稱、題數、題組數、來源、工作表與台北時間的匯入時間', async () => {
-    stubFetch(() => ({
+    stubTeacherFetch(() => ({
       status: 200,
       body: {
         items: [
@@ -35,27 +35,27 @@ describe('QuestionSetsPage', () => {
   });
 
   it('沒有題目集時提供前往匯入的連結', async () => {
-    stubFetch(() => ({ status: 200, body: { items: [] } }));
+    stubTeacherFetch(() => ({ status: 200, body: { items: [] } }));
     renderList();
     expect(await screen.findByText(/還沒有題目集/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '前往匯入學習單' }).getAttribute('href')).toBe('/teacher/import');
   });
 
   it('從匯入頁建立後顯示成功訊息；狀態格式不對時不顯示', async () => {
-    stubFetch(() => ({ status: 200, body: { items: [summarySample()] } }));
+    stubTeacherFetch(() => ({ status: 200, body: { items: [summarySample()] } }));
     renderList({ createdQuestionSet: summarySample() });
     expect(await screen.findByText('已建立題目集「計算機概論基礎 學習單 - 學習單」，共 4 題。')).toBeTruthy();
   });
 
   it('導覽狀態不是題目集摘要時不顯示成功訊息', async () => {
-    stubFetch(() => ({ status: 200, body: { items: [] } }));
+    stubTeacherFetch(() => ({ status: 200, body: { items: [] } }));
     renderList({ createdQuestionSet: { name: 'x' } });
     await screen.findByText(/還沒有題目集/);
     expect(screen.queryByText(/已建立題目集/)).toBeNull();
   });
 
   it('載入失敗時顯示錯誤與下一步', async () => {
-    stubFetch(() => ({ status: 500, body: { error: { code: 'INTERNAL_ERROR', message: '系統發生錯誤，請重新整理後再試。' } } }));
+    stubTeacherFetch(() => ({ status: 500, body: { error: { code: 'INTERNAL_ERROR', message: '系統發生錯誤，請重新整理後再試。' } } }));
     renderList();
     expect((await screen.findByRole('alert')).textContent).toContain('系統發生錯誤，請重新整理後再試。');
     expect(screen.getByRole('button', { name: '重新載入' })).toBeTruthy();

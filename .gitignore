@@ -9,6 +9,8 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+# 個人電腦上的 Playwright 設定（例如指定已安裝的瀏覽器位置）
+playwright.local.config.ts
 
 # 環境變數與機敏資料（絕不提交）
 .env

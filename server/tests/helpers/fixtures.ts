@@ -62,3 +62,8 @@ export function loadExpectedResults(): ExpectedFixture[] {
   const text = readFileSync(fixturePath('expected.json'), 'utf8');
   return ExpectedFileSchema.parse(JSON.parse(text)).fixtures;
 }
+
+/** repo 根目錄 `tests/fixtures/question-sets/` 下的題目集測試資料（002 起的活動測試共用，見該資料夾的 README）。 */
+export function questionSetFixturePath(fileName: string): string {
+  return fileURLToPath(new URL(`../../../tests/fixtures/question-sets/${fileName}`, import.meta.url));
+}

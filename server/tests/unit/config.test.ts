@@ -16,6 +16,7 @@ describe('parseConfig', () => {
       logLevel: 'info',
       googleCredentialsPath: null,
       headerKeywords: DEFAULT_HEADER_KEYWORDS,
+      teacherPin: null,
     });
     expect(DEFAULT_HEADER_KEYWORDS).toEqual({ number: ['題號'], question: ['題目'], answer: ['作答'] });
   });
@@ -51,6 +52,34 @@ describe('parseConfig', () => {
       ROOT,
     );
     expect(config.headerKeywords).toEqual({ number: ['題號', '編號'], question: ['題目', '問題'], answer: ['作答'] });
+  });
+
+  describe('老師 PIN（002 research R-01）', () => {
+    it('沒有設定或是空白時為 null，啟動時會自動產生', () => {
+      expect(parseConfig({}, ROOT).teacherPin).toBeNull();
+      expect(parseConfig({ TEACHER_PIN: '' }, ROOT).teacherPin).toBeNull();
+      expect(parseConfig({ TEACHER_PIN: '   ' }, ROOT).teacherPin).toBeNull();
+    });
+
+    it('去除前後空白後使用', () => {
+      expect(parseConfig({ TEACHER_PIN: '  2468  ' }, ROOT).teacherPin).toBe('2468');
+      expect(parseConfig({ TEACHER_PIN: 'a'.repeat(32) }, ROOT).teacherPin).toBe('a'.repeat(32));
+    });
+
+    it.each([
+      ['3 個字元', 'abc'],
+      ['33 個字元', 'a'.repeat(33)],
+      ['中間有空白', 'ab cd'],
+      ['中間有全形空白', 'ab\u3000cd'],
+    ])('%s時啟動失敗，訊息不含設定的值', (_label, pin) => {
+      expect(() => parseConfig({ TEACHER_PIN: pin }, ROOT)).toThrow(ConfigError);
+      expect(() => parseConfig({ TEACHER_PIN: pin }, ROOT)).toThrow(/TEACHER_PIN 必須是 4～32 個字元/);
+      try {
+        parseConfig({ TEACHER_PIN: pin }, ROOT);
+      } catch (error) {
+        expect((error as Error).message).not.toContain(pin);
+      }
+    });
   });
 
   it('表頭關鍵字全部是空的時候使用預設值', () => {

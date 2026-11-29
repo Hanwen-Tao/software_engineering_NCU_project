@@ -26,7 +26,7 @@ npm run check:secrets
 
 預期所有指令成功。自動測試包含 Q1～Q10 解析規則、T1～T6 fixtures 與 `expected.json` 比對、Google API 假資料、頁面測試；自動測試不連 Google。端對端測試確認匯入頁沒有 `.xlsx` 上傳控制項。
 
-開發模式：`npm run dev`，開啟 <http://localhost:5173/teacher/import>。Demo 模式：`npm run build` 後執行 `npm start`，開啟 <http://127.0.0.1:3000/teacher/import>。
+開發模式：`npm run dev`，開啟 <http://localhost:5173/teacher/import>。Demo 模式：`npm run build` 後執行 `npm start`，開啟 <http://127.0.0.1:3000/teacher/import>。002 加入老師 PIN 後，開啟老師頁面時要先輸入老師 PIN（`.env` 的 `TEACHER_PIN`，沒有設定時使用終端機顯示的 PIN）；系統重新啟動後要重新輸入。
 
 ## 3. 人工驗證情境
 

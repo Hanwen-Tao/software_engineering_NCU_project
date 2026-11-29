@@ -1,4 +1,7 @@
 import express from 'express';
+import { activityRoutes } from './activities/activity-routes';
+import type { ActivityService } from './activities/activity-service';
+import { studentRoutes } from './activities/student-routes';
 import { ApiError } from './http/api-error';
 import { createErrorHandler } from './http/error-handler';
 import { HTTP_MESSAGES } from './http/messages';
@@ -9,6 +12,8 @@ import type { ImportService } from './import/import-service';
 import type { Logger } from './logger';
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
 import { questionSetRoutes } from './question-sets/question-set-routes';
+import type { TeacherAuth } from './teacher-auth/teacher-auth';
+import { teacherSessionRoutes } from './teacher-auth/teacher-session-routes';
 
 export interface AppDeps {
   /** 建置後的前端（web/dist）；null 表示不提供前端，例如只測 API 時。 */
@@ -16,6 +21,8 @@ export interface AppDeps {
   logger: Logger;
   importService: ImportService;
   questionSets: QuestionSetRepository;
+  teacherAuth: TeacherAuth;
+  activities: ActivityService;
 }
 
 /**
@@ -32,7 +39,16 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ ok: true });
   });
 
-  app.use('/api/teacher', importRoutes(deps.importService), questionSetRoutes(deps.importService, deps.questionSets));
+  // 老師 PIN 驗證必須最先掛上：`POST /session` 以外，後面的老師路由都要憑證（002 research R-13）。
+  app.use(
+    '/api/teacher',
+    teacherSessionRoutes(deps.teacherAuth),
+    importRoutes(deps.importService),
+    questionSetRoutes(deps.importService, deps.questionSets),
+    activityRoutes(deps.activities),
+  );
+
+  app.use('/api/student', studentRoutes(deps.activities));
 
   app.use('/api', () => {
     throw new ApiError('NOT_FOUND', HTTP_MESSAGES.notFound.message, { hint: HTTP_MESSAGES.notFound.hint });

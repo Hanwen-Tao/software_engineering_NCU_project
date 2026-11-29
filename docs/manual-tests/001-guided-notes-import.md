@@ -12,7 +12,7 @@
 
 1. `npm install`，再 `npm run build`。
 2. 依[開發手冊](../team/SpecKit開發手冊.md) 3.4 設定 Google 服務帳號；金鑰檔放在 repo 以外，`.env` 設定 `GOOGLE_APPLICATION_CREDENTIALS` 後啟動 `npm start`。
-3. 將測試用 Google 試算表副本共享給服務帳號 email，瀏覽器開啟 http://127.0.0.1:3000/teacher/import 。
+3. 將測試用 Google 試算表副本共享給服務帳號 email，瀏覽器開啟 http://127.0.0.1:3000/teacher/import ，先輸入老師 PIN（`.env` 的 `TEACHER_PIN`；沒有設定時使用終端機顯示的 PIN）。系統重新啟動後要重新輸入。
 
 ## 測試項目
 

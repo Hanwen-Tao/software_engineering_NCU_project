@@ -14,6 +14,11 @@ export const LOG_REDACT_PATHS = [
   'credentials',
   'req.headers.authorization',
   'req.headers.cookie',
+  // 002：老師 PIN 與老師憑證（002 research R-01）
+  'pin',
+  '*.pin',
+  'teacherToken',
+  '*.teacherToken',
 ];
 
 /** 建立 pino logger，輸出 JSON 到標準輸出；測試可以傳入自己的輸出目標。 */

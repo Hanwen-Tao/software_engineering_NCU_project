@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
-import { type StubRequest, type StubResponse, apiError, stubFetch } from './helpers/fetch-stub';
+import { type StubRequest, type StubResponse, apiError } from './helpers/fetch-stub';
 import { noHeaderPreview, summarySample, t2Preview } from './helpers/preview-sample';
+import { stubTeacherFetch } from './helpers/teacher';
 
 const EMAIL = 'quiz-import@example-project.iam.gserviceaccount.com';
 const T2_URL = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit#gid=0';
@@ -13,7 +14,7 @@ const googleEnabled: StubResponse = { status: 200, body: { google: { enabled: tr
 
 /** 模擬伺服器：capabilities 之外的請求交給 `routes`。 */
 function server(routes: (request: StubRequest) => StubResponse | undefined) {
-  return stubFetch((request) => {
+  return stubTeacherFetch((request) => {
     if (request.path === '/api/teacher/imports/capabilities') return googleEnabled;
     if (request.method === 'GET' && request.path === '/api/teacher/question-sets') return { status: 200, body: { items: [] } };
     return routes(request) ?? apiError(404, 'NOT_FOUND', `測試沒有處理 ${request.method} ${request.path}`);
@@ -42,7 +43,7 @@ describe('ImportPage：從 Google 試算表匯入', () => {
   });
 
   it('Google 停用時說明原因與設定方式', async () => {
-    stubFetch(() => ({
+    stubTeacherFetch(() => ({
       status: 200,
       body: {
         google: { enabled: false, reason: 'NO_CREDENTIALS', message: '尚未設定 Google 服務帳號，目前無法從 Google 試算表匯入。', hint: '請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS。' },
@@ -147,7 +148,7 @@ describe('ImportPage：從 Google 試算表匯入', () => {
 
   it('連不到伺服器時說明原因，可以重新載入', async () => {
     let online = false;
-    stubFetch(() => (online ? googleEnabled : 'network-error'));
+    stubTeacherFetch(() => (online ? googleEnabled : 'network-error'));
     renderImportPage();
     expect((await screen.findByRole('alert')).textContent).toContain('無法連線到系統，請確認系統仍在執行。');
     online = true;

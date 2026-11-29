@@ -68,7 +68,7 @@ Copy-Item .env.example .env   # 依需要修改
 | 用途 | 指令 | 說明 |
 |---|---|---|
 | 開發 | `npm run dev` | 前端 http://127.0.0.1:5173 （修改後自動重新整理），API 轉給 3000 的伺服器 |
-| 正式執行 | `npm run build`，再 `npm start` | 只用一個連接埠：http://127.0.0.1:3000 （老師匯入頁 `/teacher/import`） |
+| 正式執行 | `npm run build`，再 `npm start` | 只用一個連接埠：http://127.0.0.1:3000 （首頁選擇身分：老師、學生、大螢幕） |
 | 自動測試 | `npm test` | shared、server、web 三個套件，不連線到 Google |
 | 型別檢查 | `npm run typecheck` | |
 | 端對端測試 | `npm run test:e2e` | 第一次先執行 `npx playwright install chromium`；會自動建置並在 3100 啟動 |
@@ -81,8 +81,28 @@ Copy-Item .env.example .env   # 依需要修改
 | `PORT`、`HOST` | `3000`、`127.0.0.1` | 伺服器位址；要讓同一網路的其他電腦連線時 `HOST` 改成 `0.0.0.0` |
 | `DATA_DIR` | `data` | 題目集等資料的資料夾（相對於 repo 根目錄，不進版控） |
 | `LOG_LEVEL` | `info` | 記錄等級 |
+| `TEACHER_PIN` | （空白） | 老師 PIN；空白時每次啟動產生新的 6 位數 PIN 並顯示在終端機。要固定時填 4～32 個字元（不能有空白） |
 | `GOOGLE_APPLICATION_CREDENTIALS` | （空白） | Google 服務帳號金鑰檔的**完整路徑**；空白時 Google 匯入停用 |
 | `GN_NUMBER_KEYWORDS`、`GN_QUESTION_KEYWORDS`、`GN_ANSWER_KEYWORDS` | `題號`、`題目`、`作答` | 辨識學習單表頭的關鍵字，多個用逗號分隔 |
+
+### 頁面與老師 PIN
+
+| 網址 | 誰使用 | 說明 |
+|---|---|---|
+| `/` | 所有人 | 選擇身分：老師、學生、大螢幕 |
+| `/teacher` | 老師 | 先輸入老師 PIN；匯入學習單、建立活動、開始與結束搶答 |
+| `/student` | 學生 | 輸入活動代碼並選擇組別；身分只存在這個分頁，重新整理後仍是原本的組別 |
+| `/screen` | 教室大螢幕 | 輸入活動代碼後以大字顯示代碼、階段與組別，不需要 PIN，沒有任何控制項 |
+
+啟動後終端機會顯示：系統網址、Google 匯入是否啟用、讀回的活動數量（有無法讀取的活動檔案時另外列出檔名，檔案仍保留），
+以及老師 PIN：
+
+- 沒有設定 `TEACHER_PIN`：顯示「老師 PIN（本次啟動產生）：xxxxxx」，每次啟動都不同。
+- 有設定 `TEACHER_PIN`：只顯示「已由 .env 的 TEACHER_PIN 設定」，不會印出 PIN；PIN 也不會寫進 log。
+
+老師通過 PIN 後的身分只存在該分頁，伺服器重新啟動後要重新輸入 PIN；活動、學生的組別與目前階段都會保留。
+要讓學生用自己的電腦或手機連線時，`.env` 設定 `HOST=0.0.0.0`，並**設定較長的 `TEACHER_PIN`**（同一網路的人都能連到老師頁面）；
+學生開啟老師電腦的區網位址，例如 `http://192.168.1.23:3000`（Windows 防火牆第一次可能詢問是否允許）。
 
 Google 試算表匯入需要服務帳號：依[開發手冊](docs/team/SpecKit開發手冊.md) 3.4 建立，金鑰檔放在 repo **以外**（例如 `C:\Users\<你的帳號>\.secrets\buzzer-sa.json`），
 把學習單試算表「共用」給服務帳號的 email（權限設為編輯者），再設定 `GOOGLE_APPLICATION_CREDENTIALS` 並重新啟動。啟動時終端機會顯示 Google 匯入是否啟用。
