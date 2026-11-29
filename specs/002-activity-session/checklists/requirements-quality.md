@@ -21,19 +21,19 @@
 
 ## 需求對應（Traceability）
 
-- [x] CHK001 R1、R3（階段切換的部分）、R6、R11 的驗收條件，是否都至少對應到一條功能需求與一項成功標準（R1→FR-001～FR-004、SC-004；R3→FR-020～FR-023；R6→FR-017～FR-019；R11→FR-024～FR-026、SC-001、SC-007）？[Traceability]
-- [x] CHK002 R3 的「結束後所有提交一律拒收」與 R6 的「開始後出現題目與輸入框」屬於 003；spec 的「不在本子功能範圍」是否寫得夠清楚，讓審查者知道這兩個驗收條件在哪一個子功能驗證？[Traceability, Spec §Assumptions]
+- [ ] CHK001 R1、R3（階段切換的部分）、R6、R11 的驗收條件，是否都至少對應到一條功能需求與一項成功標準（R1→FR-001～FR-004、SC-004；R3→FR-020～FR-023；R6→FR-017～FR-019；R11→FR-024～FR-026、SC-001、SC-007）？[Traceability]
+- [ ] CHK002 R3 的「結束後所有提交一律拒收」與 R6 的「開始後出現題目與輸入框」屬於 003；spec 的「不在本子功能範圍」是否寫得夠清楚，讓審查者知道這兩個驗收條件在哪一個子功能驗證？[Traceability, Spec §Assumptions]
 - [ ] CHK003 FR-006 的「2～10 組」與 FR-022 引用的 D12 只寫在共同需求基準 v0.5／v0.6（PR #7），這個分支的基準仍是 v0.4；在 PR #7 合併前就引用，是否可以接受？[Traceability, Dependency, Spec §FR-006、§FR-022]
-- [x] CHK004 FR-015（學生可以離開活動）與 FR-016（老師看到各組線上頁面數）標註 D5、D6，但 D5、D6 的原文沒有提到離開與線上人數；這兩條是否算是新需求，需要先寫進共同需求基準？[Traceability, Spec §FR-015、§FR-016]
+- [ ] CHK004 FR-015（學生可以離開活動）與 FR-016（老師看到各組線上頁面數）標註 D5、D6，但 D5、D6 的原文沒有提到離開與線上人數；這兩條是否算是新需求，需要先寫進共同需求基準？[Traceability, Spec §FR-015、§FR-016]
 - [ ] CHK005 FR-009 的代碼格式（6 個字元、排除容易混淆的字元）與 FR-007 的組名長度（1～20 字）都是基準沒有的細節；是否已列為要和 OpenSpec 組確認的項目，避免兩組系統的行為不同？[Traceability, Consistency, Constitution I]
 
 ## 需求完整性（Completeness）
 
-- [x] CHK006 「沒有任何題目集時建立活動」只寫在 Edge Cases；是否應該寫進功能需求（例如 FR-005），並寫明提示文字與連結的去處？[Gap, Spec §Edge Cases、§FR-005]
-- [x] CHK007 是否定義了老師的活動控制畫面要顯示哪些資訊（活動代碼、階段、組別、各組線上頁面數、題號列表、切換時間）？目前只散在 FR-009、FR-011、FR-016。[Completeness, Spec §FR-009、§FR-011、§FR-016]
+- [ ] CHK006 「沒有任何題目集時建立活動」只寫在 Edge Cases；是否應該寫進功能需求（例如 FR-005），並寫明提示文字與連結的去處？[Gap, Spec §Edge Cases、§FR-005]
+- [ ] CHK007 是否定義了老師的活動控制畫面要顯示哪些資訊（活動代碼、階段、組別、各組線上頁面數、題號列表、切換時間）？目前只散在 FR-009、FR-011、FR-016。[Completeness, Spec §FR-009、§FR-011、§FR-016]
 - [ ] CHK008 活動已結束後才用代碼加入、以及大螢幕在已結束時開啟，只寫在 Assumptions 與 Edge Cases；FR-019 是否需要涵蓋「加入時已經結束」的情況？[Gap, Spec §FR-019、§Assumptions]
 - [ ] CHK009 是否定義了老師 PIN 的格式（長度、可用字元）以及沒有設定時自動產生的 PIN 長什麼樣子，還是刻意留給 plan 決定？[Completeness, Spec §Assumptions]
-- [x] CHK010 FR-001 說的「老師頁面」是否列出完整範圍（活動建立、活動清單、活動控制、001 的匯入與題目集頁面），以及選擇身分的首頁算不算老師頁面？[Clarity, Spec §FR-001]
+- [ ] CHK010 FR-001 說的「老師頁面」是否列出完整範圍（活動建立、活動清單、活動控制、001 的匯入與題目集頁面），以及選擇身分的首頁算不算老師頁面？[Clarity, Spec §FR-001]
 - [ ] CHK011 學生分頁保存的身分指向的活動或組別已經不存在時（例如活動檔案損毀被略過），是否定義了學生看到什麼、要怎麼重新加入？[Gap, Exception Flow, Spec §FR-013、§FR-025]
 - [ ] CHK012 保存活動失敗（例如磁碟已滿）時，建立活動與切換階段的結果是否有定義：老師看到什麼訊息、階段是否保持不變？[Gap, Exception Flow, Spec §FR-020、§FR-022]
 
@@ -45,30 +45,30 @@
 - [ ] CHK016 FR-007 組名「1～20 字」與「不重複」的比較方式是否明確：全形與半形、英文大小寫、中間的空白是否視為相同？[Ambiguity, Spec §FR-007]
 - [ ] CHK017 FR-012 只寫「忽略前後空白與大小寫」，research R-07 另外把全形英數轉成半形；全形代碼是否也要視為同一個代碼，spec 是否需要寫明？[Clarity, Consistency, Spec §FR-012]
 - [ ] CHK018 FR-018 的「題組標示小題數」是否定義了畫面上的呈現方式（例如「第 1 題（2 小題）」）？[Clarity, Spec §FR-018]
-- [x] CHK019 FR-021 的確認畫面是否寫明要說明的內容（切換到哪個階段、不能復原）以及老師可以取消？[Clarity, Spec §FR-021]
+- [ ] CHK019 FR-021 的確認畫面是否寫明要說明的內容（切換到哪個階段、不能復原）以及老師可以取消？[Clarity, Spec §FR-021]
 
 ## 需求一致性（Consistency）
 
-- [x] CHK020 FR-001 說通過 PIN 後「該分頁在關閉前不需要再次輸入」，Assumptions 與 Edge Cases 卻說伺服器重新啟動後老師分頁要重新輸入 PIN；兩者是否需要統一寫進 FR-001？[Conflict, Spec §FR-001、§Assumptions、§Edge Cases]
-- [x] CHK021 FR-028 寫「大螢幕的資料 MUST NOT 包含任何答案內容」，但 E4-3 要求結束後大螢幕顯示每題的成功組與答案；FR-028 是否應該限定在「結束前」，避免 004 加入結果時違反 002 的需求？[Conflict, Spec §FR-028]
+- [ ] CHK020 FR-001 說通過 PIN 後「該分頁在關閉前不需要再次輸入」，Assumptions 與 Edge Cases 卻說伺服器重新啟動後老師分頁要重新輸入 PIN；兩者是否需要統一寫進 FR-001？[Conflict, Spec §FR-001、§Assumptions、§Edge Cases]
+- [ ] CHK021 FR-028 寫「大螢幕的資料 MUST NOT 包含任何答案內容」，但 E4-3 要求結束後大螢幕顯示每題的成功組與答案；FR-028 是否應該限定在「結束前」，避免 004 加入結果時違反 002 的需求？[Conflict, Spec §FR-028]
 - [ ] CHK022 FR-020 對三種拒絕情況（跳過、倒退、重複）只有兩種寫了訊息（US3 情境 3、4）；「已經是目標階段」的訊息是否也要定義，讓三種情況的寫法一致？[Consistency, Spec §FR-020、§User Story 3]
-- [x] CHK023 FR-003 把「匯入題目、管理題目集」列為老師專屬操作，001 spec 的假設是「老師 PIN 由 002 提供」；兩份 spec 對 001 頁面在 002 完成前要不要保護的說法是否一致？[Consistency, Spec §FR-003、001 spec §Assumptions]
+- [ ] CHK023 FR-003 把「匯入題目、管理題目集」列為老師專屬操作，001 spec 的假設是「老師 PIN 由 002 提供」；兩份 spec 對 001 頁面在 002 完成前要不要保護的說法是否一致？[Consistency, Spec §FR-003、001 spec §Assumptions]
 - [ ] CHK024 Key Entities 的「階段切換紀錄：由哪個老師頁面發出」與 FR-022 列出要保存的內容（題目、組別、代碼、階段與每次切換的時間）是否一致，發出者是否也要寫進 FR-022？[Consistency, Spec §FR-022、§Key Entities]
 
 ## 驗收標準品質（Acceptance Criteria Quality）
 
-- [x] CHK025 SC-006 的「30 秒」「1 分鐘」是否寫明由誰、在什麼條件下量測（第一次使用、有沒有人說明）？[Measurability, Spec §SC-006]
+- [ ] CHK025 SC-006 的「30 秒」「1 分鐘」是否寫明由誰、在什麼條件下量測（第一次使用、有沒有人說明）？[Measurability, Spec §SC-006]
 - [ ] CHK026 SC-007 的「3 秒內」從什麼時間點開始算（網路恢復的那一刻如何判定）？[Measurability, Spec §SC-007]
 - [ ] CHK027 SC-008 的「伺服器恢復後 10 秒內」是否清楚定義「恢復」是伺服器開始接受連線，還是讀回所有活動之後？[Measurability, Spec §SC-008]
 - [ ] CHK028 SC-002（10 組、50 個學生頁面）是否寫明以自動測試或人工方式驗證、在哪一種電腦上執行，結果才可以重現？[Measurability, Spec §SC-002]
 
 ## 情境與邊界涵蓋（Scenario & Edge Case Coverage）
 
-- [x] CHK029 FR-011（活動清單）、FR-015（離開活動）是否有對應的驗收情境？目前 User Story 1～5 都沒有寫到。[Coverage, Gap, Spec §FR-011、§FR-015]
-- [x] CHK030 大螢幕輸入不存在的代碼時的訊息是否有定義（Edge Cases 只寫「讓學生重新輸入」）？[Coverage, Spec §FR-029、§Edge Cases]
-- [x] CHK031 學生已加入某個活動後，在同一個分頁改加入另一個活動或另一組時，是否定義了舊身分如何處理？[Coverage, Spec §FR-013、§FR-015]
+- [ ] CHK029 FR-011（活動清單）、FR-015（離開活動）是否有對應的驗收情境？目前 User Story 1～5 都沒有寫到。[Coverage, Gap, Spec §FR-011、§FR-015]
+- [ ] CHK030 大螢幕輸入不存在的代碼時的訊息是否有定義（Edge Cases 只寫「讓學生重新輸入」）？[Coverage, Spec §FR-029、§Edge Cases]
+- [ ] CHK031 學生已加入某個活動後，在同一個分頁改加入另一個活動或另一組時，是否定義了舊身分如何處理？[Coverage, Spec §FR-013、§FR-015]
 - [ ] CHK032 伺服器重新啟動時，活動檔案損毀或格式不符的情況是否有定義（略過該活動並記錄，還是停止啟動）？這和 D12「全部保留」的要求是否需要寫明例外？[Exception Flow, Gap, Spec §FR-022]
-- [x] CHK033 兩個老師分頁幾乎同時按「開始」只寫在 Edge Cases；是否應該對應到 FR-020 或 SC，讓它成為必測項目？[Coverage, Spec §Edge Cases、§FR-020]
+- [ ] CHK033 兩個老師分頁幾乎同時按「開始」只寫在 Edge Cases；是否應該對應到 FR-020 或 SC，讓它成為必測項目？[Coverage, Spec §Edge Cases、§FR-020]
 
 ## 非功能需求（Non-Functional）
 
@@ -82,8 +82,8 @@
 
 - [ ] CHK039 老師 PIN 依決策單 2-6 的建議 (a)；決策單還沒有結論，若改選 (b)，FR-001～FR-003 要怎麼改是否已經寫明？[Dependency, Spec §Assumptions]
 - [ ] CHK040 「活動建立後組數與組名不能修改、本次不提供刪除活動」這個假設，是否需要在大組會議確認並寫進共同需求基準，讓 OpenSpec 組也採用相同做法？[Assumption, Spec §Assumptions]
-- [x] CHK041 003～006 要接上的位置（FR-018 的作答區、FR-019 的結果畫面、FR-023 的切換時間、FR-028 的已送出組數）是否寫得夠具體，讓後續子功能不需要修改 002 的需求？[Dependency, Spec §FR-018、§FR-019、§FR-023、§FR-028]
-- [x] CHK042 「建立活動時保存題目集副本」的假設是否和 004 的需求一致（004 匯出時使用活動中的副本，而不是目前的題目集）？[Dependency, Consistency, Spec §Assumptions]
+- [ ] CHK041 003～006 要接上的位置（FR-018 的作答區、FR-019 的結果畫面、FR-023 的切換時間、FR-028 的已送出組數）是否寫得夠具體，讓後續子功能不需要修改 002 的需求？[Dependency, Spec §FR-018、§FR-019、§FR-023、§FR-028]
+- [ ] CHK042 「建立活動時保存題目集副本」的假設是否和 004 的需求一致（004 匯出時使用活動中的副本，而不是目前的題目集）？[Dependency, Consistency, Spec §Assumptions]
 
 ## Notes
 
