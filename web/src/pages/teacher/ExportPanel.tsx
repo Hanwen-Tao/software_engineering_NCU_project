@@ -98,18 +98,20 @@ export function ExportPanel({ activityId }: { activityId: string }) {
 
   const confirm = () =>
     run(step.kind === 'restore' ? M.restoring : M.writing, async () => {
-      if (step.kind === 'export' && step.preview.planId !== null) {
-        const result = await confirmExport(activityId, step.preview.planId);
-        setNotice(M.written(result.cellCount));
-      } else if (step.kind === 'restore') {
-        const result = await confirmRestore(activityId, step.preview.planId);
-        setNotice(M.restored(result.cellCount));
+      try {
+        if (step.kind === 'export' && step.preview.planId !== null) {
+          const result = await confirmExport(activityId, step.preview.planId);
+          setNotice(M.written(result.cellCount));
+        } else if (step.kind === 'restore') {
+          const result = await confirmRestore(activityId, step.preview.planId);
+          setNotice(M.restored(result.cellCount));
+        }
+      } finally {
+        // 確認失敗時計畫已用掉，回到一開始，請老師重新預覽；
+        // 失敗後也重新讀取狀態：寫入途中失敗時要顯示「還原」。
+        setStep({ kind: 'idle' });
+        await reload();
       }
-      setStep({ kind: 'idle' });
-      await reload();
-    }).finally(() => {
-      // 確認失敗時計畫已用掉，回到一開始，請老師重新預覽。
-      setStep((current) => (current.kind === 'idle' ? current : { kind: 'idle' }));
     });
 
   const idle = step.kind === 'idle' && busy === null;
@@ -128,7 +130,13 @@ export function ExportPanel({ activityId }: { activityId: string }) {
       </div>
 
       {status === null ? (
-        failure === null ? <p role="status">{M.loadingStatus}</p> : null
+        failure === null ? (
+          <p role="status">{M.loadingStatus}</p>
+        ) : (
+          <button type="button" className={secondaryButton} onClick={() => void run(M.loadingStatus, reload)} disabled={busy !== null}>
+            {M.retryStatus}
+          </button>
+        )
       ) : status.available ? (
         <div className="space-y-2">
           {status.spreadsheetTitle !== null && status.sheetName !== null ? <p>{M.target(status.spreadsheetTitle, status.sheetName)}</p> : null}

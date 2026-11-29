@@ -50,6 +50,12 @@ describe('結果 CSV（FR-014～FR-017、research R-10）', () => {
     ];
     const csv = buildResultsCsv(stateOf(activityInPhase('ended', { rankingRule: 'cap' }), capEvents));
     expect(lines(csv)).toContain('4,,第 1 組,0,1,,否,2026-11-27T21:47:02+08:00,第 1 組已達上限 1 題');
+
+    // 說明欄以組名開頭：組名像公式時說明也加單引號（FR-017）。
+    const base = activityInPhase('ended', { rankingRule: 'cap' });
+    const renamed = { ...base, groups: base.groups.map((group) => (group.id === 'g1' ? { ...group, name: '=G1' } : group)) };
+    const guarded = lines(buildResultsCsv(stateOf(renamed, capEvents)));
+    expect(guarded).toContain("4,,'=G1,0,1,,否,2026-11-27T21:47:02+08:00,'=G1已達上限 1 題");
   });
 
   it('送出時間：台灣時間到秒、不含毫秒', () => {

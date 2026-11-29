@@ -209,6 +209,37 @@ describe('匯出到 Google 試算表與還原（004 US2、contracts/http-api.md�
     const failed = await current.app.teacher.post(api('/export/confirm')).send({ planId: retry.planId });
     expect(failed.status).toBe(502);
     expect(failed.body.error.code).toBe('EXPORT_WRITE_FAILED');
+
+    // 寫入失敗後（可能只寫了一部分）可以還原：回到寫入前的內容。
+    expect((await current.app.teacher.get(api('/export'))).body.status.canRestore).toBe(true);
+    const restore = await previewRestore();
+    expect(restore.cells.map((cell) => cell.a1)).toEqual(['H5', 'H6', 'G11']);
+    current.sheet.edit({ H5: '寫到一半的答案' });
+    const again = await previewRestore();
+    await current.app.teacher.post(api('/restore/confirm')).send({ planId: again.planId }).expect(200);
+    expect([current.sheet.value('H5'), current.sheet.value('H6'), current.sheet.value('G11')]).toEqual([null, null, null]);
+  });
+
+  it('預覽之後、確認之前作答格被人工修改：備份的是確認當下的內容，還原後回到修改後的內容', async () => {
+    current = await setup();
+    const preview = await previewExport();
+    expect(preview.cells.find((cell) => cell.a1 === 'H6')).toMatchObject({ current: null });
+    current.sheet.edit({ H6: '預覽後才寫的' });
+    await current.app.teacher.post(api('/export/confirm')).send({ planId: preview.planId }).expect(200);
+    expect(current.sheet.value('H6')).toBe('作業系統');
+    const restore = await previewRestore();
+    await current.app.teacher.post(api('/restore/confirm')).send({ planId: restore.planId }).expect(200);
+    expect(current.sheet.value('H6')).toBe('預覽後才寫的');
+  });
+
+  it('預覽之後、確認之前版面被改動：停止寫入，試算表沒有任何改變（Q11）', async () => {
+    current = await setup();
+    const preview = await previewExport();
+    current.sheet.sheet().grid = insertRow(current.sheet.sheet().grid, 1);
+    const response = await current.app.teacher.post(api('/export/confirm')).send({ planId: preview.planId });
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EXPORT_MISMATCH');
+    expect(current.sheet.writes).toEqual([]);
   });
 
   it('還沒結束、Google 停用時不能匯出；沒有匯出過不能還原', async () => {

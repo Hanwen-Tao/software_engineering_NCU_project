@@ -85,6 +85,38 @@ describe('老師的匯出區（004 US2、US3）', () => {
     expect(screen.queryByRole('region', { name: '寫入預覽' })).toBeNull();
   });
 
+  it('寫入失敗：顯示原因，重新讀取狀態後出現「還原」', async () => {
+    let restorable = false;
+    setup((request) => {
+      if (request.path === `${BASE}/export`) return { status: 200, body: { status: status({ canRestore: restorable }) } };
+      if (request.path === `${BASE}/export/preview`) return { status: 200, body: { preview } };
+      if (request.path === `${BASE}/export/confirm`) {
+        restorable = true;
+        return apiError(502, 'EXPORT_WRITE_FAILED', '寫入 Google 試算表失敗，寫入可能沒有完成。', '或按「還原」回到匯出前的內容。');
+      }
+      return undefined;
+    });
+    render(<ExportPanel activityId={ACTIVITY_ID} />);
+    fireEvent.click(await screen.findByRole('button', { name: '匯出到試算表' }));
+    fireEvent.click(within(await screen.findByRole('region', { name: '寫入預覽' })).getByRole('button', { name: '確認寫入' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('寫入 Google 試算表失敗');
+    expect(await screen.findByRole('button', { name: '還原' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '寫入預覽' })).toBeNull();
+  });
+
+  it('第一次讀取匯出狀態失敗：可以按「重新讀取匯出狀態」', async () => {
+    let calls = 0;
+    setup((request) => {
+      if (request.path !== `${BASE}/export`) return undefined;
+      calls += 1;
+      return calls === 1 ? apiError(503, 'GOOGLE_UNAVAILABLE', '暫時無法連線。', '請稍後再試。') : { status: 200, body: { status: status() } };
+    });
+    render(<ExportPanel activityId={ACTIVITY_ID} />);
+    fireEvent.click(await screen.findByRole('button', { name: '重新讀取匯出狀態' }));
+    expect(await screen.findByRole('button', { name: '匯出到試算表' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('版面和匯入時不同：列出每一處差異，沒有確認按鈕', async () => {
     setup((request) => {
       if (request.path === `${BASE}/export`) return { status: 200, body: { status: status() } };

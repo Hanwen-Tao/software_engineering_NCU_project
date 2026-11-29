@@ -58,8 +58,11 @@
 請求：`{ "planId": "5f0c…" }`。
 
 - 找不到、過期、已用過或屬於別的活動 → `404 EXPORT_PLAN_NOT_FOUND`（提示重新產生預覽）。
-- 先保存備份，再以 `values.batchUpdate`（`RAW`）一次寫入。Google 回 403 → `403 EXPORT_PERMISSION_DENIED`
-  （`details.serviceAccountEmail`，提示共享為「編輯者」）；其他失敗 → `502 EXPORT_WRITE_FAILED`（提示備份已保存，可重新匯出或還原）。
+- 確認時再讀一次試算表並做定位比對：預覽之後版面被改動 → `409 EXPORT_MISMATCH`（不寫入）；讀取錯誤與匯入相同。
+  備份的原值取自確認當下的內容（預覽後才被人工修改的格子，還原時回到修改後的內容）。
+- 先保存備份與即將寫入的內容（`written`），再以 `values.batchUpdate`（`RAW`）一次寫入。Google 回 403 → `403 EXPORT_PERMISSION_DENIED`
+  （`details.serviceAccountEmail`，提示共享為「編輯者」；`written` 回到寫入前）；其他失敗 → `502 EXPORT_WRITE_FAILED`
+  （可能只寫了一部分；`written` 保留，所以可以按「還原」回到寫入前，或重新匯出）。
 - 成功：`200`，`{ "result": { "cellCount": 6, "at": "…" } }`。
 
 ## POST /activities/:id/restore/preview（FR-012、Q12）

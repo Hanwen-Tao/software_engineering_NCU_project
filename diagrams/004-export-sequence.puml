@@ -35,7 +35,9 @@ else 一致
   Teacher -> UI : 按「確認寫入」
   UI -> Export : 確認（計畫編號）
   Export -> Plans : 取出計畫（用過即刪）
-  Export -> Backup : 備份原值（同一活動只保留第一次匯出前的）
+  Export -> Relocate : 再讀一次並比對（預覽後版面被改動就停止）
+  Relocate --> Export : 確認當下的內容
+  Export -> Backup : 備份確認當下的原值（同一活動只保留第一次匯出前的）\n與即將寫入的內容（寫入途中失敗也能還原）
   Export -> Target : 一次寫入全部作答格（RAW，以文字寫入）
   Target -> Sheet : 批次寫入
   Sheet --> Target : 完成

@@ -28,7 +28,7 @@ export function buildResultsCsv(state: ActivityState): string {
           entry.finalPosition === null ? '' : String(entry.finalPosition),
           entry.success ? RESULTS_MESSAGES.yes : RESULTS_MESSAGES.no,
           formatTaipeiIsoSeconds(new Date(entry.submittedAt)),
-          entry.note ?? (result.winner === null ? (result.noWinnerNote ?? '') : ''),
+          guardFormula(entry.note ?? (result.winner === null ? (result.noWinnerNote ?? '') : '')),
         ]);
       }
     });

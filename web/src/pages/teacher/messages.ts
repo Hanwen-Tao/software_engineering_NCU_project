@@ -94,6 +94,7 @@ export const EXPORT_PANEL_MESSAGES = {
   exportToSheet: '匯出到試算表',
   target: (title: string, sheet: string) => `目標：「${title}」的工作表「${sheet}」。只會寫入作答格，其他格子不變；寫入前會先備份原值。`,
   loadingStatus: '正在確認匯出狀態…',
+  retryStatus: '重新讀取匯出狀態',
   previewing: '正在重新讀取試算表並比對…',
   previewTitle: '寫入預覽',
   previewNote: '請確認每個作答格要寫入的內容。按「確認寫入」後一次寫入全部格子。',

@@ -55,8 +55,8 @@ export class ExportService {
     const { activity } = this.#state(activityId);
     const { google } = this.#deps;
     const reason = this.#unavailableReason(activity);
-    const record = await this.#deps.store.get(activityId);
     const source = activity.questionSet.source;
+    const record = source.kind === 'google' ? await this.#record(activityId, source) : null;
     return {
       available: reason === null,
       reason,
@@ -102,19 +102,34 @@ export class ExportService {
   /** 確認匯出（FR-009～FR-011）：先保存第一次匯出前的原值，再一次寫入。 */
   confirmExport(activityId: string, planId: string): Promise<WriteResult> {
     return this.#queue.run(activityId, async () => {
-      const { source } = this.#exportable(activityId);
+      const { state, source } = this.#exportable(activityId);
       const stored = this.#deps.plans.take(planId, activityId, 'export');
       if (stored === null) throw planNotFound();
       const { plan } = stored;
       const record = (await this.#record(activityId, source)) ?? newRecord(activityId, source);
+      // 確認時重新讀取：預覽之後版面被改動就停止（Q11）；備份的是寫入前「現在」的內容，
+      // 預覽後才被人工修改的格子，還原時也會回到修改後的內容。
+      const sheet = await this.#relocated(state, source, record.originals);
       for (const cell of plan.cells) {
-        if (!Object.hasOwn(record.originals, cell.a1)) record.originals[cell.a1] = cell.current;
+        if (Object.hasOwn(record.originals, cell.a1)) continue;
+        const { row, column } = parseA1(cell.a1);
+        record.originals[cell.a1] = sheet.grid.value(row, column);
       }
-      // 先備份再寫入：寫入途中失敗也能還原（spec 邊界情況）。
+      // 先備份、記下要寫入的內容再寫入：寫入途中失敗（可能只寫了一部分）也能按「還原」（spec 邊界情況）。
+      const previous = record.written;
+      record.written = { ...(previous ?? {}), ...Object.fromEntries(plan.cells.map((cell) => [cell.a1, cell.next])) };
       await this.#deps.store.save(record);
-      await this.#write(source, plan.sheetName, plan.cells.map((cell) => ({ a1: cell.a1, value: cell.next })));
+      try {
+        await this.#write(source, plan.sheetName, plan.cells.map((cell) => ({ a1: cell.a1, value: cell.next })));
+      } catch (error) {
+        // 沒有編輯權限時一格都沒有寫入：還原狀態回到寫入前。
+        if (error instanceof ApiError && error.code === 'EXPORT_PERMISSION_DENIED') {
+          record.written = previous;
+          await this.#deps.store.save(record);
+        }
+        throw error;
+      }
       const at = this.#deps.clock().toISOString();
-      record.written = { ...(record.written ?? {}), ...Object.fromEntries(plan.cells.map((cell) => [cell.a1, cell.next])) };
       record.history.push({ kind: 'export', at, cellCount: plan.cells.length });
       await this.#deps.store.save(record);
       this.#deps.logger.info({ activityId, cellCount: plan.cells.length }, '已匯出到 Google 試算表');
