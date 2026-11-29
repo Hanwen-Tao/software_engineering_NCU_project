@@ -359,3 +359,7 @@ Task: "buzzing/ranking/ranking-rule.ts、speed-rule.ts、index.ts（T045）"
 ## Phase 10: Convergence
 
 - [X] T076 在 `server/tests/integration/buzzing-submit.test.ts` 加入換組的測試：同一個連線先以第 1 組送出第 3 題，`student:leave` 後送出回覆 `NOT_STUDENT`，再加入第 2 組送出第 3 題：兩筆分別算在第 1 組與第 2 組（老師矩陣第 3 題有兩組），加入第 2 組的回覆快照只含第 2 組的作答，之後第 1 組送出時這個連線收不到任何訊息 per spec Edge Cases（換組）、FR-011、FR-020 (partial)
+
+## 共同需求基準 v0.7 調整（2026-11-29）
+
+- [X] T077 合併 002 的 v0.7 版本：移除 `.xlsx` 原始檔副本（E4-4 延期），事件紀錄與作答邏輯不變；spec、plan 與 requirements-quality checklist 的現行基準改為 v0.7，clarify 的歷史紀錄保留 v0.6
