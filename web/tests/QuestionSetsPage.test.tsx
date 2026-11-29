@@ -30,7 +30,7 @@ describe('QuestionSetsPage', () => {
     expect(rows.map((row) => Array.from(row.children, (cell) => cell.textContent))).toEqual([
       ['名稱', '題數', '題組數', '來源', '工作表', '匯入時間'],
       ['計算機概論基礎 學習單 - 學習單', '4', '2', 'Google 試算表「計算機概論基礎 學習單」', '學習單', '2026-10-22 14:00'],
-      ['T3 學習單', '4', '2', '.xlsx「T3-layout.xlsx」', '學習單', '2026-10-22 00:05'],
+      ['T3 學習單', '4', '2', '.xlsx「T3-layout.xlsx」（舊資料）', '學習單', '2026-10-22 00:05'],
     ]);
   });
 
