@@ -31,9 +31,12 @@ const publicInfo = {
   serverTime: '2026-11-03T06:00:00.000Z',
 } as const;
 
+/** 大螢幕版的公開資訊加上 004 的已送出組數與結果。 */
+const screenInfo = { ...publicInfo, submittedCounts: [{ questionNumber: 1, count: 0 }], results: null };
+
 describe('即時事件 schema（002 contracts/realtime.md）', () => {
   it('學生版快照只允許公開資訊與自己的組別（strict，R-05）', () => {
-    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null };
+    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null, results: null };
     expect(StudentSnapshotSchema.safeParse(snapshot).success).toBe(true);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, presence: { activityId: 'a', online: {} } }).success).toBe(false);
     expect(StudentSnapshotSchema.safeParse({ ...snapshot, otherGroups: [] }).success).toBe(false);
@@ -43,9 +46,9 @@ describe('即時事件 schema（002 contracts/realtime.md）', () => {
   });
 
   it('大螢幕版只允許公開資訊（strict，FR-028）', () => {
-    expect(ScreenSnapshotSchema.safeParse(publicInfo).success).toBe(true);
-    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' } }).success).toBe(false);
-    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, presence: { activityId: 'a', online: {} } }).success).toBe(false);
+    expect(ScreenSnapshotSchema.safeParse(screenInfo).success).toBe(true);
+    expect(ScreenSnapshotSchema.safeParse({ ...screenInfo, myGroup: { id: 'g1', name: '第 1 組' } }).success).toBe(false);
+    expect(ScreenSnapshotSchema.safeParse({ ...screenInfo, presence: { activityId: 'a', online: {} } }).success).toBe(false);
   });
 
   it('老師版另外有題目敘述、切換紀錄與線上人數', () => {
@@ -144,7 +147,7 @@ describe('003 的快照擴充與錯誤代碼（003 data-model、contracts/realti
   it('學生版有本組的作答狀態與題目敘述；多出答案、序號、順位、成功組或矩陣時失敗（FR-020、R9）', () => {
     const answer = { questionNumber: 1, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' };
     const texts = [{ number: 1, description: '題組', subQuestions: ['第一小題', null] }];
-    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [answer], showQuestionText: true, questionTexts: texts };
+    const snapshot = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [answer], showQuestionText: true, questionTexts: texts, results: null };
     expect(StudentSnapshotSchema.safeParse(snapshot).success).toBe(true);
     for (const key of ['answers', 'seq', 'position', 'winnerGroupId', 'entries']) {
       expect(StudentSnapshotSchema.safeParse({ ...snapshot, [key]: [] }).success).toBe(false);
@@ -172,7 +175,7 @@ describe('003 的快照擴充與錯誤代碼（003 data-model、contracts/realti
 });
 
 describe('005 的快照擴充（005 data-model「快照的修改」）', () => {
-  const student = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null };
+  const student = { ...publicInfo, myGroup: { id: 'g1', name: '第 1 組' }, myAnswers: [], showQuestionText: false, questionTexts: null, results: null };
 
   it('規則與上限：只有均分上限有上限', () => {
     expect(RankingRuleViewSchema.safeParse({ id: 'speed', cap: null }).success).toBe(true);
@@ -183,16 +186,16 @@ describe('005 的快照擴充（005 data-model「快照的修改」）', () => {
   });
 
   it('三種快照都要有規則', () => {
-    const { rankingRule: _omitted, ...withoutRule } = publicInfo;
+    const { rankingRule: _omitted, ...withoutRule } = screenInfo;
     expect(ScreenSnapshotSchema.safeParse(withoutRule).success).toBe(false);
     expect(StudentSnapshotSchema.safeParse({ ...student, rankingRule: undefined }).success).toBe(false);
-    expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, rankingRule: { id: 'cap', cap: 2 } }).success).toBe(true);
+    expect(ScreenSnapshotSchema.safeParse({ ...screenInfo, rankingRule: { id: 'cap', cap: 2 } }).success).toBe(true);
   });
 
   it('學生版與大螢幕版多出最終順位、跳過或說明時失敗（FR-013、R9）', () => {
     for (const extra of [{ finalPosition: 1 }, { skipped: true }, { note: '第 1 組已達上限 2 題' }, { noWinnerNote: null }]) {
       expect(StudentSnapshotSchema.safeParse({ ...student, ...extra }).success).toBe(false);
-      expect(ScreenSnapshotSchema.safeParse({ ...publicInfo, ...extra }).success).toBe(false);
+      expect(ScreenSnapshotSchema.safeParse({ ...screenInfo, ...extra }).success).toBe(false);
     }
     const answer = { questionNumber: 1, answers: ['CPU', '作業系統'], submittedAt: '2026-11-03T06:07:01.120Z' };
     expect(StudentSnapshotSchema.safeParse({ ...student, myAnswers: [{ ...answer, skipped: true }] }).success).toBe(false);

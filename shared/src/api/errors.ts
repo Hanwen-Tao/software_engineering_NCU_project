@@ -45,6 +45,14 @@ export const API_ERROR_STATUS = {
   ACTIVITY_ENDED: 409,
   // 005（contracts/realtime.md「新增的錯誤代碼」）。只出現在 Socket.IO 回覆，HTTP 狀態只用於分類。
   RANKING_RULE_LOCKED: 409,
+  // 004（contracts/http-api.md「新增的錯誤代碼」）。
+  ACTIVITY_NOT_ENDED: 409,
+  EXPORT_NOT_GOOGLE: 409,
+  EXPORT_MISMATCH: 409,
+  EXPORT_PERMISSION_DENIED: 403,
+  EXPORT_PLAN_NOT_FOUND: 404,
+  EXPORT_WRITE_FAILED: 502,
+  NOTHING_TO_RESTORE: 409,
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERROR_STATUS;

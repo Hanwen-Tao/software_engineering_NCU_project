@@ -38,12 +38,13 @@ describe('ActivityBroadcaster（003 research R-08）', () => {
     );
   });
 
-  it('{ teacherAndGroup: g2 }：只有老師房間與 g2 的房間收到，其他組與大螢幕 0 次', () => {
+  it('{ teacherAndGroup: g2 }：老師房間、g2 的房間與大螢幕收到（004：已送出組數），其他組 0 次', () => {
     const { broadcaster, sent, rooms } = setup();
     broadcaster.broadcast(state, { teacherAndGroup: 'g2' });
-    expect(rooms()).toEqual([teacherRoom(SAMPLE_ACTIVITY_ID), groupRoom(SAMPLE_ACTIVITY_ID, 'g2')]);
-    expect(sent.map((message) => message.event)).toEqual(['teacher:snapshot', 'student:snapshot']);
+    expect(rooms()).toEqual([teacherRoom(SAMPLE_ACTIVITY_ID), groupRoom(SAMPLE_ACTIVITY_ID, 'g2'), screenRoom(SAMPLE_ACTIVITY_ID)]);
+    expect(sent.map((message) => message.event)).toEqual(['teacher:snapshot', 'student:snapshot', 'screen:snapshot']);
     expect(sent[1]?.payload).toMatchObject({ myGroup: { id: 'g2' }, revision: 3 });
+    expect(Object.keys(sent[2]?.payload as object)).toContain('submittedCounts');
   });
 
   it('回傳的老師版快照與送到老師房間的內容相同', () => {

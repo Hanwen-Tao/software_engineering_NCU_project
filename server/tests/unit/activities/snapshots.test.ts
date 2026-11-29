@@ -67,10 +67,12 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       const snapshot = toStudentSnapshot(stateOf(activity), 'g3', SERVER_TIME);
       expect(StudentSnapshotSchema.parse(snapshot)).toEqual(snapshot);
       expect(Object.keys(snapshot).sort()).toEqual([
-        'activityId', 'code', 'groups', 'myAnswers', 'myGroup', 'name', 'phase', 'questionTexts', 'rankingRule', 'revision', 'round', 'serverTime', 'showQuestionText',
+        'activityId', 'code', 'groups', 'myAnswers', 'myGroup', 'name', 'phase', 'questionTexts', 'rankingRule', 'results', 'revision', 'round', 'serverTime', 'showQuestionText',
       ]);
       expect(snapshot.myGroup).toEqual({ id: 'g3', name: '第 3 組' });
       expect(snapshot.revision).toBe(2);
+      // 004：結束前沒有結果（R9）。
+      expect(snapshot.results).toBeNull();
     });
 
     it('不含題目敘述、線上人數、切換紀錄與題目集名稱', () => {
@@ -91,11 +93,15 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
   });
 
   describe('大螢幕版（FR-028、FR-029）', () => {
-    it('只有公開資訊：名稱、代碼、階段、組別、題號與版本號；以 strict schema 解析通過', () => {
+    it('只有公開資訊、已送出組數與結束後的結果；以 strict schema 解析通過', () => {
       const activity = activityInPhase('ended');
       const snapshot = toScreenSnapshot(stateOf(activity), SERVER_TIME);
       expect(ScreenSnapshotSchema.parse(snapshot)).toEqual(snapshot);
-      expect(Object.keys(snapshot).sort()).toEqual(['activityId', 'code', 'groups', 'name', 'phase', 'rankingRule', 'revision', 'round', 'serverTime']);
+      expect(Object.keys(snapshot).sort()).toEqual([
+        'activityId', 'code', 'groups', 'name', 'phase', 'rankingRule', 'results', 'revision', 'round', 'serverTime', 'submittedCounts',
+      ]);
+      expect(snapshot.submittedCounts.map((count) => count.count)).toEqual([0, 0, 0, 0]);
+      expect(snapshot.results?.map((result) => result.ranking)).toEqual([[], [], [], []]);
       expect(snapshot).toMatchObject({ code: activity.code, name: activity.name, phase: 'ended', revision: 3, serverTime: SERVER_TIME.toISOString() });
       expect(snapshot.groups.map((group) => group.name)).toEqual(['第 1 組', '第 2 組', '第 3 組', '第 4 組']);
     });
@@ -151,11 +157,13 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       expect(teacherRevision(stateOf(withToggles))).toBe(base + 2);
     });
 
-    it('大螢幕版只隨階段切換遞增', () => {
+    it('大螢幕版隨階段切換與被接受的提交遞增，被拒收的提交與題目敘述切換不計（004 research R-03）', () => {
       const events = [submissionEvent({ seq: 1 }), submissionEvent({ seq: 2, groupId: 'g2', outcome: rejected })];
       const withToggles = { ...running, revision: running.revision + 1, questionTextToggles: toggled([true]) };
-      expect(screenRevision(stateOf(withToggles, events))).toBe(2);
-      expect(screenRevision(stateOf(activityInPhase('ended'), events))).toBe(3);
+      expect(screenRevision(stateOf(withToggles))).toBe(2);
+      expect(screenRevision(stateOf(withToggles, events))).toBe(3);
+      expect(screenRevision(stateOf(activityInPhase('ended'), events))).toBe(4);
+      expect(screenRevision(stateOf(running, [...events, submissionEvent({ seq: 3, groupId: 'g3' })]))).toBe(4);
     });
   });
 
@@ -262,8 +270,8 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
     });
   });
 
-  describe('別組與被拒收的提交不改變第 1 組與大螢幕的快照（003 FR-020、FR-021、tasks T055）', () => {
-    it('加入其他組被接受的提交與任何被拒收的提交後，第 1 組的學生版與大螢幕版（不含 serverTime）完全相同', () => {
+  describe('別組與被拒收的提交不改變第 1 組的快照；大螢幕只多了已送出組數（003 FR-020、FR-021、tasks T055；004 FR-021）', () => {
+    it('加入其他組被接受的提交與任何被拒收的提交後，第 1 組的學生版（不含 serverTime）完全相同；大螢幕只有組數與版本號改變', () => {
       const running = activityInPhase('running');
       const base = [submissionEvent({ seq: 1, groupId: 'g1', questionNumber: 3 })];
       const more = [
@@ -278,7 +286,13 @@ describe('狀態快照（002 data-model「狀態快照」）', () => {
       expect(after).toEqual(before);
       const { serverTime: _c, ...screenBefore } = toScreenSnapshot(stateOf(running, base), SERVER_TIME);
       const { serverTime: _d, ...screenAfter } = toScreenSnapshot(stateOf(running, more), later);
-      expect(screenAfter).toEqual(screenBefore);
+      expect(screenAfter).toEqual({
+        ...screenBefore,
+        revision: screenBefore.revision + 1,
+        submittedCounts: screenBefore.submittedCounts.map((count) => (count.questionNumber === 3 ? { ...count, count: 2 } : count)),
+      });
+      const screenText = JSON.stringify(screenAfter);
+      for (const secret of ['G2-SECRET', 'G1-REJECTED', '"groupId"']) expect(screenText).not.toContain(secret);
     });
   });
 });

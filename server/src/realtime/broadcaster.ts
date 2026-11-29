@@ -11,8 +11,8 @@ export interface BroadcastResult {
 }
 
 /**
- * 廣播對象（003 research R-08）：階段切換與題目敘述切換送給所有人；被接受的提交只送給老師與送出的那一組，
- * 其他組與大螢幕收不到任何訊息，連「有人送出了」都不知道（R9）。
+ * 廣播對象（003 research R-08、004 research R-03）：階段切換與題目敘述切換送給所有人；被接受的提交送給老師、送出的那一組
+ * 與大螢幕，其他組收不到任何訊息，連「有人送出了」都不知道（R9）。大螢幕是公開投影，只多了每題已送出的組數（E4-3）。
  */
 export type BroadcastAudience = 'everyone' | { teacherAndGroup: string };
 
@@ -51,7 +51,7 @@ export class ActivityBroadcaster implements ActivityBroadcast {
       for (const group of groups) {
         io.to(groupRoom(activity.id, group.id)).emit('student:snapshot', toStudentSnapshot(state, group.id, serverTime));
       }
-      if (audience === 'everyone') io.to(screenRoom(activity.id)).emit('screen:snapshot', toScreenSnapshot(state, serverTime));
+      io.to(screenRoom(activity.id)).emit('screen:snapshot', toScreenSnapshot(state, serverTime));
     }
     return { teacher };
   }
