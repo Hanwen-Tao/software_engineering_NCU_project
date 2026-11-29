@@ -40,13 +40,15 @@ JudgeService --> EventLog : 附加判錯紀錄
 JudgeService --> Judge : 重新計算該活動結果
 Judge --> EventLog : 讀取提交與判錯
 Judge --> RankingRule : 排除被判錯的提交後\n依規則找下一個符合資格的組
-JudgeService --> ExportRecord : 是否已匯出過
 JudgeService --> Channel : 新結果
+ResultPage --> ExportRecord : 版本號改變時重新讀取匯出狀態
+ExportRecord ..> EventLog : 最後一次匯出之後\n有沒有判錯或取消判錯
 Channel --> Views
 
 StartDialog --> ActivityService : 開始（時限）
-ExtendControl --> ActivityService : 延長（只限搶答中、只限老師）
-ActivityService --> Timer : 設定或往後移結束時間點\n（總時限不超過 60 分鐘）
+ExtendControl --> Timer : 延長（只限搶答中、只限老師）
+Timer --> ActivityService : 在活動的依序佇列內保存\n往後移的結束時間點（總時限不超過 60 分鐘）
+ActivityService --> Timer : 開始後依結束時間點排程
 Timer --> Clock
 Timer --> ActivityService : 到點自動結束
 Pipeline --> Timer : 收到時間是否晚於結束時間點
