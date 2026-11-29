@@ -88,7 +88,6 @@ export class ActivityService {
     const code = generateActivityCode((candidate) => this.#idByCode.has(candidate) || this.#reservedCodes.has(candidate), this.#deps.randomInt);
     this.#reservedCodes.add(code);
     try {
-      const sourceFile = await this.#copySourceFile(id, questionSet.id, questionSet.source.kind);
       const activity = ActivitySchema.parse({
         schemaVersion: 1,
         id,
@@ -108,7 +107,8 @@ export class ActivityService {
           layout: questionSet.layout,
           questions: questionSet.questions,
         },
-        sourceFile,
+        // E4-4 `.xlsx` 備援依共同需求基準 v0.7 延期：不保存原始檔副本，欄位保留給舊資料相容。
+        sourceFile: null,
       } satisfies Activity);
       await this.#deps.repository.save(activity);
       this.#remember(activity);
@@ -168,15 +168,6 @@ export class ActivityService {
   }
 
   /** .xlsx 來源複製原始檔；原始檔不存在時仍建立活動，記為 `null`（R-08）。 */
-  async #copySourceFile(activityId: string, questionSetId: string, kind: 'google' | 'xlsx'): Promise<string | null> {
-    if (kind !== 'xlsx') return null;
-    const data = await this.#deps.questionSets.getSourceFile(questionSetId);
-    if (data === null) {
-      this.#deps.logger.warn({ activityId, questionSetId }, '題目集的原始 .xlsx 不存在，活動不保存原始檔副本');
-      return null;
-    }
-    return this.#deps.repository.saveSourceFile(activityId, data);
-  }
 }
 
 export function toActivitySummary(activity: Activity): ActivitySummary {

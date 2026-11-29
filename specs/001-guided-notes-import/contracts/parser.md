@@ -33,7 +33,7 @@ function normalizeQuestionNumber(raw: CellValue): number | null;
 
 ## 測試資料比對
 
-`server/tests/integration/guided-notes-fixtures.test.ts` 以 `XlsxSource` 讀 `tests/fixtures/guided-notes/` 的 T1～T5，
+`server/tests/integration/guided-notes-fixtures.test.ts` 以測試專用 `XlsxSource` 讀 `tests/fixtures/guided-notes/` 的 T1～T6（含 Q8 標記 fixture），
 比對 `tests/fixtures/guided-notes/expected.json`（README 預期結果的機器可讀版本）：題數、題型、每個小題的作答格
 A1 座標、標籤格 A1 座標與標籤、錯誤代碼與相關儲存格必須完全相同（SC-001、SC-002）。
 

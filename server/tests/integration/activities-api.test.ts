@@ -4,7 +4,6 @@ import { ActivityListResponseSchema, ActivitySchema, CreateActivityResponseSchem
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { t2QuestionSet } from '../helpers/fake-question-set-repository';
-import { fixturePath } from '../helpers/fixtures';
 import { createTestApp } from '../helpers/test-app';
 
 const GROUPS = ['第 1 組', '第 2 組', '第 3 組', '第 4 組'];
@@ -16,24 +15,23 @@ describe('活動 API（002 contracts/http-api.md、User Story 1）', () => {
   beforeEach(async () => {
     testApp = await createTestApp({ start: '2026-11-03T06:00:00.000Z' });
     t2 = t2QuestionSet();
-    await testApp.questionSets.save(t2, await readFile(fixturePath('T2-group.xlsx')));
+    await testApp.questionSets.save(t2);
   });
 
   afterEach(async () => {
     await testApp.cleanup();
   });
 
-  it('POST 建立活動 → 201 與 ActivitySummary；資料目錄出現活動檔與原始檔副本', async () => {
+  it('POST 建立活動 → 201 與 ActivitySummary；資料目錄只出現活動檔（E4-4 延期，不保存原始檔副本）', async () => {
     const res = await testApp.teacher.post('/api/teacher/activities').send({ questionSetId: t2.id, groups: GROUPS });
     expect(res.status).toBe(201);
     const { activity } = CreateActivityResponseSchema.parse(res.body);
     expect(activity).toMatchObject({ name: t2.name, phase: 'preparing', groupCount: 4, questionCount: 4, createdAt: '2026-11-03T06:00:00.000Z' });
 
     const dir = join(testApp.dataDir, 'activities');
-    expect((await readdir(dir)).sort()).toEqual([`${activity.id}.json`, `${activity.id}.source.xlsx`]);
+    expect((await readdir(dir)).sort()).toEqual([`${activity.id}.json`]);
     const saved = ActivitySchema.parse(JSON.parse(await readFile(join(dir, `${activity.id}.json`), 'utf8')));
-    expect(saved).toMatchObject({ id: activity.id, code: activity.code, revision: 1, sourceFile: `${activity.id}.source.xlsx` });
-    expect((await readFile(join(dir, `${activity.id}.source.xlsx`))).equals(await readFile(fixturePath('T2-group.xlsx')))).toBe(true);
+    expect(saved).toMatchObject({ id: activity.id, code: activity.code, revision: 1, sourceFile: null });
   });
 
   it('名稱可以修改，去除前後空白', async () => {

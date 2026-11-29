@@ -1,5 +1,7 @@
 # Data Model：001 Guided Notes 匯入
 
+> v0.7 範圍修訂：新題目集與匯入預覽只使用 Google 試算表。既有 `xlsx` source schema 僅為相容舊資料保留；本功能不再建立這類題目集（E4-4 延期）。
+
 > Phase 1 產出。實體與 spec 的 Key Entities、類別圖 `diagrams/001-import-class.puml` 一一對應。
 > 型別以 zod schema 定義在 `shared/src/`，以下欄位名稱就是程式中的名稱。座標一律從 1 起算。
 
@@ -26,7 +28,7 @@
 `string | number | boolean | null`。
 
 - 空字串一律存成 `null`。
-- 合併範圍內非左上角的格子一律是 `null`（兩種來源一致，見 research R-08、R-09）。
+- 合併範圍內非左上角的格子一律是 `null`（Google 與本機測試 fixture 共用網格規則，見 research R-08、R-09）。
 - 日期以試算表的序列數值表示；公式取計算結果。
 
 ## CellGrid（儲存格網格）
@@ -56,10 +58,10 @@
 
 | 欄位 | 型別 | 說明 |
 |---|---|---|
-| `title` | string | 試算表名稱，或上傳檔案的檔名（不含副檔名） |
+| `title` | string | Google 試算表名稱 |
 | `sheets` | `SheetSnapshot[]` | 依原本的順序 |
 | `sheets[].name` | string | 工作表名稱 |
-| `sheets[].sheetId` | number \| null | Google 的工作表代碼（gid）；.xlsx 為 `null` |
+| `sheets[].sheetId` | number \| null | Google 的工作表代碼（gid） |
 | `sheets[].hidden` | boolean | 是否為隱藏的工作表（仍可選擇） |
 | `sheets[].grid` | `CellGrid` | 儲存格網格 |
 
@@ -164,7 +166,7 @@
 | `kind` | 欄位 |
 |---|---|
 | `'google'` | `spreadsheetId`、`spreadsheetTitle`、`sheetName`、`sheetId`（gid） |
-| `'xlsx'` | `fileName`（上傳時的檔名）、`sheetName`、`storedFile`（保存的原始檔名，例如 `<編號>.source.xlsx`） |
+| `'xlsx'` | 舊資料相容欄位；E4-4 延期後不由本功能新建 |
 
 ## ImportPreview（匯入預覽，API 回應）
 
@@ -172,13 +174,13 @@
 |---|---|---|
 | `previewId` | string | 預覽編號（UUID） |
 | `expiresAt` | string | 到期時間（ISO 8601） |
-| `source` | `{ kind: 'google', spreadsheetId, title } \| { kind: 'xlsx', fileName, title }` | 來源 |
+| `source` | `{ kind: 'google', spreadsheetId, title }` | 目前匯入只接受 Google 試算表 |
 | `sheets` | `{ name, hidden, hasHeader }[]` | 所有工作表，`hasHeader` 表示前 20 列找得到表頭 |
 | `selectedSheet` | string | 目前解析的工作表 |
 | `defaultName` | string | 建議的題目集名稱：「來源名稱 - 工作表名稱」，與既有題目集同名時加上匯入時間 |
 | `result` | `ParseResult` | 選定工作表的解析結果 |
 
-伺服器內部的 `PendingPreview` 另外保存 `WorkbookSnapshot`、匯入時間，以及 .xlsx 的原始檔案內容（`Buffer`）。
+伺服器內部的 `PendingPreview` 另外保存 `WorkbookSnapshot` 與匯入時間；不保存上傳檔案。
 
 **預設工作表**（FR-001、FR-002）：網址帶有 gid 且找得到對應工作表時選它；否則選第一個 `hasHeader` 為真的工作表；
 都沒有就選第一個工作表（預覽會顯示「找不到表頭」）。
@@ -212,7 +214,7 @@
   "id": "0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f",
   "name": "T2-group - 學習單",
   "importedAt": "2026-10-21T06:30:00.000Z",
-  "source": { "kind": "xlsx", "fileName": "T2-group.xlsx", "sheetName": "學習單", "storedFile": "0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f.source.xlsx" },
+  "source": { "kind": "google", "spreadsheetId": "1AbC-xyz_0123456789", "spreadsheetTitle": "T2-group", "sheetName": "學習單", "sheetId": 0 },
   "layout": { "mode": "header", "headerRow": 4, "numberColumn": 2, "questionColumn": 3, "answerColumn": 7, "answerColumnEnd": 8 },
   "questions": [
     {
@@ -244,7 +246,7 @@
 
 解析失敗（`result.ok === false`）的預覽不能建立題目集，但可以切換到其他工作表。
 
-**題目集**：建立後內容不再改變（FR-020 不提供修改）。刪除時移除 JSON 檔與原始 .xlsx 檔（FR-025）。
+**題目集**：建立後內容不再改變（FR-020 不提供修改）。刪除提案 FR-025 尚待大組決策；如採用，刪除 JSON 檔。
 002 會加入「已被活動使用」的狀態，並決定這種題目集能否刪除。
 
 ## 與其他子功能的關係
@@ -253,4 +255,4 @@
 |---|---|
 | 002 活動同步 | 透過 `QuestionSetRepository.list()`、`get()` 選用題目集；活動保存題目集編號 |
 | 003 搶答判定 | 以 `Question.number` 與 `SubQuestion.order` 識別作答單位（E1：題組的小題一起送出） |
-| 004 結果與匯出 | 依 `source` 重新讀表，比對 `numberCell`、`answerCell` 與 `originalValue`（Q11）；寫入 `answerCell`：`labelCell` 與 `answerCell` 相同時寫成「標籤＋答案」，否則只寫答案、標籤格不動（Q7）；.xlsx 來源讀取 `storedFile` |
+| 004 結果與匯出 | 依 Google `source` 重新讀表，比對 `numberCell`、`answerCell` 與 `originalValue`（Q11）；寫入 `answerCell`：`labelCell` 與 `answerCell` 相同時寫成「標籤＋答案」，否則只寫答案、標籤格不動（Q7）。E4-4 `.xlsx` 下載延期 |

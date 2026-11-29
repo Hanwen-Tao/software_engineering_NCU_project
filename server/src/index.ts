@@ -36,7 +36,7 @@ httpServer.listen(config.port, config.host, () => {
   console.log(
     google.status.enabled
       ? `Google 試算表匯入：已啟用，請把試算表共用給 ${google.status.serviceAccountEmail}`
-      : `Google 試算表匯入：停用（${google.status.reason}），仍可上傳 .xlsx`,
+      : `Google 試算表匯入：停用（${google.status.reason}）`,
   );
   console.log(`已讀回 ${loadReport.loaded} 個活動。`);
   if (loadReport.skippedFiles.length > 0) {

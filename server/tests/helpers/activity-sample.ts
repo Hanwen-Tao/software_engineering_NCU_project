@@ -18,7 +18,7 @@ export function sampleActivity(overrides: Partial<Activity> = {}): Activity {
     groups: [1, 2, 3, 4].map((order) => ({ id: `g${order}`, order, name: `第 ${order} 組` })),
     rounds: [{ id: 'r1', order: 1, questionNumbers: set.questions.map((question) => question.number) }],
     questionSet: { id: set.id, name: set.name, importedAt: set.importedAt, source: set.source, layout: set.layout, questions: set.questions },
-    sourceFile: `${SAMPLE_ACTIVITY_ID}.source.xlsx`,
+    sourceFile: null,
     ...overrides,
   };
 }

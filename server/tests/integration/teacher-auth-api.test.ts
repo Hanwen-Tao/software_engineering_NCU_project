@@ -1,4 +1,4 @@
-import { TeacherSessionResponseSchema, XLSX_CONTENT_TYPE } from '@buzzer/shared';
+import { TeacherSessionResponseSchema } from '@buzzer/shared';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp } from '../helpers/test-app';
@@ -12,7 +12,6 @@ const TEACHER_ROUTES: { method: 'get' | 'post' | 'put' | 'delete'; path: string 
   { method: 'get', path: '/api/teacher/session' },
   { method: 'get', path: '/api/teacher/imports/capabilities' },
   { method: 'post', path: '/api/teacher/imports/google' },
-  { method: 'post', path: '/api/teacher/imports/xlsx?fileName=a.xlsx' },
   { method: 'put', path: `/api/teacher/imports/${SOME_ID}/selected-sheet` },
   { method: 'delete', path: `/api/teacher/imports/${SOME_ID}` },
   { method: 'post', path: '/api/teacher/question-sets' },
@@ -80,9 +79,7 @@ describe('老師 PIN 與老師憑證（002 contracts/http-api.md、FR-001～FR-0
       if (header !== null) {
         req = req.set('Authorization', header === 'TOKEN' ? testApp.teacherToken() : header);
       }
-      if (path.includes('imports/xlsx')) {
-        req = req.set('Content-Type', XLSX_CONTENT_TYPE).send(Buffer.from('504b0304', 'hex'));
-      } else if (method === 'post' || method === 'put') {
+      if (method === 'post' || method === 'put') {
         req = req.send({});
       }
       const res = await req;

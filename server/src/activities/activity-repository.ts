@@ -13,6 +13,4 @@ export interface ActivityRepository {
   loadAll(): Promise<LoadedActivities>;
   /** 保存整個活動（覆蓋舊版本）；寫入完成後才回傳。 */
   save(activity: Activity): Promise<void>;
-  /** 保存題目集原始 .xlsx 的副本，回傳檔名（記在 `Activity.sourceFile`）。 */
-  saveSourceFile(activityId: string, data: Buffer): Promise<string>;
 }

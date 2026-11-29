@@ -2,12 +2,12 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Activity, ActivitySchema } from '@buzzer/shared';
 import type { Logger } from '../logger';
-import { JsonFileError, isNotFound, readJsonFile, writeFileAtomic, writeJsonAtomic } from '../storage/json-file';
+import { JsonFileError, isNotFound, readJsonFile, writeJsonAtomic } from '../storage/json-file';
 import type { ActivityRepository, LoadedActivities } from './activity-repository';
 
 /**
- * 以 JSON 檔保存活動（002 research R-08、約定 4）：`<DATA_DIR>/activities/<id>.json`，
- * 題目集原始檔的副本為 `<id>.source.xlsx`。讀取時以 `ActivitySchema` 驗證，損毀的檔案略過並記錄 log。
+ * 以 JSON 檔保存活動（002 research R-08、約定 4）：`<DATA_DIR>/activities/<id>.json`。
+ * 共同需求基準 v0.7 將 E4-4 `.xlsx` 備援延期，不再保存題目集原始檔的副本。讀取時以 `ActivitySchema` 驗證，損毀的檔案略過並記錄 log。
  */
 export class JsonFileActivityRepository implements ActivityRepository {
   private readonly dir: string;
@@ -40,13 +40,6 @@ export class JsonFileActivityRepository implements ActivityRepository {
   async save(activity: Activity): Promise<void> {
     await mkdir(this.dir, { recursive: true });
     await writeJsonAtomic(join(this.dir, `${activity.id}.json`), activity);
-  }
-
-  async saveSourceFile(activityId: string, data: Buffer): Promise<string> {
-    await mkdir(this.dir, { recursive: true });
-    const fileName = `${activityId}.source.xlsx`;
-    await writeFileAtomic(join(this.dir, fileName), data);
-    return fileName;
   }
 
   private async read(id: string): Promise<Activity | null> {
