@@ -1,0 +1,92 @@
+@startuml 003-buzz-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 003 搶答作答與判定：組件圖（邏輯組件）
+
+actor "學生" as Student
+actor "老師" as Teacher
+
+package "學生畫面" {
+  [作答頁\n（題號、輸入框、送出、本組已送出）] as AnswerPage
+}
+
+package "老師畫面" {
+  [作答矩陣\n（題 × 組：是否送出、順位、答案、成功組）] as MatrixPage
+  [「顯示題目敘述」開關] as TextToggle
+}
+
+package "伺服器" {
+  [提交管線\n（重送辨識 → 給序號 → 判斷結果 → 附加紀錄）] as Pipeline
+  [提交驗證\n（階段、題號、本組已送出、答案數量、題組完整、空白、200 字）] as Validator
+  [答案正規化] as Normalizer
+  [序號產生器\n（活動內遞增）] as Sequencer
+  [事件紀錄\n（只增不改，逐行附加）] as EventLog
+  [判定器] as Judge
+  interface "排名規則" as RankingRule
+  [純速度規則] as SpeedRule
+  [可見性過濾\n（老師版、各組版、大螢幕版）] as Visibility
+}
+
+package "002 子功能" #EEF5FF {
+  [活動服務\n（依序佇列：檢查 → 保存 → 廣播）] as ActivityService
+  [即時通道\n（老師、各組、大螢幕分開廣播）] as Channel
+  [活動儲存庫] as ActivityRepo
+}
+
+database "本機資料\n（活動、事件紀錄）" as LocalData
+
+package "後續子功能（本子功能只預留位置）" #EEEEEE {
+  [均分上限規則（005）] as CapRule
+  [結果與匯出（004）] as Results
+  [判錯遞補（006）] as Judging
+}
+
+Student --> AnswerPage
+Teacher --> MatrixPage
+Teacher --> TextToggle
+
+AnswerPage --> Channel : 送出答案（附提交編號）
+TextToggle --> Channel : 切換顯示設定
+Channel --> ActivityService : 切換題目敘述（只接受老師連線；\n保存切換紀錄後廣播給所有人）
+Channel --> Pipeline : 提交（只接受學生連線）
+Pipeline --> ActivityService : 在該活動的佇列內處理\n（與階段切換共用）
+Pipeline --> Validator
+Validator --> Normalizer : 檢查前先正規化
+Validator --> ActivityService : 是否「搶答中」
+Pipeline --> Sequencer
+Pipeline --> EventLog : 附加（接受或拒收）
+EventLog --> ActivityRepo : 逐行附加並寫入磁碟\n（活動檔另存）
+ActivityRepo --> LocalData
+SpeedRule ..|> RankingRule
+CapRule ..|> RankingRule
+Judge --> EventLog : 讀取
+Judge --> RankingRule
+ActivityService --> Visibility : 保存成功後廣播\n（被接受的提交：老師與該組）
+Visibility --> Judge : 老師版的順位與成功組
+Visibility --> Channel : 依角色產生資料
+Channel --> MatrixPage : 完整矩陣
+Channel --> AnswerPage : 只有本組的作答狀態
+
+Results ..> Judge : 結束後讀取結果
+Judging ..> EventLog : 判錯也寫進紀錄
+
+note right of Visibility
+  結束前，學生版只含本組的作答狀態；
+  不含別組的任何資料，也不含本組的順位、成敗與序號（R9、憲章原則三）。
+  別組送出時，其他組與大螢幕收不到任何訊息；
+  學生版的版本號只隨本組看得到的變化遞增。
+  大螢幕版不含任何答案（E4-3）。
+end note
+
+note bottom of Sequencer
+  先後只看伺服器給的序號，
+  不採用學生電腦的時間（R10、D4）。
+end note
+
+note bottom of LocalData
+  伺服器重新啟動後，事件紀錄與活動一起恢復，
+  判定結果不變（D12）。
+  最後一行寫到一半（寫入時當機）時截掉這一行；
+  中間有無效的行時略過該活動並列出檔名。
+end note
+@enduml

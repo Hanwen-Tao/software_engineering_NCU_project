@@ -1,0 +1,104 @@
+@startuml 004-export-component
+skinparam defaultFontName "Microsoft JhengHei"
+skinparam componentStyle rectangle
+title 004 結果與匯出：組件圖（邏輯組件）
+
+actor "老師" as Teacher
+actor "學生" as Student
+actor "大螢幕\n（教室投影）" as Screen
+
+package "老師畫面" {
+  [結果頁\n（成功組、答案、全部順位）] as TeacherResult
+  [匯出預覽與確認\n（寫入格、目前內容、覆蓋提示）] as ExportPage
+  [還原預覽與確認] as RestorePage
+  [下載 CSV] as Download
+}
+
+package "學生畫面" {
+  [結果畫面\n（成功組與答案、其他組只顯示順位）] as StudentResult
+}
+
+package "大螢幕畫面" {
+  [搶答中：每題已送出組數\n已結束：與學生結果畫面相同] as ScreenResult
+}
+
+package "伺服器" {
+  [結果服務\n（讀取判定結果，不另外保存）] as ResultService
+  [匯出服務\n（比對 → 預覽 → 備份 → 寫入）] as ExportService
+  [定位比對\n（先把系統寫過的格子換回原值，\n再用 001 的解析器重新定位）] as Relocate
+  [寫回計畫產生器\n（只含作答格；標籤格不動）] as PlanBuilder
+  interface "回寫目標" as WriteTarget
+  [Google 試算表回寫] as SheetsTarget
+  [匯出備份\n（第一次匯出前的原值、最後一次寫入的內容）] as Backup
+  [預覽計畫暫存\n（10 分鐘、用過即刪）] as PlanStore
+  [CSV 產生器\n（Excel 直接開啟不亂碼）] as CsvExport
+}
+
+package "001 子功能" #EEF5FF {
+  [Guided Notes 解析器] as Parser
+  [題目集\n（作答格、標籤格、試算表與工作表代碼）] as QuestionSet
+}
+
+package "002、003 子功能" #EEF5FF {
+  [即時通道與快照] as Channel
+  [判定器與排名規則] as Judge
+  [事件紀錄] as EventLog
+}
+
+package "005 子功能" #EEF5FF {
+  [均分上限\n最終順位與說明] as Fairness
+}
+
+database "本機資料\n（活動、事件紀錄、匯出備份）" as LocalData
+cloud "原 Google 試算表" as Sheet
+
+Teacher --> TeacherResult
+Teacher --> ExportPage
+Teacher --> RestorePage
+Teacher --> Download
+Student --> StudentResult
+Screen --> ScreenResult
+
+ResultService --> Judge : 每題順位與成功組
+Judge --> EventLog
+Fairness ..> Judge : 替換排名規則
+ResultService --> Channel : 結果與已送出組數\n（學生與大螢幕版不含非成功組的答案）
+Channel --> TeacherResult
+Channel --> StudentResult
+Channel --> ScreenResult
+
+ExportPage --> ExportService : 匯出、確認
+RestorePage --> ExportService : 還原預覽、確認還原\n（標出匯出後被修改的格子）
+ExportService --> Relocate : 重新讀取並比對（Q11）
+Relocate --> Parser
+Relocate --> QuestionSet : 匯入時的位置
+ExportService --> PlanBuilder
+PlanBuilder --> ResultService : 成功組答案
+PlanBuilder --> QuestionSet : 作答格
+ExportService --> Backup : 寫入前備份（Q12）
+ExportService --> PlanStore : 預覽 → 確認
+Relocate --> Backup : 系統寫過的格子
+ExportService --> WriteTarget : 一次寫入
+SheetsTarget ..|> WriteTarget
+SheetsTarget --> Sheet
+Backup --> LocalData
+
+Download --> CsvExport
+CsvExport --> ResultService
+
+note right of PlanBuilder
+  寫入位置只來自 001 記錄的作答格（憲章原則四）；
+  題組的「（n）」標籤格不動，標籤格就是作答格時
+  才寫成「（n）答案」（Q7）；沒有成功組不寫（Q13）。
+end note
+
+note bottom of Download
+  E4-4 .xlsx 備援依共同需求基準 v0.7 延期；
+  .xlsx 題目集只提供結果頁與 CSV。
+end note
+
+note bottom of ScreenResult
+  搶答中只送每題已送出組數，
+  不送答案與組名（E4-3、R9）。
+end note
+@enduml

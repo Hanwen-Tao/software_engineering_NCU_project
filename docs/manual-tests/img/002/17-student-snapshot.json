@@ -1,0 +1,81 @@
+{
+  "activityId": "cce81646-4c31-43ec-a64a-e3bad1547adf",
+  "code": "56ZY3S",
+  "name": "活動測試 0730 B",
+  "phase": "running",
+  "groups": [
+    {
+      "id": "g1",
+      "order": 1,
+      "name": "第 1 組"
+    },
+    {
+      "id": "g2",
+      "order": 2,
+      "name": "第 2 組"
+    },
+    {
+      "id": "g3",
+      "order": 3,
+      "name": "第 3 組"
+    },
+    {
+      "id": "g4",
+      "order": 4,
+      "name": "第 4 組"
+    }
+  ],
+  "round": {
+    "id": "r1",
+    "questions": [
+      {
+        "number": 1,
+        "type": "group",
+        "subQuestionCount": 2,
+        "subQuestionLabels": [
+          "（1）",
+          "（2）"
+        ]
+      },
+      {
+        "number": 2,
+        "type": "group",
+        "subQuestionCount": 2,
+        "subQuestionLabels": [
+          "（1）",
+          "（2）"
+        ]
+      },
+      {
+        "number": 3,
+        "type": "single",
+        "subQuestionCount": 1,
+        "subQuestionLabels": [
+          null
+        ]
+      },
+      {
+        "number": 4,
+        "type": "single",
+        "subQuestionCount": 1,
+        "subQuestionLabels": [
+          null
+        ]
+      }
+    ]
+  },
+  "rankingRule": {
+    "id": "speed",
+    "cap": null
+  },
+  "revision": 2,
+  "serverTime": "2026-11-29T07:30:22.821Z",
+  "myGroup": {
+    "id": "g1",
+    "name": "第 1 組"
+  },
+  "myAnswers": [],
+  "showQuestionText": false,
+  "questionTexts": null,
+  "results": null
+}
