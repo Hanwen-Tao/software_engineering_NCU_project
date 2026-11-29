@@ -55,9 +55,10 @@ describe('Activity schema（002 data-model）', () => {
     expect(ActivitySchema.safeParse(sampleActivity({ rounds: [{ id: 'r1', order: 1, questionNumbers: [1, 3] }] })).success).toBe(false);
   });
 
-  it('切換紀錄的發出者目前只有老師頁面', () => {
+  it('切換紀錄的發出者是老師頁面，或 006 的時間到', () => {
     expect(PhaseTransitionSchema.safeParse(started).success).toBe(true);
-    expect(PhaseTransitionSchema.safeParse({ ...started, by: { kind: 'system', reason: 'timer' } }).success).toBe(false);
+    expect(PhaseTransitionSchema.safeParse({ ...started, by: { kind: 'system', reason: 'timer' } }).success).toBe(true);
+    expect(PhaseTransitionSchema.safeParse({ ...started, by: { kind: 'system', reason: 'other' } }).success).toBe(false);
   });
 
   it('活動摘要與階段名稱', () => {

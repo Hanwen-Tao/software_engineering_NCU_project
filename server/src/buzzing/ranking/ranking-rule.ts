@@ -26,6 +26,8 @@ export interface RankingEntry {
   success: boolean;
   /** 跳過或遞補的原因；沒有時為 `null`（005 FR-011）。 */
   note: RankingNote | null;
+  /** 006：老師判錯時才有。 */
+  judgedWrong?: true;
 }
 
 export interface QuestionRanking {

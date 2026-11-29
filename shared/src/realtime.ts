@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ActivityCodeSchema, GroupIdSchema, PhaseSchema, PhaseTransitionSchema } from './activity';
 import { ApiErrorCodeSchema } from './api/errors';
 import type { SetQuestionTextRequest, SubmitAnswerRequest } from './buzzing';
+import { type ExtendTimerRequest, type JudgeRequest, TimerViewSchema } from './judging-timer';
 import { RankingRuleIdSchema, type SetRankingRuleRequest } from './fairness';
 import { QuestionTypeSchema } from './guided-notes';
 import { PublicQuestionResultSchema, SubmittedCountSchema } from './results';
@@ -18,7 +19,12 @@ export const TeacherWatchRequestSchema = z.object({ activityId: z.string().min(1
 export type TeacherWatchRequest = z.infer<typeof TeacherWatchRequestSchema>;
 
 /** 老師只能要求前進到搶答中或已結束；`'preparing'` 不是合法的目標（FR-020）。 */
-export const ChangePhaseRequestSchema = z.object({ activityId: z.string().min(1).max(64), to: z.enum(['running', 'ended']) });
+export const ChangePhaseRequestSchema = z.object({
+  activityId: z.string().min(1).max(64),
+  to: z.enum(['running', 'ended']),
+  /** 006：只有「開始」可以帶；不帶就是不限時（contracts/realtime.md）。 */
+  timeLimitSeconds: z.number().int().optional(),
+});
 export type ChangePhaseRequest = z.infer<typeof ChangePhaseRequestSchema>;
 
 /** 分頁代碼：16 個隨機位元組的十六進位字串（002 research R-02）。 */
@@ -97,6 +103,8 @@ const publicShape = {
   revision: z.number().int().positive(),
   /** 產生快照時的伺服器時間（006 用來計算時間差）。 */
   serverTime: z.iso.datetime(),
+  /** 006：有時限時的結束時間點與總時限；不限時沒有這個欄位（research R-08）。 */
+  timer: TimerViewSchema.optional(),
 };
 
 export const PresenceSchema = z.object({
@@ -143,6 +151,8 @@ export const TeacherAnswerEntrySchema = z.object({
   /** 正規化後的答案，依小題順序。 */
   answers: z.array(z.string()),
   submittedAt: z.iso.datetime(),
+  /** 006：老師判錯時才有。 */
+  judgedWrong: z.literal(true).optional(),
 });
 export type TeacherAnswerEntry = z.infer<typeof TeacherAnswerEntrySchema>;
 
@@ -234,6 +244,10 @@ export interface ClientToServerEvents {
   'teacher:set-question-text': (request: SetQuestionTextRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
   /** 005：老師在「準備中」更改排名規則（contracts/realtime.md）。 */
   'teacher:set-ranking-rule': (request: SetRankingRuleRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
+  /** 006：已結束後判錯或取消判錯（contracts/realtime.md）。 */
+  'teacher:judge': (request: JudgeRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
+  /** 006：倒數中延長時限。 */
+  'teacher:extend-timer': (request: ExtendTimerRequest, ack: AckCallback<{ snapshot: TeacherSnapshot }>) => void;
 }
 
 /** 伺服器送給畫面的事件，依角色分成不同名稱，只送到各自的房間（002 research R-03）。 */

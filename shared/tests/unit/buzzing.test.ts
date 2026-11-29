@@ -63,10 +63,11 @@ describe('事件紀錄（003 data-model）', () => {
     expect(ActivityEventSchema.safeParse(rejected).success).toBe(true);
   });
 
-  it('拒收原因恰好是 data-model 的 8 種', () => {
+  it('拒收原因恰好是 data-model 的 8 種，加上 006 的時間到', () => {
     expect(RejectReasonSchema.options).toEqual([
       'SUBMISSION_NOT_OPEN',
       'SUBMISSION_CLOSED',
+      'TIME_UP',
       'QUESTION_NOT_IN_ROUND',
       'ALREADY_SUBMITTED',
       'ANSWER_COUNT_MISMATCH',

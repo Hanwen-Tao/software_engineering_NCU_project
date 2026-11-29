@@ -146,8 +146,9 @@ describe('均分上限規則（005 FR-005～FR-008、research R-03、spec US2）
   });
 
   it('rankingRuleFor 依活動保存的規則選擇', () => {
-    expect(rankingRuleFor(activityInPhase('running', { rankingRule: 'cap' }))).toBe(capRule);
-    expect(rankingRuleFor(activityInPhase('running'))).toBe(speedRule);
+    // 006 起包上判錯：規則代碼相同，沒有判錯時結果與原規則相同。
+    expect(rankingRuleFor(activityInPhase('running', { rankingRule: 'cap' })).id).toBe(capRule.id);
+    expect(rankingRuleFor(activityInPhase('running')).id).toBe(speedRule.id);
   });
 });
 

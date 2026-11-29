@@ -4,6 +4,7 @@ export * from './buzzing';
 export * from './cell-ref';
 export * from './fairness';
 export * from './guided-notes';
+export * from './judging-timer';
 export * from './question-set';
 export * from './realtime';
 export * from './results';

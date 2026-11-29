@@ -31,6 +31,8 @@ export interface ResultEntry {
   /** 正規化後的答案，依小題順序。 */
   answers: string[];
   submittedAt: string;
+  /** 006：老師判錯時才有。 */
+  judgedWrong?: true;
 }
 
 export interface QuestionResult {
@@ -66,6 +68,7 @@ export function questionResults(state: ActivityState): QuestionResult[] {
         note: entry.note === null ? null : describeRankingNote(entry.note, groupName),
         answers: event.answers.map((answer) => answer.normalized),
         submittedAt: event.receivedAt,
+        ...(entry.judgedWrong === true ? { judgedWrong: true as const } : {}),
       };
     });
     return {
@@ -83,7 +86,8 @@ export function publicResults(state: ActivityState): PublicQuestionResult[] | nu
   return questionResults(state).map((result) => ({
     questionNumber: result.question.number,
     winner: result.winner === null ? null : { groupId: result.winner.groupId, answers: result.winner.answers },
-    ranking: result.entries.map((entry) => ({ groupId: entry.groupId, position: entry.position })),
+    // 006：被判錯的組只多一個標示，仍然沒有答案（FR-004、004 FR-002）。
+    ranking: result.entries.map((entry) => ({ groupId: entry.groupId, position: entry.position, ...(entry.judgedWrong === true ? { judgedWrong: true as const } : {}) })),
     noWinnerNote: result.noWinnerNote,
   }));
 }

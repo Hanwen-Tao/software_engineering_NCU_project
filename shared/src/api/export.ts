@@ -26,6 +26,8 @@ export const ExportStatusSchema = z.object({
   sheetName: z.string().nullable(),
   canRestore: z.boolean(),
   history: z.array(ExportHistoryEntrySchema),
+  /** 006：最後一次匯出之後有判錯或取消判錯時才有（FR-010）。 */
+  resultsChangedSinceExport: z.literal(true).optional(),
 });
 export type ExportStatus = z.infer<typeof ExportStatusSchema>;
 export const ExportStatusResponseSchema = z.object({ status: ExportStatusSchema });

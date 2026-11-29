@@ -211,7 +211,7 @@ describe('API 型別', () => {
       INTERNAL_ERROR: 500,
     });
     // 001 的 13 個、002 的 12 個、003 的 10 個、005 的 1 個、004 的 7 個。
-    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(43);
+    expect(Object.keys(API_ERROR_STATUS)).toHaveLength(51);
     expect(API_ERROR_STATUS.RANKING_RULE_LOCKED).toBe(409);
     expect(API_ERROR_STATUS.EXPORT_PERMISSION_DENIED).toBe(403);
     expect(API_ERROR_STATUS.EXPORT_PLAN_NOT_FOUND).toBe(404);

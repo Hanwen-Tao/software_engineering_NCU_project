@@ -53,11 +53,54 @@ export const RoundSchema = z.object({
 });
 export type Round = z.infer<typeof RoundSchema>;
 
-/** 由誰發出階段切換：002 只有老師頁面；006 會加入 `{ kind: 'system', reason: 'timer' }`。 */
-export const TransitionBySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('teacher'), teacherSessionId: z.uuid() }),
-]);
+/** 老師頁面發出的操作。 */
+export const TeacherBySchema = z.object({ kind: z.literal('teacher'), teacherSessionId: z.uuid() });
+export type TeacherBy = z.infer<typeof TeacherBySchema>;
+
+/** 由誰發出階段切換：老師頁面，或 006 的時間到由伺服器自動結束。 */
+export const TransitionBySchema = z.discriminatedUnion('kind', [TeacherBySchema, z.object({ kind: z.literal('system'), reason: z.literal('timer') })]);
 export type TransitionBy = z.infer<typeof TransitionBySchema>;
+
+/** 006 的時限（E4-2、FR-012）：以 30 秒為單位，30 秒～60 分鐘；延長後的總時限也不超過 60 分鐘（FR-019）。 */
+export const TIME_LIMIT_STEP_SECONDS = 30;
+export const TIME_LIMIT_MIN_SECONDS = 30;
+export const TIME_LIMIT_MAX_SECONDS = 3600;
+
+/** 一次延長（006 data-model「Timer」）。 */
+export const TimerExtensionSchema = z.object({
+  /** 伺服器時間。 */
+  at: z.iso.datetime(),
+  addSeconds: z.number().int().positive().multipleOf(TIME_LIMIT_STEP_SECONDS),
+  by: TeacherBySchema,
+});
+export type TimerExtension = z.infer<typeof TimerExtensionSchema>;
+
+/**
+ * 活動的時限（006 data-model「Timer」、research R-04）：在「開始」那一次保存時寫入；不限時的活動沒有這個欄位。
+ * `endsAt` = `startedAt` + `limitSeconds` + 所有延長，以伺服器時間記錄。
+ */
+export const TimerSchema = z
+  .object({
+    limitSeconds: z.number().int().min(TIME_LIMIT_MIN_SECONDS).max(TIME_LIMIT_MAX_SECONDS).multipleOf(TIME_LIMIT_STEP_SECONDS),
+    startedAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    extensions: z.array(TimerExtensionSchema),
+  })
+  .superRefine((timer, ctx) => {
+    const total = timer.limitSeconds + timer.extensions.reduce((sum, extension) => sum + extension.addSeconds, 0);
+    if (Date.parse(timer.endsAt) - Date.parse(timer.startedAt) !== total * 1000) {
+      ctx.addIssue({ code: 'custom', message: '結束時間點必須等於開始時間加上時限與延長', path: ['endsAt'] });
+    }
+    if (total > TIME_LIMIT_MAX_SECONDS) {
+      ctx.addIssue({ code: 'custom', message: '總時限不能超過 60 分鐘', path: ['extensions'] });
+    }
+    let previous = timer.startedAt;
+    timer.extensions.forEach((extension, index) => {
+      if (extension.at < previous) ctx.addIssue({ code: 'custom', message: '延長紀錄必須依時間排序', path: ['extensions', index, 'at'] });
+      previous = extension.at;
+    });
+  });
+export type Timer = z.infer<typeof TimerSchema>;
 
 export const PhaseTransitionSchema = z.object({
   from: PhaseSchema,
@@ -144,6 +187,8 @@ const ActivityObjectSchema = z
     rankingRule: RankingRuleIdSchema,
     /** 「準備中」更改規則的紀錄，依時間排序（005）。 */
     rankingRuleChanges: z.array(RankingRuleChangeSchema),
+    /** 006：開始時設定的時限；不限時（含 002～005 的活動）沒有這個欄位，所以不升版（research R-04）。 */
+    timer: TimerSchema.optional(),
   })
   .superRefine((activity, ctx) => {
     let expected: Phase = 'preparing';
@@ -218,6 +263,10 @@ const ActivityObjectSchema = z
       }
       previousChangeAt = change.at;
     });
+    // 時限在「開始」時寫入，開始時間等於第一筆切換紀錄（006 data-model）。
+    if (activity.timer !== undefined && activity.timer.startedAt !== startedAt) {
+      ctx.addIssue({ code: 'custom', message: '時限的開始時間必須等於「開始」的時間', path: ['timer', 'startedAt'] });
+    }
     const lastChange = activity.rankingRuleChanges.at(-1);
     if (lastChange !== undefined && lastChange.to !== activity.rankingRule) {
       ctx.addIssue({ code: 'custom', message: '目前的規則和最後一筆更改紀錄不一致', path: ['rankingRule'] });

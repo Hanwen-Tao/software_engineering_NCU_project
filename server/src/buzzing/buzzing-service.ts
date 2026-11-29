@@ -70,6 +70,7 @@ export class BuzzingService {
       groupId: member.groupId,
       questionNumber: request.questionNumber,
       answers: request.answers,
+      receivedAt,
     });
     const event: SubmissionEvent = {
       kind: 'submission',
@@ -150,6 +151,8 @@ function rejectionText(rejection: Rejection): { message: string; hint: string } 
       return BUZZING_MESSAGES.submissionNotOpen;
     case 'SUBMISSION_CLOSED':
       return BUZZING_MESSAGES.submissionClosed;
+    case 'TIME_UP':
+      return BUZZING_MESSAGES.timeUp;
     case 'QUESTION_NOT_IN_ROUND':
       return BUZZING_MESSAGES.questionNotInRound;
     case 'ALREADY_SUBMITTED':

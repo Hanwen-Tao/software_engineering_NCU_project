@@ -17,6 +17,11 @@ export const BUZZING_MESSAGES = {
     message: '搶答已結束，不能再送出。',
     hint: '結果會由老師公布。',
   },
+  /** 006：收到時間晚於或等於結束時間點（FR-014）。 */
+  timeUp: {
+    message: '時間到，搶答已結束。',
+    hint: '結果會由老師公布。',
+  },
   questionNotInRound: {
     message: '這一題不在本次搶答中。',
     hint: '請重新整理頁面，從列出的題目中作答。',

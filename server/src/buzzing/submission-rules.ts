@@ -27,11 +27,13 @@ export interface SubmissionInput {
   questionNumber: number;
   /** 送出時的原文，依小題順序。 */
   answers: readonly string[];
+  /** 伺服器收到的時間（006 FR-014）；沒有帶時不檢查時限（003 的單元測試）。 */
+  receivedAt?: Date;
 }
 
 /** 拒收的原因與回覆的 `details`（contracts/realtime.md `student:submit` 的失敗表）。 */
 export type Rejection =
-  | { reason: 'SUBMISSION_NOT_OPEN' | 'SUBMISSION_CLOSED' | 'ANSWER_EMPTY'; details: null }
+  | { reason: 'SUBMISSION_NOT_OPEN' | 'SUBMISSION_CLOSED' | 'TIME_UP' | 'ANSWER_EMPTY'; details: null }
   | { reason: 'QUESTION_NOT_IN_ROUND'; details: { questionNumber: number } }
   | { reason: 'ALREADY_SUBMITTED'; details: { answer: MyAnswer } }
   | { reason: 'ANSWER_COUNT_MISMATCH'; details: { expected: number; actual: number } }
@@ -54,9 +56,11 @@ export function decideSubmission(input: SubmissionInput): SubmissionDecision {
   return { outcome: { kind: 'rejected', reason }, answers, rejection: describeRejection(reason, input) };
 }
 
-function rejectReason({ activity, events, groupId, questionNumber, answers }: SubmissionInput): RejectReason | null {
+function rejectReason({ activity, events, groupId, questionNumber, answers, receivedAt }: SubmissionInput): RejectReason | null {
   if (activity.phase === 'preparing') return 'SUBMISSION_NOT_OPEN';
   if (activity.phase === 'ended') return 'SUBMISSION_CLOSED';
+  // 006：自動結束的切換還沒處理時，晚於或等於結束時間點收到的提交也拒收（FR-014、research R-07）。
+  if (activity.timer !== undefined && receivedAt !== undefined && receivedAt.getTime() >= Date.parse(activity.timer.endsAt)) return 'TIME_UP';
   const question = roundQuestion(activity, questionNumber);
   if (question === null) return 'QUESTION_NOT_IN_ROUND';
   if (acceptedSubmission(events, groupId, questionNumber) !== null) return 'ALREADY_SUBMITTED';
@@ -81,6 +85,7 @@ export function describeRejection(reason: RejectReason, input: SubmissionInput):
   switch (reason) {
     case 'SUBMISSION_NOT_OPEN':
     case 'SUBMISSION_CLOSED':
+    case 'TIME_UP':
     case 'ANSWER_EMPTY':
       return { reason, details: null };
     case 'QUESTION_NOT_IN_ROUND':

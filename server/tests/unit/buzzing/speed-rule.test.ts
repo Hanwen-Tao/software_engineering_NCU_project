@@ -72,6 +72,7 @@ describe('純速度規則（003 research R-06、FR-013～FR-015）', () => {
 
   it('rankingRuleFor(activity)：活動的規則是純速度時回傳純速度規則', () => {
     expect(rankingRuleFor(activity).id).toBe('speed');
-    expect(rankingRuleFor(activityInPhase('ended'))).toBe(speedRule);
+    // 006 起包上判錯，規則代碼相同。
+    expect(rankingRuleFor(activityInPhase('ended')).id).toBe(speedRule.id);
   });
 });

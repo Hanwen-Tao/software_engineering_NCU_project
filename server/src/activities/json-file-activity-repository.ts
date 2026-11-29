@@ -110,13 +110,21 @@ export class JsonFileActivityRepository implements ActivityRepository {
   }
 }
 
-/** 事件紀錄的驗證規則（003 data-model）；回傳可以寫進 log 的說明（不含答案），沒有問題時回傳 `null`。 */
+/**
+ * 事件紀錄的驗證規則（003 data-model；006 的判錯事件另外檢查題號在本回合）；回傳可以寫進 log 的說明（不含答案），
+ * 沒有問題時回傳 `null`。
+ */
 function findEventProblem(activity: Activity, events: readonly ActivityEvent[]): string | null {
   const groupIds = new Set(activity.groups.map((group) => group.id));
+  const roundNumbers = new Set(activity.rounds.flatMap((round) => round.questionNumbers));
   const submissionIds = new Set<string>();
   for (const [index, event] of events.entries()) {
     if (event.seq !== index + 1) return `第 ${index + 1} 筆的序號是 ${event.seq}，應該是 ${index + 1}`;
     if (!groupIds.has(event.groupId)) return `序號 ${event.seq} 的組別 ${event.groupId} 不在活動中`;
+    if (event.kind === 'judgment') {
+      if (!roundNumbers.has(event.questionNumber)) return `序號 ${event.seq} 的判錯題號 ${event.questionNumber} 不在本回合`;
+      continue;
+    }
     if (submissionIds.has(event.submissionId)) return `序號 ${event.seq} 的提交編號重複`;
     submissionIds.add(event.submissionId);
   }

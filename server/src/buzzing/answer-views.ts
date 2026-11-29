@@ -85,6 +85,8 @@ export function teacherAnswers(state: ActivityState): TeacherQuestionAnswers[] {
         seq: entry.seq,
         answers: event.answers.map((answer) => answer.normalized),
         submittedAt: event.receivedAt,
+        // 006：被判錯時才加上，沒有判錯時矩陣與 003～005 相同。
+        ...(entry.judgedWrong === true ? { judgedWrong: true as const } : {}),
       };
     }),
   }));

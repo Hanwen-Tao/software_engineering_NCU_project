@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { type Activity, type ActivityEvent, TeacherSnapshotSchema } from '@buzzer/shared';
+import type { SubmissionEvent } from '@buzzer/shared';
 import { describe, expect, it } from 'vitest';
 import { ActivityService } from '../../../src/activities/activity-service';
 import { BuzzingService, type StudentMember } from '../../../src/buzzing/buzzing-service';
@@ -78,7 +79,7 @@ describe('BuzzingService.submit（003 research R-02～R-05）', () => {
     expect(error.toBody()).toEqual({
       error: { code: 'GROUP_INCOMPLETE', message: '（2）還沒填。', hint: '全部小題都填好才能一起送出。', details: { missing: ['（2）'] } },
     });
-    expect(repository.appends.map((append) => append.event.outcome)).toEqual([{ kind: 'rejected', reason: 'GROUP_INCOMPLETE' }]);
+    expect(repository.appends.map((append) => (append.event as SubmissionEvent).outcome)).toEqual([{ kind: 'rejected', reason: 'GROUP_INCOMPLETE' }]);
     expect(broadcaster.records).toEqual([]);
   });
 
@@ -159,7 +160,7 @@ describe('BuzzingService.submit（003 research R-02～R-05）', () => {
       const { submit, repository } = await setup();
       await submit(3, ['0'], '1'.repeat(32));
       expect((await caught(submit(3, ['0'], '2'.repeat(32)))).code).toBe('ALREADY_SUBMITTED');
-      expect(repository.appends.map((append) => [append.event.seq, append.event.outcome.kind])).toEqual([
+      expect(repository.appends.map((append) => [append.event.seq, (append.event as SubmissionEvent).outcome.kind])).toEqual([
         [1, 'accepted'],
         [2, 'rejected'],
       ]);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { GroupIdSchema } from './activity';
+import { GroupIdSchema, TeacherBySchema } from './activity';
+import { JudgeActionSchema } from './judging-timer';
 import { ParticipantIdSchema } from './realtime';
 
 /**
@@ -25,6 +26,8 @@ export type SubmittedAnswer = z.infer<typeof SubmittedAnswerSchema>;
 export const RejectReasonSchema = z.enum([
   'SUBMISSION_NOT_OPEN',
   'SUBMISSION_CLOSED',
+  /** 006：收到時間晚於或等於結束時間點（FR-014）。 */
+  'TIME_UP',
   'QUESTION_NOT_IN_ROUND',
   'ALREADY_SUBMITTED',
   'ANSWER_COUNT_MISMATCH',
@@ -58,8 +61,21 @@ export const SubmissionEventSchema = z.strictObject({
 });
 export type SubmissionEvent = z.infer<typeof SubmissionEventSchema>;
 
-/** 事件紀錄的一行；目前只有提交（006 加入判錯事件）。 */
-export const ActivityEventSchema = z.discriminatedUnion('kind', [SubmissionEventSchema]);
+/** 判錯或取消判錯（006 data-model「JudgmentEvent」、FR-008）：與提交共用序號，只增不改。 */
+export const JudgmentEventSchema = z.strictObject({
+  kind: z.literal('judgment'),
+  seq: z.number().int().positive(),
+  /** 伺服器時間。 */
+  at: z.iso.datetime(),
+  questionNumber: z.number().int().positive(),
+  groupId: GroupIdSchema,
+  action: JudgeActionSchema,
+  by: TeacherBySchema,
+});
+export type JudgmentEvent = z.infer<typeof JudgmentEventSchema>;
+
+/** 事件紀錄的一行：提交（003）或判錯（006）。 */
+export const ActivityEventSchema = z.discriminatedUnion('kind', [SubmissionEventSchema, JudgmentEventSchema]);
 export type ActivityEvent = z.infer<typeof ActivityEventSchema>;
 
 // ── 用戶端 → 伺服器的事件內容 ───────────────────────────────────────────

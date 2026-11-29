@@ -41,14 +41,19 @@ export function describeRankingRule(rule: RankingRuleSummary): string {
  * - `skipped`：送出的組已達上限，這一筆被跳過；
  * - `substitute`：這一筆成功，但排在它前面的組（依序號）都因已達上限被跳過，所以是遞補。
  */
-export type RankingNote = { kind: 'skipped'; groupId: string; cap: number } | { kind: 'substitute'; skippedGroupIds: string[] };
+export type RankingNote =
+  | { kind: 'skipped'; groupId: string; cap: number }
+  | { kind: 'substitute'; skippedGroupIds: string[]; judgedWrongGroupIds?: string[] }
+  /** 006：老師判錯（FR-005）。 */
+  | { kind: 'judged-wrong' };
 
-/** 某題有被接受的提交、但送出的組都已達上限，所以沒有成功組（FR-008）；`groupIds` 依序號排列。 */
-export interface NoWinnerReason {
-  kind: 'all-skipped';
-  groupIds: string[];
-  cap: number;
-}
+/**
+ * 某題有被接受的提交、但沒有成功組的原因：送出的組都已達上限（005 FR-008，`groupIds` 依序號排列），
+ * 或 006 判錯後送出的組都被判錯或已達上限（FR-003）。
+ */
+export type NoWinnerReason =
+  | { kind: 'all-skipped'; groupIds: string[]; cap: number }
+  | { kind: 'excluded'; judgedWrongGroupIds: string[]; skippedGroupIds: string[]; cap: number | null };
 
 /** 由組別編號取得組名（老師建立活動時設定的名稱）；找不到時回傳 `undefined`，句子改用編號本身。 */
 export type GroupNameOf = (groupId: string) => string | undefined;
@@ -62,13 +67,24 @@ export function describeRankingNote(note: RankingNote, groupName: GroupNameOf): 
   switch (note.kind) {
     case 'skipped':
       return `${groupNames([note.groupId], groupName)}已達上限 ${note.cap} 題`;
-    case 'substitute':
-      return `遞補：${groupNames(note.skippedGroupIds, groupName)}已達上限`;
+    case 'substitute': {
+      const parts: string[] = [];
+      if (note.judgedWrongGroupIds !== undefined && note.judgedWrongGroupIds.length > 0) parts.push(`${groupNames(note.judgedWrongGroupIds, groupName)}被判錯`);
+      if (note.skippedGroupIds.length > 0) parts.push(`${groupNames(note.skippedGroupIds, groupName)}已達上限`);
+      return `遞補：${parts.join('；')}`;
+    }
+    case 'judged-wrong':
+      return '老師判錯';
   }
 }
 
 /** 「唯一送出的第 1 組已達上限 1 題」或「送出的第 1 組、第 2 組都已達上限 1 題」。 */
 export function describeNoWinnerReason(reason: NoWinnerReason, groupName: GroupNameOf): string {
+  if (reason.kind === 'excluded') {
+    const judged = groupNames(reason.judgedWrongGroupIds, groupName);
+    if (reason.skippedGroupIds.length === 0) return `所有送出的組都被判錯（${judged}）`;
+    return `送出的組都被判錯或已達上限：${judged}被判錯；${groupNames(reason.skippedGroupIds, groupName)}已達上限 ${reason.cap} 題`;
+  }
   const names = groupNames(reason.groupIds, groupName);
   return reason.groupIds.length === 1 ? `唯一送出的${names}已達上限 ${reason.cap} 題` : `送出的${names}都已達上限 ${reason.cap} 題`;
 }

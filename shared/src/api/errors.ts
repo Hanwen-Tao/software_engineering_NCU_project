@@ -53,6 +53,15 @@ export const API_ERROR_STATUS = {
   EXPORT_PLAN_NOT_FOUND: 404,
   EXPORT_WRITE_FAILED: 502,
   NOTHING_TO_RESTORE: 409,
+  // 006（contracts/realtime.md）。只出現在 Socket.IO 回覆，HTTP 狀態只用於分類。
+  TIME_UP: 409,
+  TIME_LIMIT_INVALID: 422,
+  TIMER_NOT_RUNNING: 409,
+  TIMER_NOT_SET: 409,
+  TIMER_EXTEND_TOO_LONG: 422,
+  JUDGE_NOT_ENDED: 409,
+  JUDGE_NOT_WINNER: 409,
+  JUDGE_NOT_JUDGED: 409,
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERROR_STATUS;

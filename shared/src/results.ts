@@ -12,7 +12,14 @@ export const PublicQuestionResultSchema = z
     /** 成功組與它正規化後的答案（依小題順序）；沒有成功組時為 `null`。 */
     winner: z.strictObject({ groupId: GroupIdSchema, answers: z.array(z.string()) }).nullable(),
     /** 所有被接受提交的組（含成功組），依原始順位；沒有答案。 */
-    ranking: z.array(z.strictObject({ groupId: GroupIdSchema, position: z.number().int().positive() })),
+    ranking: z.array(
+      z.strictObject({
+        groupId: GroupIdSchema,
+        position: z.number().int().positive(),
+        /** 006：老師判錯時才有（FR-004）。 */
+        judgedWrong: z.literal(true).optional(),
+      }),
+    ),
     /** 有提交但沒有成功組時的原因（005 的句子）；其他情況為 `null`。 */
     noWinnerNote: z.string().nullable(),
   })
