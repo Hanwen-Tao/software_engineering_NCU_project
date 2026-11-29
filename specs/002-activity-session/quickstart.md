@@ -88,7 +88,7 @@
 3. 再執行 `npm run dev`：10 秒內學生頁自動回到「搶答中」與第 2 組，大螢幕也恢復，不需要重新輸入代碼或選組。
 4. 老師頁面回到「輸入老師 PIN」（沒有設定 `TEACHER_PIN` 時，使用終端機顯示的新 PIN）；輸入後活動清單仍有三個活動，
    代碼、組別、階段都和重新啟動前相同。
-5. 檢查 `data/activities/`：每個活動一個 `.json` 檔；來源是 .xlsx 的活動另有 `.source.xlsx`。
+5. 檢查 `data/activities/`：每個活動一個 `.json` 檔（E4-4 延期，不再另存 `.source.xlsx`）。
 
 自動測試：`server/tests/integration/restart-recovery.test.ts`。
 

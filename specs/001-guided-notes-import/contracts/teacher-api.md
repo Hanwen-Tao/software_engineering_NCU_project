@@ -1,7 +1,7 @@
 # Contract：老師端匯入 API
 
 > 001 對外提供的 HTTP 介面。所有路徑都在 `/api/teacher` 之下，002 會在這個前綴加上老師 PIN 驗證（R1）。
-> 請求與回應都是 JSON（上傳 .xlsx 除外）。型別與 zod schema 定義在 `shared/src/api/import.ts`、
+> 請求與回應都是 JSON。產品匯入只支援 Google 試算表；E4-4 `.xlsx` 上傳／下載延期。型別與 zod schema 定義在 `shared/src/api/import.ts`、
 > `shared/src/question-set.ts`，欄位說明見 [data-model.md](../data-model.md)。
 
 ## 共通規則
@@ -24,13 +24,11 @@
 |---|---|---|---|
 | `VALIDATION_ERROR` | 400 | 請求內容格式不對（例如缺少欄位） | — |
 | `INVALID_URL` | 400 | 不是 Google 試算表網址；`hint` 附正確網址範例 | FR-017 |
-| `GOOGLE_DISABLED` | 409 | 伺服器沒有設定 Google 憑證；`hint` 說明設定方式並建議改用 .xlsx | FR-006 |
+| `GOOGLE_DISABLED` | 409 | 伺服器沒有設定 Google 憑證；`hint` 說明設定方式 | FR-006 |
 | `SPREADSHEET_NOT_ACCESSIBLE` | 403 | 沒有權限或試算表不存在；`details.serviceAccountEmail` | FR-017 |
 | `GOOGLE_TIMEOUT` | 504 | Google 超過 15 秒沒有回應 | spec 邊界情況 |
 | `GOOGLE_UNAVAILABLE` | 502 | Google 回傳其他錯誤 | — |
-| `FILE_TOO_LARGE` | 413 | 上傳檔案超過 5 MB | FR-003 |
-| `FILE_NOT_XLSX` | 415 | 不是 .xlsx（舊版 .xls 會提示另存為 .xlsx） | FR-003 |
-| `FILE_UNREADABLE` | 422 | .xlsx 損毀或無法解析 | FR-003、FR-017 |
+| `FILE_TOO_LARGE` | 413 | 通用請求本文超過伺服器限制（不是 `.xlsx` 上傳功能） | — |
 | `PREVIEW_NOT_FOUND` | 404 | 預覽不存在或已過期（30 分鐘） | research R-13 |
 | `PREVIEW_HAS_ERRORS` | 409 | 預覽的解析結果有錯誤，不能建立題目集 | FR-017 |
 | `SHEET_NOT_FOUND` | 404 | 預覽中沒有這個工作表 | FR-002 |
@@ -44,14 +42,13 @@
 
 ## GET /api/teacher/imports/capabilities
 
-匯入頁面開啟時呼叫，決定 Google 匯入是否可用（FR-006、User Story 3 情境 1）。
+匯入頁面開啟時呼叫，決定 Google 匯入是否可用（FR-006、User Story 1）。
 
 回應 `200`：
 
 ```json
 {
-  "google": { "enabled": true, "serviceAccountEmail": "quiz-import@example-project.iam.gserviceaccount.com" },
-  "xlsx": { "maxBytes": 5242880 }
+  "google": { "enabled": true, "serviceAccountEmail": "quiz-import@example-project.iam.gserviceaccount.com" }
 }
 ```
 
@@ -59,8 +56,7 @@ Google 無法使用時：
 
 ```json
 {
-  "google": { "enabled": false, "reason": "NO_CREDENTIALS", "message": "尚未設定 Google 服務帳號，目前無法從 Google 試算表匯入。", "hint": "請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS，或改用下方的 .xlsx 上傳。" },
-  "xlsx": { "maxBytes": 5242880 }
+  "google": { "enabled": false, "reason": "NO_CREDENTIALS", "message": "尚未設定 Google 服務帳號，目前無法從 Google 試算表匯入。", "hint": "請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS。" }
 }
 ```
 
@@ -98,19 +94,6 @@ Google 無法使用時：
 
 錯誤：`VALIDATION_ERROR`、`INVALID_URL`、`GOOGLE_DISABLED`、`SPREADSHEET_NOT_ACCESSIBLE`、`GOOGLE_TIMEOUT`、`GOOGLE_UNAVAILABLE`。
 
-## POST /api/teacher/imports/xlsx?fileName=<URL 編碼的檔名>
-
-上傳 .xlsx 並建立預覽（FR-003、User Story 3）。
-
-- 請求標頭：`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-  （伺服器不依賴這個值判斷類型，而是看檔頭，見 research R-15）。
-- 請求本文：檔案內容，最大 5 MB。
-- `fileName` 必填，用於預設名稱與保存的 `source.fileName`。
-
-回應 `200`：`ImportPreview`，其中 `source` 為 `{ "kind": "xlsx", "fileName": "T2-group.xlsx", "title": "T2-group" }`。
-
-錯誤：`VALIDATION_ERROR`、`FILE_TOO_LARGE`、`FILE_NOT_XLSX`、`FILE_UNREADABLE`。
-
 ## PUT /api/teacher/imports/{previewId}/selected-sheet
 
 改選工作表（User Story 1 情境 6）。以預覽的快照重新解析，不再連線讀取來源。
@@ -123,13 +106,13 @@ Google 無法使用時：
 
 ## DELETE /api/teacher/imports/{previewId}
 
-老師按「取消」（FR-016）。移除預覽與暫存的上傳檔案，不留下任何資料。
+老師按「取消」（FR-016）。移除預覽，不留下任何資料。
 
 回應 `204`。預覽不存在時也回傳 `204`（重複取消不算錯誤）。
 
 ## POST /api/teacher/question-sets
 
-老師按「建立題目集」（FR-016、FR-021、FR-022）。
+老師按「建立題目集」（FR-016、FR-021）。
 
 請求：
 
@@ -163,6 +146,6 @@ Google 無法使用時：
 
 ## DELETE /api/teacher/question-sets/{id}
 
-刪除題目集與保存的原始 .xlsx（FR-025，待大組確認後才實作）。刪除前的再次確認由前端負責。
+刪除題目集（FR-025，待大組確認後才實作）。刪除前的再次確認由前端負責。
 
 回應 `204`。錯誤：`QUESTION_SET_NOT_FOUND`。002 會在這裡加上「已被活動使用」的檢查（`409 QUESTION_SET_IN_USE`）。

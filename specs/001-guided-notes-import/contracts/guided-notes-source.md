@@ -1,7 +1,7 @@
 # Contract：學習單來源與儲存格網格
 
-> 伺服器內部介面。Google 試算表與 .xlsx 兩種來源都實作 `GuidedNotesSource`，輸出相同格式的儲存格網格，
-> 再交給同一個解析器（組件圖的「學習單來源」介面；FR-004、E4-4）。004 匯出前重新讀表（Q11）時也使用這個介面。
+> 伺服器內部介面。產品匯入只讀取 Google 試算表；`.xlsx` 來源只供本機解析器測試 fixture 使用，不提供上傳 API（E4-4 延期）。
+> 兩者的網格都交給同一個純解析器，讓 `.xlsx` fixture 可在不連網的情況下驗證解析規則。004 匯出前重新讀表（Q11）使用 Google 來源。
 
 ## 介面
 
@@ -15,11 +15,11 @@ interface GuidedNotesSource {
 | 實作 | 建立方式 | 位置 |
 |---|---|---|
 | `GoogleSheetsSource` | `new GoogleSheetsSource(sheetsClient, spreadsheetId)`；`sheetsClient` 可以換成測試用的假物件 | `server/src/guided-notes/google-sheets-source.ts` |
-| `XlsxSource` | `new XlsxSource(fileName, buffer)` | `server/src/guided-notes/xlsx-source.ts` |
+| `XlsxSource`（測試用途） | `new XlsxSource(fileName, buffer)` | `server/src/guided-notes/xlsx-source.ts` |
 
-## 兩種來源都必須遵守的規則
+## Google 與測試 fixture 共用的網格規則
 
-這些規則是「兩種來源結果完全相同」的前提，兩個實作各有測試逐條驗證。
+以下規則讓 Google API 假資料與離線 `.xlsx` fixture 可交由同一解析器處理；不代表 `.xlsx` 是產品匯入來源。
 
 1. 列與欄從 1 起算；合併範圍的左上角與右下角都包含在範圍內。
 2. 合併範圍內，只有左上角的格子有值，其餘格子一律是 `null`。
@@ -29,7 +29,7 @@ interface GuidedNotesSource {
 5. 公式取計算結果；豐富文字串接成一般文字；日期以序列數值表示。
 6. `lastRow`、`lastColumn` 只計算有值的格子，不計算只有格式的格子。
 7. 工作表依原本的順序列出，隱藏的工作表也要列出並標示 `hidden: true`。
-8. 讀取過程不得修改來源：Google 使用唯讀權限；xlsx 只讀取記憶體中的檔案內容，不寫回。
+8. Google 讀取使用唯讀權限；fixture 只在記憶體讀取，不會被產品流程寫回。
 
 ## 錯誤
 
@@ -40,8 +40,7 @@ interface GuidedNotesSource {
 | `not-accessible` | Google 回傳 403 或 404 | `SPREADSHEET_NOT_ACCESSIBLE` |
 | `timeout` | Google 超過 15 秒 | `GOOGLE_TIMEOUT` |
 | `unavailable` | Google 其他錯誤 | `GOOGLE_UNAVAILABLE` |
-| `not-xlsx` | 檔頭不是 ZIP（含舊版 .xls） | `FILE_NOT_XLSX` |
-| `unreadable` | exceljs 無法解析 | `FILE_UNREADABLE` |
+| 測試 fixture 無法讀取 | fixture 檔案無效 | 只由測試捕捉，不是產品 API 錯誤 |
 
 ## Google 網址解析
 
@@ -61,4 +60,4 @@ interface GuidedNotesSource {
 
 `tests/fixtures/google-sheets/T2-group.sheets.json` 是依 Sheets API v4 `spreadsheets.get` 回應格式手寫的 T2 資料
 （含 `merges` 與 `effectiveValue`）。測試以假的 `sheetsClient` 回傳這份資料，驗證 `GoogleSheetsSource` 轉出的網格
-經解析後，與 `XlsxSource` 讀 `T2-group.xlsx` 的結果完全相同。自動測試不連線到 Google（憲章附加限制）。
+經解析後，與 `XlsxSource` 讀 `T2-group.xlsx` 的解析結果完全相同。自動測試不連線到 Google（憲章附加限制）。

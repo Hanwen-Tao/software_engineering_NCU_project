@@ -8,15 +8,15 @@ export const IMPORT_MESSAGES = {
   googleDisabled: {
     NO_CREDENTIALS: {
       message: '尚未設定 Google 服務帳號，目前無法從 Google 試算表匯入。',
-      hint: '請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS，或改用下方的 .xlsx 上傳。',
+      hint: '請依 README 的步驟設定 GOOGLE_APPLICATION_CREDENTIALS，並重新啟動系統。',
     },
     CREDENTIALS_FILE_MISSING: {
       message: '找不到 Google 服務帳號的金鑰檔，目前無法從 Google 試算表匯入。',
-      hint: '請確認 .env 的 GOOGLE_APPLICATION_CREDENTIALS 是金鑰檔的完整路徑（金鑰檔要放在 repo 以外），重新啟動系統；或改用下方的 .xlsx 上傳。',
+      hint: '請確認 .env 的 GOOGLE_APPLICATION_CREDENTIALS 是金鑰檔的完整路徑（金鑰檔要放在 repo 以外），重新啟動系統。',
     },
     CREDENTIALS_INVALID: {
       message: '設定的檔案不是 Google 服務帳號金鑰，目前無法從 Google 試算表匯入。',
-      hint: '請在 Google Cloud 主控台為服務帳號重新建立 JSON 金鑰，更新 GOOGLE_APPLICATION_CREDENTIALS 後重新啟動系統；或改用下方的 .xlsx 上傳。',
+      hint: '請在 Google Cloud 主控台為服務帳號重新建立 JSON 金鑰，更新 GOOGLE_APPLICATION_CREDENTIALS 後重新啟動系統。',
     },
   } satisfies Record<GoogleDisabledReason, { message: string; hint: string }>,
 
@@ -26,27 +26,15 @@ export const IMPORT_MESSAGES = {
   },
   notAccessible: (serviceAccountEmail: string) => ({
     message: '無法存取這份試算表（沒有權限或試算表不存在）。',
-    hint: `請在 Google 試算表按「共用」，把試算表共用給 ${serviceAccountEmail}（權限設為編輯者，之後匯出答案時需要寫入），再重新讀取。`,
+      hint: `請在 Google 試算表按「共用」，把試算表共用給 ${serviceAccountEmail}（匯入需要檢視者權限；回寫答案時需要編輯者權限），再重新讀取。`,
   }),
   googleTimeout: {
     message: 'Google 試算表超過 15 秒沒有回應。',
-    hint: '請稍後再試；如果一直逾時，請在 Google 試算表選「檔案 → 下載 → Microsoft Excel (.xlsx)」，改用 .xlsx 上傳。',
+    hint: '請稍後再試；如果一直逾時，請檢查網路連線與 Google 試算表服務狀態。',
   },
   googleUnavailable: {
     message: 'Google 試算表服務暫時無法使用。',
-    hint: '請確認網路連線後再試；也可以把試算表下載成 .xlsx 後上傳。',
-  },
-  fileNotXlsx: {
-    message: '這不是 .xlsx 檔。',
-    hint: '請上傳 Excel 活頁簿（.xlsx）；Google 試算表可以選「檔案 → 下載 → Microsoft Excel (.xlsx)」取得。',
-  },
-  legacyXls: {
-    message: '這是舊版 Excel 檔（.xls）或加了密碼的檔案，系統無法讀取。',
-    hint: '請用 Excel 開啟後選「另存新檔」，存成「Excel 活頁簿 (.xlsx)」並移除密碼，再重新上傳。',
-  },
-  fileUnreadable: {
-    message: '無法讀取這個 .xlsx 檔，檔案可能已損毀。',
-    hint: '請用 Excel 或 Google 試算表開啟，確認內容正常後重新存檔，再上傳一次。',
+    hint: '請確認網路連線與 Google 試算表服務狀態後再試。',
   },
   previewNotFound: {
     message: '預覽已過期或不存在。',

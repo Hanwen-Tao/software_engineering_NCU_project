@@ -57,11 +57,11 @@ describe('Google 匯入 API（contracts/teacher-api.md）', () => {
   });
 
   describe('capabilities', () => {
-    it('啟用時回傳服務帳號 email 與 .xlsx 上限', async () => {
+    it('啟用時只回傳 Google 試算表匯入能力', async () => {
       const api = await setup();
       const res = await api.get('/api/teacher/imports/capabilities');
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ google: { enabled: true, serviceAccountEmail: TEST_SERVICE_ACCOUNT }, xlsx: { maxBytes: 5242880 } });
+      expect(res.body).toEqual({ google: { enabled: true, serviceAccountEmail: TEST_SERVICE_ACCOUNT } });
     });
 
     it('停用時說明原因與下一步', async () => {
@@ -69,7 +69,7 @@ describe('Google 匯入 API（contracts/teacher-api.md）', () => {
       const res = await api.get('/api/teacher/imports/capabilities');
       expect(res.body.google).toMatchObject({ enabled: false, reason: 'CREDENTIALS_FILE_MISSING' });
       expect(res.body.google.message).toMatch(/金鑰檔/);
-      expect(res.body.google.hint).toMatch(/\.xlsx/);
+      expect(res.body.google.hint).not.toMatch(/\.xlsx/);
     });
   });
 
@@ -134,7 +134,7 @@ describe('Google 匯入 API（contracts/teacher-api.md）', () => {
       const res = await api.post('/api/teacher/imports/google', { url: URL_BASE });
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('GOOGLE_DISABLED');
-      expect(res.body.error.hint).toMatch(/\.xlsx/);
+      expect(res.body.error.hint).not.toMatch(/\.xlsx/);
     });
 
     it('SPREADSHEET_NOT_ACCESSIBLE：details 與 hint 含服務帳號 email', async () => {

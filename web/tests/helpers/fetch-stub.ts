@@ -2,9 +2,9 @@ import { vi } from 'vitest';
 
 export interface StubRequest {
   method: string;
-  /** 路徑加查詢字串，例如 `/api/teacher/imports/xlsx?fileName=T2.xlsx`。 */
+  /** 路徑加查詢字串，例如 `/api/teacher/imports/google`。 */
   path: string;
-  /** JSON 本文已解析；其他本文（例如上傳的檔案）原樣保留；沒有本文為 null。 */
+  /** JSON 本文已解析；沒有本文為 null。 */
   body: unknown;
   /** `Authorization` 標頭；沒有時為 null。 */
   authorization: string | null;

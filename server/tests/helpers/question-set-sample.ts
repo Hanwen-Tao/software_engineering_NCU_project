@@ -8,7 +8,7 @@ export function sampleQuestionSet(overrides: Partial<QuestionSet> = {}): Questio
     id: '0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f',
     name: 'T2-group - 學習單',
     importedAt: '2026-10-21T06:30:00.000Z',
-    source: { kind: 'xlsx', fileName: 'T2-group.xlsx', sheetName: sheet, storedFile: '0f6c1d2e-3b4a-4c5d-8e9f-0a1b2c3d4e5f.source.xlsx' },
+    source: { kind: 'google', spreadsheetId: 'sample-spreadsheet-id', spreadsheetTitle: 'T2-group', sheetName: sheet, sheetId: 0 },
     layout: { mode: 'header', headerRow: 4, numberColumn: 2, questionColumn: 3, answerColumn: 7, answerColumnEnd: 8 },
     questions: [
       {

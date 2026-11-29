@@ -25,6 +25,4 @@ export interface ActivityRepository {
    * 這是寫入事件的唯一入口，只附加，沒有修改或刪除事件的方法（FR-016「只增不改」）。
    */
   appendEvent(activityId: string, event: ActivityEvent): Promise<void>;
-  /** 保存題目集原始 .xlsx 的副本，回傳檔名（記在 `Activity.sourceFile`）。 */
-  saveSourceFile(activityId: string, data: Buffer): Promise<string>;
 }

@@ -1,8 +1,8 @@
 import type { CellGrid } from './cell-grid';
 
 /**
- * 學習單來源（contracts/guided-notes-source.md）。Google 試算表與 .xlsx 都實作這個介面，
- * 輸出相同格式的儲存格網格，再交給同一個解析器（FR-004、E4-4）。004 匯出前重新讀表時也使用。
+ * 學習單來源（contracts/guided-notes-source.md）。產品匯入使用 Google 試算表；XlsxSource 僅供本機 parser fixtures，
+ * 兩者提供相同格式的網格給解析器。004 匯出前重新讀表使用 Google 來源。
  */
 export interface GuidedNotesSource {
   /** 唯讀地讀出整份活頁簿：所有工作表的值與合併範圍。讀不到時拋出 `SourceError`。 */
@@ -10,7 +10,7 @@ export interface GuidedNotesSource {
 }
 
 export interface WorkbookSnapshot {
-  /** 試算表名稱，或上傳檔案的檔名（不含副檔名）。 */
+  /** Google 試算表名稱；測試 fixture 讀取時可用檔名。 */
   title: string;
   /** 依原本的順序；隱藏的工作表也列出。 */
   sheets: SheetSnapshot[];
@@ -18,7 +18,7 @@ export interface WorkbookSnapshot {
 
 export interface SheetSnapshot {
   name: string;
-  /** Google 的工作表代碼（gid）；.xlsx 為 `null`。 */
+  /** Google 的工作表代碼（gid）；fixture 讀取時為 `null`。 */
   sheetId: number | null;
   hidden: boolean;
   grid: CellGrid;

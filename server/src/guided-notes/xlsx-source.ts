@@ -19,7 +19,7 @@ export interface XlsxSourceOptions {
 }
 
 /**
- * 讀取上傳的 .xlsx（research R-09、R-15）。只讀取記憶體中的檔案內容，不寫回（規則 8）。
+ * 讀取本機解析測試 fixture 的 .xlsx（research R-09）。產品匯入不接受檔案上傳；此來源只在測試中使用。
  * 判斷檔案類型時看檔頭，不信任副檔名。
  */
 export class XlsxSource implements GuidedNotesSource {

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { enterTeacherPin } from './helpers/teacher';
 
-// 骨架的冒煙測試：單一連接埠同時提供前端與 API。匯入情境見 e2e/import-xlsx.spec.ts。
+// 骨架的冒煙測試：單一連接埠同時提供前端與 API。匯入頁範圍驗證見 e2e/import-scope.spec.ts。
 test('首頁選擇老師 → 輸入 PIN → 前往匯入頁', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('課堂搶答系統');

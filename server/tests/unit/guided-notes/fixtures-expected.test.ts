@@ -25,7 +25,7 @@ function valueAt(grid: CellGrid, a1: string) {
 }
 
 describe('expected.json', () => {
-  it('涵蓋 README 列出的六份測試資料', () => {
+  it('涵蓋 README 列出的七份測試資料', () => {
     expect(fixtures.map((fixture) => fixture.file)).toEqual([
       'T1-single.xlsx',
       'T2-group.xlsx',
@@ -33,6 +33,7 @@ describe('expected.json', () => {
       'T4-large.xlsx',
       'T5-errors-no-header.xlsx',
       'T5-errors-duplicate.xlsx',
+      'T6-marker.xlsx',
     ]);
   });
 
@@ -64,7 +65,7 @@ describe('expected.json', () => {
           expect(answer.column).toBeLessThanOrEqual(answerEnd);
           // 作答格是合併範圍時取左上角（Q5），而且匯入前是空白的。
           expect(grid.topLeft(answer.row, answer.column)).toEqual(answer);
-          expect(valueAt(grid, sub.answerCell)).toBeNull();
+          expect(valueAt(grid, sub.answerCell)).toBe(fixture.layout.mode === 'marker' ? '{{答}}' : null);
           if (sub.labelCell !== null) {
             expect(valueAt(grid, sub.labelCell)).toBe(sub.label);
             expect(parseA1(sub.labelCell).row).toBe(answer.row);

@@ -277,3 +277,7 @@ Task: "answer-views.test.ts 的規則選擇（T027）"
 - 003 的提交判斷（`submission-rules.ts`）、序號、事件紀錄、`BuzzingService.submit` 與 002 的階段切換都不修改（FR-009、R-14）；
   若實作時發現需要修改，先回寫 research R-14
 - 結果頁與 CSV 屬於 004（R-11）；本清單只提供 `rankingRuleFor` 的結果與說明句子，不實作 004 的頁面
+
+## 共同需求基準 v0.7 調整（2026-11-29）
+
+- [X] T044 合併 003 的 v0.7 版本（E4-4 延期，移除 `.xlsx` 原始檔副本）；spec、plan 的現行基準改為 v0.7，requirements-quality 的 CHK003、CHK005、CHK016 改為檢查「與 v0.7 句型一致」（不代替審查者勾選）；`shared/src/fairness.ts` 的兩種「沒有成功組」句型已符合 v0.7，程式不需修改

@@ -3,7 +3,7 @@
 > Phase 0 產出。記錄每項技術決策的理由與考慮過的替代方案。本子功能同時定下全專案共用的技術架構，
 > 之後的子功能沿用這裡的決定；要更改時，先改這份文件與 plan.md。
 >
-> 套件版本於 2026-10-21 以 `npm view <套件> version` 查詢 npm registry 確認。
+> 套件版本於 2026-10-21 以 `npm view <套件> version` 查詢 npm registry 確認。`2026-11-29` 範圍修訂：E4-4 .xlsx 匯入／下載延期；R-09 僅描述離線測試 fixture reader，原 R-15 上傳 API 決策作廢。
 
 ## 摘要
 
@@ -17,13 +17,13 @@
 | R-06 | 前端 | React 19.3、Vite 8、Tailwind CSS 4.3、React Router 8 |
 | R-07 | 共用型別與輸入驗證 | zod 4，schema 放在 `shared/` |
 | R-08 | 讀取 Google 試算表 | @googleapis/sheets 18 + google-auth-library 11，唯讀權限，一次呼叫讀完整份試算表 |
-| R-09 | 讀取 .xlsx | exceljs 4.4.0，合併範圍內非左上角的格子一律視為空值 |
-| R-10 | 解析器 | 不依賴網路與檔案的純函式；以原型驗證 T1～T5 六份結果都與預期一致 |
+| R-09 | 讀取 .xlsx | exceljs 4.4.0 僅讀取本機解析測試 fixture，合併範圍內非左上角的格子一律視為空值 |
+| R-10 | 解析器 | 不依賴網路與檔案的純函式；以原型驗證 T1～T6 七份 fixture 都與預期一致 |
 | R-11 | 文字比對 | NFKC 正規化並去除空白後才比對；保存時保留原值 |
 | R-12 | 標記模式 | 仍依 Q1 找表頭與題號欄，只有作答格改由 `{{答}}` 決定 |
 | R-13 | 預覽暫存 | 伺服器記憶體保存預覽快照，30 分鐘到期；建立題目集時只傳預覽編號 |
 | R-14 | 資料保存 | 每個題目集一個 JSON 檔（`data/question-sets/`），寫入時先寫暫存檔再改名 |
-| R-15 | 檔案上傳 | `express.raw`，上限 5 MB，以檔頭判斷檔案類型 |
+| R-15 | 檔案上傳 | 原決策作廢；E4-4 延期，不提供產品上傳 API |
 | R-16 | 設定 | `.env` 由 Node 內建的 `process.loadEnvFile` 讀取；相對路徑一律以 repo 根目錄為準 |
 | R-17 | Logging | pino 10，JSON 格式，遮蔽憑證欄位，不記錄上傳內容 |
 | R-18 | 測試 | Vitest 5（單元、整合、元件）、supertest、Playwright 1.64（端對端） |
@@ -136,12 +136,12 @@
 - **Decision**：exceljs 4.4.0。
 - **Spike 結果**（2026-10-21，以 T2-group.xlsx 實測）：
   - 合併範圍內非左上角的格子，exceljs 的 `cell.value` 會回傳**左上角的值**（例如 B6 讀到 B5 的題號 1）。
-    Google 則回傳空值。為了讓兩種來源結果相同（FR-004），xlsx 來源轉成儲存格網格時，非左上角的格子一律存成空值。
+    Google 則回傳空值。為了讓兩種來源結果相同（fixture 與 Google 解析器共用），測試用 xlsx fixture 轉成儲存格網格時，非左上角的格子一律存成空值。
   - 合併範圍從 `worksheet.model.merges` 取得（例如 `"B5:B6"`）。
   - `worksheet.rowCount` 會把只有格式的列也算進去（T2 是 1000），所以「最後一列有內容的列」要自己從有值的格子計算。
   - 值的轉換：豐富文字（`richText`）串接成一般文字；公式取計算結果（`result`）；超連結取顯示文字；
     日期轉成與 Google 相同的序列數值。
-- **Rationale**：可讀可寫，寫回時保留原本的字型、框線與合併，004 下載「已填入答案的 .xlsx」需要這點；MIT 授權。
+- **Rationale**：可讀取本機 fixture，讓解析器測試不依賴 Google 連線；E4-4 延期後不使用其寫回能力。MIT 授權。
 - **Alternatives considered**：SheetJS（npm 上的版本已停止更新，新版改從官方網站發布；社群版寫檔不保留樣式）。
 - **已知風險**：exceljs 最新版是 2023 年發布的 4.4.0，更新不頻繁，寫回時可能遺失圖片等特殊內容。官方範本只有文字、
   框線與合併，影響不大；004 的 plan 會再驗證。
@@ -169,13 +169,13 @@
        都有內容時取第一個並警告；右邊沒有這樣的格子時，作答格就是標籤格。作答欄的格子不是標籤時，它就是作答格。
   4. **檢查**：題號重複就回傳錯誤，列出每個重複題號所在的儲存格；沒有任何題目也回傳錯誤；題號不連續、作答格
      已有內容（作答格就是標籤格時看標籤以外的內容）、題目敘述為空時加上警告（FR-018）。
-- **Spike 結果**：用研究用原型（不進 repo）以 exceljs 讀入六份測試資料，執行上面的演算法，結果與
+- **Spike 結果**：用研究用原型（不進 repo）以 exceljs 讀入七份測試 fixture，執行上面的演算法，結果與
   `tests/fixtures/guided-notes/README.md` 的預期結果全部相同：T1 6 題、T2 與 T3 各 4 題（含 2 題題組）、
   T4 12 題共 15 個作答格、T5 分別回報「題號重複：第 3 題在 B9 與 B11」和「找不到表頭」。
   2026-10-22 共同需求基準改為 v0.4（Q7 的作答格改成標籤格右邊的空白格）後，以同一個原型加上「標籤格與作答格」規則
   重新執行，結果與更新後的 README 全部相同：T2 作答格 H5、H6、H8、H9（標籤格 G5、G6、G8、G9）、G11、G13；
   T3 作答格 I3、I4、I6、I7（標籤格 H3、H4、H6、H7）、H9、H11；T4 第 3 題 H7～H9、第 6 題 H12、H13，其餘不變；T1、T5 不變。
-- **Rationale**：課程規定不得以固定位置匯入；把所有規則集中在一個純函式，兩種來源共用，也最容易測試。
+- **Rationale**：課程規定不得以固定位置匯入；把所有規則集中在一個純函式，Google 活頁簿與測試 fixture 共用，也最容易測試。
 - **Alternatives considered**：依官方範本寫死欄位（違反憲章原則四）；每種來源各寫一套解析（結果容易不一致）。
 
 ## R-11 文字正規化
@@ -204,7 +204,7 @@
 ## R-13 預覽暫存
 
 - **Decision**：伺服器在記憶體保存「匯入預覽」：預覽編號、到期時間、來源資訊、所有工作表的儲存格網格快照、
-  選定的工作表、解析結果；.xlsx 來源另外保存上傳的原始檔案。預覽 30 分鐘後到期，最多同時保存 20 份（超過時移除最舊的）。
+  選定的工作表與解析結果；不保存上傳檔案。預覽 30 分鐘後到期，最多同時保存 20 份（超過時移除最舊的）。
   老師按「建立題目集」時，前端只送出預覽編號與名稱，伺服器從暫存取出快照建立題目集；按「取消」則刪除暫存。
 - **Rationale**：題目集內容由伺服器產生，前端無法竄改（與憲章原則三的精神一致）；快照也讓「預覽後才修改試算表」
   的情況有明確答案：題目集以預覽當下的內容為準。
@@ -215,8 +215,7 @@
 ## R-14 資料保存：JSON 檔
 
 - **Decision**：
-  - 每個題目集一個檔案：`<DATA_DIR>/question-sets/<編號>.json`；來源是 .xlsx 時，原始檔存成同目錄的
-    `<編號>.source.xlsx`（FR-022）。`DATA_DIR` 預設為 repo 根目錄的 `data/`，不進版控。
+  - 每個題目集一個檔案：`<DATA_DIR>/question-sets/<編號>.json`。E4-4 延期後不保存上傳檔；舊 `.xlsx` source schema 僅為舊資料相容保留。`DATA_DIR` 預設為 repo 根目錄的 `data/`，不進版控。
   - 寫入時先寫 `<檔名>.tmp` 再改名，避免寫到一半當機留下壞檔。
   - 檔案含 `schemaVersion: 1`；讀取時以 zod 驗證，驗證失敗的檔案略過並記錄 log，不讓整個清單壞掉。
   - 透過 `QuestionSetRepository` 介面存取；之後要換成資料庫，只需要新增一個實作。
@@ -224,14 +223,9 @@
 - **Alternatives considered**：SQLite（`better-sqlite3` 在 Windows 需要編譯原生模組，安裝容易失敗；
   `node:sqlite` 在 Node 22 仍是實驗功能）；lowdb（多一個相依套件，功能差不多）。
 
-## R-15 檔案上傳
+## R-15 檔案上傳（歷史決策，已作廢）
 
-- **Decision**：`POST /api/teacher/imports/xlsx?fileName=<URL 編碼的檔名>`，請求本文直接是檔案內容，
-  以 `express.raw({ limit: '5mb' })` 接收。判斷檔案類型時看檔頭，不信任副檔名：ZIP 檔頭（`PK\x03\x04`）
-  才交給 exceljs；舊版 .xls 的 OLE 檔頭會提示「請另存為 .xlsx」；其他一律「無法讀取檔案」。超過 5 MB 回傳
-  「檔案太大」。
-- **Rationale**：只需要上傳單一檔案，不需要 multipart 表單；少一個相依套件。
-- **Alternatives considered**：multer（標準做法，但多一個相依套件，功能用不到）；Base64 包在 JSON 裡（檔案變大三分之一）。
+- E4-4 `.xlsx` 上傳／下載依共同需求基準 v0.7 草稿延期。本系統不建立產品上傳 API；XlsxSource 僅保留用於讀取本機解析測試 fixtures。原先考慮的 `express.raw` 路由與 5 MB 上限不再適用。
 
 ## R-16 設定
 
@@ -243,7 +237,7 @@
   - 相對路徑一律以 repo 根目錄為準：npm workspaces 執行子套件的指令時，工作目錄會變成子套件目錄，
     以目前目錄為準會讓 `data/` 跑到 `server/data/`。
   - `GOOGLE_APPLICATION_CREDENTIALS` 沒設定、檔案不存在或格式不對時，Google 匯入停用，畫面說明原因與設定方式
-    （FR-006），.xlsx 匯入照常可用。
+    （FR-006）；不提供 .xlsx 替代上傳。
 - **Rationale**：不加入 dotenv；Windows 上也不需要在指令裡設定環境變數。
 - **Alternatives considered**：dotenv（功能相同，多一個相依套件）；設定檔 JSON（金鑰路徑與其他設定混在一起，容易被提交）。
 
@@ -261,14 +255,14 @@
   - Vitest 5，以根目錄的 `vitest.config.ts` 設定 `projects`，一次執行 shared、server、web 的測試。
   - 單元測試：解析器以「網格建立器」合成小網格，Q1～Q10 每條規則至少一個正常案例與一個邊界案例；題號正規化、
     網址解析、A1 表示法以表格式測試逐一列出。
-  - 測試資料測試：xlsx 來源 + 解析器讀 T1～T5，與 `tests/fixtures/guided-notes/expected.json` 比對。
+  - 測試資料測試：XlsxSource 僅作離線 fixture reader，解析器讀 T1～T6，與 `tests/fixtures/guided-notes/expected.json` 比對。
     `expected.json` 是 README 預期結果的機器可讀版本，兩組共用；README 同步說明。
   - Google 來源：不連網。`tests/fixtures/google-sheets/` 放一份依 Sheets API v4 回應格式手寫的 T2 資料，
-    測試 Google 來源轉出的網格經解析後，與 T2-group.xlsx 的結果完全相同（自動驗證 FR-004、E4-4）。
+    測試 Google 來源轉出的網格經解析後，與 T2-group.xlsx fixture 的解析結果相同。
     真實試算表只用於人工測試（憲章附加限制）。
   - 整合測試：supertest 呼叫 Express app，資料目錄使用每個測試各自的暫存目錄，Google 來源以假物件取代。
   - 元件測試：@testing-library/react + jsdom，測試預覽表格與錯誤訊息的顯示。jsdom 使用 29 版（30 版要求 Node 22.22.2 以上，比專案下限高）。
-  - 端對端測試：Playwright 1.64，只用 Chromium，本子功能一個情境：上傳 T2 → 預覽 → 建立 → 清單出現。
+  - 端對端測試：Playwright 1.64，只用 Chromium，驗證匯入頁不提供 `.xlsx` 上傳。
     003 起加入「老師 + 兩組學生」的跨角色測試。
   - 效能：以程式產生 100 題的網格，解析時間要遠低於 SC-003 的 3 秒（測試門檻設 1 秒，避免 CI 機器忙碌時誤判）。
 - **Rationale**：符合憲章原則六；全部自動測試都不需要網路與憑證。

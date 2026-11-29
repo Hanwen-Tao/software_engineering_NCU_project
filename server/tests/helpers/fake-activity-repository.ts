@@ -4,7 +4,6 @@ import type { ActivityRepository, LoadedActivities } from '../../src/activities/
 /** 記憶體中的活動儲存庫；`failNextSave`、`failNextAppend` 模擬寫入失敗（例如磁碟已滿）。 */
 export class FakeActivityRepository implements ActivityRepository {
   readonly saved = new Map<string, Activity>();
-  readonly sourceFiles = new Map<string, Buffer>();
   /** 每個活動已附加的事件。 */
   readonly events = new Map<string, ActivityEvent[]>();
   /** 每次 `save` 的內容，依呼叫順序。 */
@@ -47,10 +46,5 @@ export class FakeActivityRepository implements ActivityRepository {
     events.push(structuredClone(event));
     this.events.set(activityId, events);
     this.appends.push({ activityId, event: structuredClone(event) });
-  }
-
-  async saveSourceFile(activityId: string, data: Buffer): Promise<string> {
-    this.sourceFiles.set(activityId, Buffer.from(data));
-    return `${activityId}.source.xlsx`;
   }
 }

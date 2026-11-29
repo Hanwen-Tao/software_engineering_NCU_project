@@ -111,21 +111,10 @@ describe('ActivityService.create（FR-005～FR-010）', () => {
     expect(repository.saves).toEqual([]);
   });
 
-  it('.xlsx 來源：複製原始檔並記錄 sourceFile', async () => {
-    const { service, repository, questionSets } = setup();
-    const summary = await service.create(request());
-    expect(service.getById(summary.id)?.sourceFile).toBe(`${summary.id}.source.xlsx`);
-    expect(repository.sourceFiles.get(summary.id)?.equals((await questionSets.getSourceFile(T2_QUESTION_SET_ID)) ?? Buffer.alloc(0))).toBe(true);
-  });
-
-  it('原始檔不存在時仍建立，sourceFile 為 null 並記錄 log', async () => {
-    const questionSets = new FakeQuestionSetRepository({ withT2: false });
-    await questionSets.save(t2QuestionSet());
-    const { service, repository, warnings } = setup({ questionSets });
+  it('E4-4 延期：.xlsx 來源的舊題目集也不保存原始檔副本，sourceFile 為 null', async () => {
+    const { service } = setup();
     const summary = await service.create(request());
     expect(service.getById(summary.id)?.sourceFile).toBeNull();
-    expect(repository.sourceFiles.size).toBe(0);
-    expect(warnings.map((line) => line.msg)).toContain('題目集的原始 .xlsx 不存在，活動不保存原始檔副本');
   });
 
   it('Google 來源不複製原始檔', async () => {

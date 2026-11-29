@@ -1,5 +1,27 @@
 # 001 Guided Notes 匯入：圖表一致性驗證
 
+## v0.7 範圍修訂（2026-11-29）
+
+本次依共同需求基準 v0.7 草稿，已修改三份 `.puml`：產品流程只保留 Google 試算表，移除 `.xlsx` 上傳與原始檔保存，並註明 E4-4 延期、`.xlsx` fixture 僅供解析器測試。類別圖與組件圖也已移除產品中的 `XlsxSource`。
+
+**完成產圖與人工比對（2026-11-29）**：安裝 Eclipse Temurin JRE 21.0.13.1+2，使用 PlantUML 1.2026.10（官方 GitHub Release，SHA-256 `e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686`），以 UTF-8 重新產生本目錄對應的三張 PNG。目視確認三張圖均能開啟、中文字正常，內容與 `.puml` 相符。類別圖產生時發現移除 `XlsxSource` 後殘留的 `-檔名` 屬性和括號，已修正 `001-import-class.puml` 再重新產圖。
+
+| 圖 | v0.7 圖與現行程式比對 | 結果 |
+|---|---|---|
+| 組件圖 | 老師畫面呼叫老師 API；匯入服務透過來源介面讀 Google、呼叫解析器，並將預覽與題目集分別交給暫存和儲存庫；`.xlsx` 只出現在解析器測試註記。題目集刪除仍以決策單 2-12 標為待決議提案。 | 一致；刪除是未實作提案，未當作現行功能 |
+| 類別圖 | `GoogleSheetsSource` 實作 `GuidedNotesSource`；活頁簿快照、儲存格網格、解析結果、題目集與儲存庫對應目前型別；不再把 `XlsxSource` 畫成產品來源。 | 一致；`XlsxSource` 僅供離線 fixture 測試 |
+| 時序圖 | 匯入能力檢查、Google 網址驗證、讀取活頁簿、解析（含 `{{答}}` 標記偵測）、保存預覽、切換工作表、建立或取消題目集的順序，與 `ImportPage`、import API、`ImportService`、來源介面及 `PreviewStore` 一致。 | 一致；沒有 `.xlsx` 上傳分支 |
+
+產生指令（在 repo 根目錄；PlantUML jar 不提交）：
+
+```powershell
+java -jar plantuml.jar -charset UTF-8 ".\diagrams\001-import-component.puml" ".\diagrams\001-import-class.puml" ".\diagrams\001-import-sequence.puml"
+```
+
+三張 PNG 與 `.puml` 同名同目錄；此處理完成後仍須由非負責組員審查整體文件與人工測試表，並由組員執行自動測試／CI。
+
+以下為 2026-10-22 的歷史驗證紀錄，僅反映當時包含 `.xlsx` 上傳功能的版本；其中「兩種來源」、「上傳原始檔」與引導改用 `.xlsx` 的判斷不適用於 v0.7。
+
 > 依憲章原則十與 tasks.md T083，在 implement Phase 1～6 完成後（2026-10-22，commit `ec3769e` 之後）逐一比對
 > `diagrams/001-import-component.puml`、`001-import-class.puml`、`001-import-sequence.puml` 與目前的程式碼。
 > 合理的設計變更先改 `.puml` 再以 `java -jar plantuml.jar -charset UTF-8 "./diagrams/*.puml"` 重新產生 PNG；不合理的差異改程式。

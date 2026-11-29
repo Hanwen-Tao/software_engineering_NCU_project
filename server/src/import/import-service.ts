@@ -5,14 +5,12 @@ import {
   QuestionSetSchema,
   type QuestionSetSummary,
   type SourceInfo,
-  XLSX_MAX_BYTES,
   formatTaipeiMinute,
 } from '@buzzer/shared';
 import type { GoogleImport } from '../guided-notes/google-auth';
 import { parseSpreadsheetUrl } from '../guided-notes/google-sheets-url';
 import { type ParseOptions, detectHeader, parseGuidedNotes } from '../guided-notes/parser';
 import { SourceError, type WorkbookSnapshot } from '../guided-notes/source';
-import { XlsxSource } from '../guided-notes/xlsx-source';
 import { ApiError } from '../http/api-error';
 import type { Logger } from '../logger';
 import { type QuestionSetRepository, toQuestionSetSummary } from '../question-sets/question-set-repository';
@@ -49,7 +47,6 @@ export class ImportService {
       google: status.enabled
         ? { enabled: true, serviceAccountEmail: status.serviceAccountEmail }
         : { enabled: false, reason: status.reason, ...IMPORT_MESSAGES.googleDisabled[status.reason] },
-      xlsx: { maxBytes: XLSX_MAX_BYTES },
     };
   }
 
@@ -71,17 +68,6 @@ export class ImportService {
       throw this.googleError(error, status.serviceAccountEmail);
     }
     return this.createPreview({ kind: 'google', spreadsheetId: parsed.spreadsheetId, title: workbook.title, gid: parsed.gid }, workbook);
-  }
-
-  /** 上傳的 .xlsx（User Story 3）：與 Google 共用同一段流程；預覽保留原始檔案，建立題目集時一併保存（FR-022）。 */
-  async previewXlsx(fileName: string, data: Buffer): Promise<ImportPreview> {
-    let workbook: WorkbookSnapshot;
-    try {
-      workbook = await new XlsxSource(fileName, data, { onWarning: (message) => this.deps.logger.warn({ fileName }, message) }).readWorkbook();
-    } catch (error) {
-      throw this.xlsxError(error);
-    }
-    return this.createPreview({ kind: 'xlsx', fileName, title: workbook.title, data }, workbook);
   }
 
   async selectSheet(previewId: string, sheetName: string): Promise<ImportPreview> {
@@ -107,10 +93,7 @@ export class ImportService {
     const now = this.deps.clock();
     const id = this.deps.newId();
     const sheet = preview.workbook.sheets.find((candidate) => candidate.name === preview.selectedSheet);
-    const source: SourceInfo =
-      preview.source.kind === 'google'
-        ? { kind: 'google', spreadsheetId: preview.source.spreadsheetId, spreadsheetTitle: preview.source.title, sheetName: preview.selectedSheet, sheetId: sheet?.sheetId ?? 0 }
-        : { kind: 'xlsx', fileName: preview.source.fileName, sheetName: preview.selectedSheet, storedFile: `${id}.source.xlsx` };
+    const source: SourceInfo = { kind: 'google', spreadsheetId: preview.source.spreadsheetId, spreadsheetTitle: preview.source.title, sheetName: preview.selectedSheet, sheetId: sheet?.sheetId ?? 0 };
 
     const set: QuestionSet = QuestionSetSchema.parse({
       schemaVersion: 1,
@@ -125,7 +108,7 @@ export class ImportService {
     });
 
     try {
-      await this.deps.questionSets.save(set, preview.source.kind === 'xlsx' ? preview.source.data : undefined);
+      await this.deps.questionSets.save(set);
     } catch (error) {
       this.deps.previews.add(preview);
       throw error;
@@ -134,7 +117,7 @@ export class ImportService {
     return toQuestionSetSummary(set);
   }
 
-  /** 老師按「取消」：移除預覽與暫存的上傳檔案。預覽不存在也不算錯誤。 */
+  /** 老師按「取消」：移除預覽。預覽不存在也不算錯誤。 */
   cancel(previewId: string): void {
     this.deps.previews.remove(previewId);
   }
@@ -142,7 +125,7 @@ export class ImportService {
   private async createPreview(source: PreviewSource, workbook: WorkbookSnapshot): Promise<ImportPreview> {
     const sheets = workbook.sheets.map((sheet) => ({ name: sheet.name, hidden: sheet.hidden, hasHeader: detectHeader(sheet.grid, this.deps.parseOptions) !== null }));
     // 預設工作表（FR-001、FR-002）：網址的 gid 優先，否則第一個找得到表頭的，都沒有就選第一個。
-    const fromGid = source.kind === 'google' && source.gid !== null ? workbook.sheets.find((sheet) => sheet.sheetId === source.gid) : undefined;
+    const fromGid = source.gid !== null ? workbook.sheets.find((sheet) => sheet.sheetId === source.gid) : undefined;
     const firstWithHeader = workbook.sheets.find((_sheet, index) => sheets[index]?.hasHeader === true);
     const selected = fromGid ?? firstWithHeader ?? workbook.sheets[0];
     if (selected === undefined) {
@@ -165,10 +148,7 @@ export class ImportService {
     return {
       previewId: preview.id,
       expiresAt: preview.expiresAt.toISOString(),
-      source:
-        preview.source.kind === 'google'
-          ? { kind: 'google', spreadsheetId: preview.source.spreadsheetId, title: preview.source.title }
-          : { kind: 'xlsx', fileName: preview.source.fileName, title: preview.source.title },
+      source: { kind: 'google', spreadsheetId: preview.source.spreadsheetId, title: preview.source.title },
       sheets: preview.sheets,
       selectedSheet: preview.selectedSheet,
       defaultName: await this.defaultName(preview, this.deps.clock()),
@@ -190,18 +170,6 @@ export class ImportService {
       throw new ApiError('PREVIEW_NOT_FOUND', IMPORT_MESSAGES.previewNotFound.message, { hint: IMPORT_MESSAGES.previewNotFound.hint });
     }
     return preview;
-  }
-
-  private xlsxError(error: unknown): Error {
-    if (!(error instanceof SourceError)) {
-      return error instanceof Error ? error : new Error(String(error));
-    }
-    this.deps.logger.warn({ kind: error.kind, reason: error.message }, '讀取上傳的 .xlsx 失敗');
-    if (error.kind === 'not-xlsx') {
-      const { message, hint } = error.legacyFormat ? IMPORT_MESSAGES.legacyXls : IMPORT_MESSAGES.fileNotXlsx;
-      return new ApiError('FILE_NOT_XLSX', message, { hint, cause: error });
-    }
-    return new ApiError('FILE_UNREADABLE', IMPORT_MESSAGES.fileUnreadable.message, { hint: IMPORT_MESSAGES.fileUnreadable.hint, cause: error });
   }
 
   private googleError(error: unknown, serviceAccountEmail: string): Error {
