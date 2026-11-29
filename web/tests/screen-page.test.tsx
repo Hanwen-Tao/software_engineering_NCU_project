@@ -27,6 +27,8 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
     rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
+    submittedCounts: [],
+    results: null,
     ...overrides,
   };
 }
@@ -96,6 +98,31 @@ describe('大螢幕（User Story 5、FR-029）', () => {
     expect(screen.getByText('本回合共 2 題')).toBeTruthy();
     act(() => socket.fire('screen:snapshot', screenSnapshot({ phase: 'ended', revision: 3 })));
     expect(screen.getByText('搶答已結束')).toBeTruthy();
+  });
+
+  it('搶答中每題顯示已送出組數，收到新的快照時更新；沒有組名與答案（004 FR-021）', async () => {
+    renderAt('/screen/K7M2QX');
+    const socket = await connect(async () => ({ ok: true, snapshot: screenSnapshot({ phase: 'running', revision: 2, submittedCounts: [{ questionNumber: 1, count: 0 }, { questionNumber: 2, count: 0 }] }) }));
+    const first = () => within(screen.getByRole('list', { name: '已送出組數' })).getByLabelText('第 1 題');
+    expect(first().textContent).toContain('已送出 0 組');
+    act(() => socket.fire('screen:snapshot', screenSnapshot({ phase: 'running', revision: 4, submittedCounts: [{ questionNumber: 1, count: 2 }, { questionNumber: 2, count: 1 }] })));
+    expect(first().textContent).toContain('已送出 2 組');
+  });
+
+  it('已結束顯示每題的成功組與答案、其他組的順位、沒有組別送出（004 FR-022）', async () => {
+    renderAt('/screen/K7M2QX');
+    const results = [
+      { questionNumber: 1, winner: { groupId: 'g2', answers: ['CPU'] }, ranking: [{ groupId: 'g2', position: 1 }, { groupId: 'g1', position: 2 }], noWinnerNote: null },
+      { questionNumber: 2, winner: null, ranking: [], noWinnerNote: null },
+    ];
+    await connect(async () => ({ ok: true, snapshot: screenSnapshot({ phase: 'ended', revision: 5, results }) }));
+    const list = screen.getByRole('list', { name: '每題結果' });
+    const first = within(list).getByLabelText('第 1 題');
+    expect(first.textContent).toContain('成功組：第 2 組');
+    expect(first.textContent).toContain('CPU');
+    expect(first.textContent).toContain('第 2 位：第 1 組');
+    expect(within(list).getByLabelText('第 2 題').textContent).toContain('沒有組別送出');
+    expect(screen.queryByRole('list', { name: '已送出組數' })).toBeNull();
   });
 
   it('準備中與搶答中顯示本次活動的排名規則，快照的規則改變時跟著改變（005 FR-003）', async () => {

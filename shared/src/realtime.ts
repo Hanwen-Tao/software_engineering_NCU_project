@@ -4,6 +4,7 @@ import { ApiErrorCodeSchema } from './api/errors';
 import type { SetQuestionTextRequest, SubmitAnswerRequest } from './buzzing';
 import { RankingRuleIdSchema, type SetRankingRuleRequest } from './fairness';
 import { QuestionTypeSchema } from './guided-notes';
+import { PublicQuestionResultSchema, SubmittedCountSchema } from './results';
 
 /**
  * Socket.IO 事件型別，伺服器與各種畫面共用（001 research R-05、002 contracts/realtime.md）。
@@ -185,11 +186,22 @@ export const StudentSnapshotSchema = z.strictObject({
   showQuestionText: z.boolean(),
   /** 開關關閉時為 `null`；開啟時依回合題目順序每題一筆。 */
   questionTexts: z.array(QuestionTextSchema).nullable(),
+  /** 004：只有「已結束」時是陣列，依回合題目順序每題一筆；只有成功組的答案（FR-002、R8、R9）。 */
+  results: z.array(PublicQuestionResultSchema).nullable(),
 });
 export type StudentSnapshot = z.infer<typeof StudentSnapshotSchema>;
 
-/** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）。 */
-export const ScreenSnapshotSchema = z.strictObject(publicShape);
+/**
+ * 大螢幕版：公開資訊、每題已送出的組數，以及結束後的結果（FR-028；004 FR-021、FR-022）。
+ * 結束前不含任何答案與組別的作答狀態，只有組數。
+ */
+export const ScreenSnapshotSchema = z.strictObject({
+  ...publicShape,
+  /** 004：每題被接受的提交數，依回合題目順序（E4-3）。 */
+  submittedCounts: z.array(SubmittedCountSchema),
+  /** 004：只有「已結束」時是陣列；內容與學生版相同。 */
+  results: z.array(PublicQuestionResultSchema).nullable(),
+});
 export type ScreenSnapshot = z.infer<typeof ScreenSnapshotSchema>;
 
 /** 學生身分，保存在分頁的 sessionStorage（FR-013、002 research R-02）。 */

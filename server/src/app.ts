@@ -3,6 +3,8 @@ import { activityRoutes } from './activities/activity-routes';
 import type { ActivityService } from './activities/activity-service';
 import { studentRoutes } from './activities/student-routes';
 import { ApiError } from './http/api-error';
+import { exportRoutes } from './export/export-routes';
+import type { ExportService } from './export/export-service';
 import { createErrorHandler } from './http/error-handler';
 import { HTTP_MESSAGES } from './http/messages';
 import { requestLog } from './http/request-log';
@@ -12,6 +14,7 @@ import type { ImportService } from './import/import-service';
 import type { Logger } from './logger';
 import type { QuestionSetRepository } from './question-sets/question-set-repository';
 import { questionSetRoutes } from './question-sets/question-set-routes';
+import { resultsRoutes } from './results/results-routes';
 import type { TeacherAuth } from './teacher-auth/teacher-auth';
 import { teacherSessionRoutes } from './teacher-auth/teacher-session-routes';
 
@@ -23,6 +26,7 @@ export interface AppDeps {
   questionSets: QuestionSetRepository;
   teacherAuth: TeacherAuth;
   activities: ActivityService;
+  exports: ExportService;
 }
 
 /**
@@ -46,6 +50,8 @@ export function createApp(deps: AppDeps): express.Express {
     importRoutes(deps.importService),
     questionSetRoutes(deps.importService, deps.questionSets),
     activityRoutes(deps.activities),
+    resultsRoutes(deps.activities),
+    exportRoutes(deps.exports),
   );
 
   app.use('/api/student', studentRoutes(deps.activities));

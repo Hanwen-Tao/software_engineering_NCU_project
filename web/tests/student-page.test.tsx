@@ -37,6 +37,7 @@ function studentSnapshot(groupId: string, overrides: Partial<StudentSnapshot> = 
     myAnswers: [],
     showQuestionText: false,
     questionTexts: null,
+    results: null,
     ...overrides,
   };
 }

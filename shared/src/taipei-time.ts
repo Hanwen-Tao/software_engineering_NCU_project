@@ -35,3 +35,9 @@ export function formatTaipeiSeconds(date: Date): string {
   const parts = taipeiParts(date);
   return `${parts.hour}:${parts.minute}:${parts.second}`;
 }
+
+/** `YYYY-MM-DDTHH:mm:ss+08:00`，不含毫秒（004 CSV 的送出時間，共同需求基準 v0.7 E2）。 */
+export function formatTaipeiIsoSeconds(date: Date): string {
+  const parts = taipeiParts(date);
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}+08:00`;
+}

@@ -20,6 +20,8 @@ function screenSnapshot(overrides: Partial<ScreenSnapshot> = {}): ScreenSnapshot
     rankingRule: { id: 'speed', cap: null },
     revision: 1,
     serverTime: '2026-11-03T06:00:00.000Z',
+    submittedCounts: [],
+    results: null,
     ...overrides,
   };
 }

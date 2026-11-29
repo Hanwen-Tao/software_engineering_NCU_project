@@ -44,6 +44,8 @@ describe('大螢幕的學生加入網址（plan.md「實作補充」、T092）',
       rankingRule: { id: 'speed', cap: null },
       revision: 1,
       serverTime: '2026-11-03T06:00:00.000Z',
+      submittedCounts: [],
+      results: null,
     };
     socket.respond = async () => ({ ok: true, snapshot });
     await act(async () => {

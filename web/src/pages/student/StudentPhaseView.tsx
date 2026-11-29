@@ -4,6 +4,7 @@ import { secondaryButton } from '../../components/styles';
 import type { ClientSocket } from '../../realtime/socket';
 import { AnswerSheet } from './AnswerSheet';
 import { ANSWER_MESSAGES, STUDENT_MESSAGES } from './messages';
+import { StudentResults } from './StudentResults';
 
 export interface StudentPhaseViewProps {
   snapshot: StudentSnapshot;
@@ -15,7 +16,7 @@ export interface StudentPhaseViewProps {
 
 /**
  * 學生加入後的畫面（FR-017～FR-019）：上方是自己的組別與「離開活動」，下方依階段顯示。
- * 沒有任何老師控制項；搶答中每題一張作答卡片（003），004 在已結束加入結果。
+ * 沒有任何老師控制項；搶答中每題一張作答卡片（003），已結束時顯示結果（004 FR-002）與本組送出的答案。
  */
 export function StudentPhaseView({ snapshot, onLeave, socket, connected }: StudentPhaseViewProps) {
   const questions = snapshot.round.questions;
@@ -43,12 +44,13 @@ export function StudentPhaseView({ snapshot, onLeave, socket, connected }: Stude
         <p className="text-lg">{text.hint}</p>
       </div>
       {snapshot.phase === 'running' ? <AnswerSheet snapshot={snapshot} socket={socket} connected={connected} /> : null}
+      {snapshot.phase === 'ended' ? <StudentResults snapshot={snapshot} /> : null}
       {snapshot.phase === 'ended' ? <EndedAnswers snapshot={snapshot} /> : null}
     </section>
   );
 }
 
-/** 已結束：作答區鎖住，只列出本組送出的題目與答案（唯讀；結果由 004 補上，FR-019）。 */
+/** 已結束：作答區鎖住，列出本組送出的題目與答案（唯讀，FR-019）；每題的結果在上面的結果區。 */
 function EndedAnswers({ snapshot }: { snapshot: StudentSnapshot }) {
   const questions = new Map(snapshot.round.questions.map((question) => [question.number, question]));
   if (snapshot.myAnswers.length === 0) return <p className="text-center text-lg">{STUDENT_MESSAGES.endedNoAnswers}</p>;

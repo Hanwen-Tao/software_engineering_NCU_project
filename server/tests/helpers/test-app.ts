@@ -9,6 +9,7 @@ import { createLogger } from '../../src/logger';
 import type { RandomInt } from '../../src/random';
 import { buildApp } from '../../src/server';
 import { TeacherAuth } from '../../src/teacher-auth/teacher-auth';
+import { type FakeSpreadsheet, fakeGoogleExport } from './fake-spreadsheet';
 import { fakeSheetsClient, t2SheetsResponse } from './google-fake';
 
 export const TEST_SERVICE_ACCOUNT = 'quiz-import@example-project.iam.gserviceaccount.com';
@@ -26,6 +27,8 @@ export interface TestAppOptions {
   randomInt?: RandomInt;
   /** 使用既有的資料目錄（模擬重新啟動）；清除仍由建立該目錄的一方負責。 */
   dataDirOverride?: string;
+  /** 004 匯出使用的假試算表；預設沒有任何試算表。 */
+  spreadsheets?: FakeSpreadsheet[];
 }
 
 /**
@@ -62,6 +65,7 @@ export async function createTestApp(options: TestAppOptions = {}) {
     clock,
     newId,
     randomInt: options.randomInt ?? randomInt,
+    googleExport: fakeGoogleExport(options.spreadsheets ?? [], status),
   });
   const teacherToken = () => {
     const session = teacherAuth.login(teacherPin);

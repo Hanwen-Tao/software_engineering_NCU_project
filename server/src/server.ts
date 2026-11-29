@@ -3,6 +3,10 @@ import type express from 'express';
 import { type ActivityLoadReport, ActivityService } from './activities/activity-service';
 import { JsonFileActivityRepository } from './activities/json-file-activity-repository';
 import { createApp } from './app';
+import { ExportService } from './export/export-service';
+import { ExportStore } from './export/export-store';
+import { PlanStore } from './export/plan-store';
+import { type GoogleExport, createGoogleExport } from './export/sheets-writer';
 import type { GoogleImport } from './guided-notes/google-auth';
 import type { ParseOptions } from './guided-notes/parser';
 import { ImportService } from './import/import-service';
@@ -35,6 +39,8 @@ export interface ServerDeps {
   randomInt: RandomInt;
   /** 預設保存在 `<dataDir>/question-sets/`；測試可以換成記憶體版本。 */
   questionSets?: QuestionSetRepository;
+  /** 004 匯出到試算表使用的 Google 讀寫；預設依 `google.status` 建立（測試換成假的試算表）。 */
+  googleExport?: GoogleExport;
 }
 
 export interface BuiltApp {
@@ -42,6 +48,7 @@ export interface BuiltApp {
   importService: ImportService;
   questionSets: QuestionSetRepository;
   activities: ActivityService;
+  exports: ExportService;
   presence: PresenceTracker;
   broadcaster: ActivityBroadcaster;
   /** 啟動時讀回活動的結果。 */
@@ -82,9 +89,18 @@ export async function buildApp(deps: ServerDeps): Promise<BuiltApp> {
     broadcaster,
   });
   const loadReport = await activities.load();
+  const exports = new ExportService({
+    activities,
+    google: deps.googleExport ?? createGoogleExport(deps.google.status),
+    store: new ExportStore(deps.dataDir, logger),
+    plans: new PlanStore(clock, newId),
+    parseOptions: deps.parseOptions,
+    clock,
+    logger,
+  });
 
-  const app = createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth, activities });
-  return { app, importService, questionSets, activities, presence, broadcaster, loadReport };
+  const app = createApp({ webDistDir: deps.webDistDir, logger, importService, questionSets, teacherAuth, activities, exports });
+  return { app, importService, questionSets, activities, exports, presence, broadcaster, loadReport };
 }
 
 /**

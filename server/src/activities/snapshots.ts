@@ -9,6 +9,7 @@ import {
   currentShowQuestionText,
 } from '@buzzer/shared';
 import { myAnswers, questionDescription, questionTexts, teacherAnswers } from '../buzzing/answer-views';
+import { acceptedSubmissionCount, publicResults, submittedCounts } from '../results/activity-results';
 import type { ActivityState } from './activity-service';
 import { currentRound, roundQuestions, subQuestionLabels } from './rounds';
 
@@ -38,9 +39,12 @@ export function studentRevision(state: ActivityState, groupId: string): number {
   return 1 + activity.transitions.length + activity.questionTextToggles.length + activity.rankingRuleChanges.length + accepted;
 }
 
-/** 大螢幕版：只隨階段切換與規則更改遞增（004 加入已送出組數時調整）。 */
+/**
+ * 大螢幕版：隨階段切換、規則更改與被接受的提交遞增（004 research R-03）。大螢幕顯示每題已送出的組數，
+ * 組數本來就公開，所以版本號可以隨全班的提交數遞增；被拒收的提交不改變大螢幕的內容，不計入。
+ */
 export function screenRevision(state: ActivityState): number {
-  return 1 + state.activity.transitions.length + state.activity.rankingRuleChanges.length;
+  return 1 + state.activity.transitions.length + state.activity.rankingRuleChanges.length + acceptedSubmissionCount(state);
 }
 
 /** 本次採用的規則與每組最多成功的題數（005 FR-003）：上限依本回合的題數與組數計算，與均分上限規則用同一個函式。 */
@@ -115,10 +119,11 @@ export function toStudentSnapshot(state: ActivityState, groupId: string, serverT
     myAnswers: myAnswers(state, groupId),
     showQuestionText,
     questionTexts: showQuestionText ? questionTexts(activity) : null,
+    results: publicResults(state),
   };
 }
 
-/** 大螢幕版：只有公開資訊，結束前不含任何答案（FR-028）；004 在結束後加入結果。 */
+/** 大螢幕版：公開資訊、每題已送出的組數，結束後加上結果（FR-028；004 FR-021、FR-022）。 */
 export function toScreenSnapshot(state: ActivityState, serverTime: Date): ScreenSnapshot {
-  return publicView(state.activity, screenRevision(state), serverTime);
+  return { ...publicView(state.activity, screenRevision(state), serverTime), submittedCounts: submittedCounts(state), results: publicResults(state) };
 }
