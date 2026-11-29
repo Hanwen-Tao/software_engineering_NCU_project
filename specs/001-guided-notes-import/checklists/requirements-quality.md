@@ -82,7 +82,7 @@
 - [ ] CHK041 「使用預先設定好的 Google 服務帳號」是否符合本地 Demo 與助教驗收方式；測試 fixtures 是否清楚標為測試用途而非產品備援？[Assumption, Spec §Assumptions]
 - [ ] CHK042 「一個題目集對應一個工作表」的假設，是否已確認官方範本與助教可能使用的學習單都符合？[Assumption, Spec §Assumptions]
 - [ ] CHK043 老師 PIN 由 002 提供的假設，是否寫明 001 完成後、002 完成前，匯入頁面是否允許任何人使用？[Dependency, Spec §Assumptions]
-- [x] CHK044 Q8 `{{答}}` 是否按 v0.7 作為兩組共同需求，且 T6 fixture、spec、測試與 OpenSpec 的解析規則一致？[Consistency, Spec §FR-014]
+- [ ] CHK044 Q8 `{{答}}` 是否按 v0.7 作為兩組共同需求，且 T6 fixture、spec、測試與 OpenSpec 的解析規則一致？[Consistency, Spec §FR-014]
 
 ## Notes
 
