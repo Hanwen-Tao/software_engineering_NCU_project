@@ -1,7 +1,7 @@
 # OpenSpec 組起步指南
 
-> 給 OpenSpec 組的兩位組員。兩組的系統功能必須一致，**大組成績是兩個小組的平均**，所以兩組共用同一份需求、同一份測試資料，拆分方式也相同，方便逐項對照。
-> 需求以[共同需求基準](../共同需求基準.md)（草稿 v0.7，待大組與兩組確認）為準；SpecKit 組已經寫好每個子功能的完整提示詞，OpenSpec 組可以直接沿用其中「做什麼」的部分。
+> 本指南是 OpenSpec 組早期起步規劃，原先按兩位組員、六個 change 編寫；實際 OpenSpec 組由一位組員完成十個 change，並已依共同需求基準 v0.7 實作、合併至 [OpenSpec repo](https://github.com/LaiTzuYung/software_engineering_openspecG)。因此本指南的分工與 change 數僅供早期規劃參考。
+> 兩組系統功能須符合共同需求基準；OpenSpec 組於 2026-11-29 審查後確認 v0.7 與其實作一致並同意合併。v0.7 仍待大組四人確認定稿。
 
 ## 1. 第一週
 
@@ -26,7 +26,9 @@ context: |
   Google 服務帳號金鑰放在儲存庫以外，不得提交，也不要貼進 AI 對話。
 ```
 
-## 3. 六個 change 與提示詞
+## 3. 早期規劃：六個 change 與提示詞
+
+以下六個 change 是本指南撰寫時的預估拆分，不代表 OpenSpec 組最後的實際 change 數。實際成果與清單請以 OpenSpec repo 的 README 為準。
 
 拆分與順序和 SpecKit 組相同（[開發路線圖](./開發路線圖.md)第 0 節的「固定名稱」表），跨組對照時可以逐項比對：
 

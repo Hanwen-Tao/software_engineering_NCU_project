@@ -56,7 +56,7 @@
 | 表單項目 | 來源 | 誰 | 什麼時候定稿 |
 |---|---|---|---|
 | 系統簡述 | [實作方法與心得](./實作方法與心得.md)第 1 節的草稿（約 200 字：做什麼、技術架構、方案二的額外功能），定稿後也放在 README 開頭 | A | 11/25 |
-| GitHub Repo 連結 | <https://github.com/asdf243/software_engineering_NCU_project>；助教要看得到（改公開或加 Collaborator，等助教回信） | asdf243 | 11/27 |
+| GitHub Repo 連結 | <https://github.com/Hanwen-Tao/software_engineering_NCU_project>；助教要看得到（改公開或加 Collaborator，等助教回信） | Hanwen-Tao | 11/27 |
 | 影片連結 | YouTube | 全組 | 11/27 |
 | AI 對話紀錄 | `docs/ai-logs/<子功能>/`，每個 SpecKit 步驟一份；送出前再跑一次機敏資料檢查 | 兩人 | 11/27 |
 | 實作方法與心得 | [實作方法與心得](./實作方法與心得.md)（草稿已建立）：SpecKit 流程怎麼用、Diagram First 的做法、測試與獨立驗證、遇到的問題；每人心得待各自填寫 | 全組 | 11/27 |

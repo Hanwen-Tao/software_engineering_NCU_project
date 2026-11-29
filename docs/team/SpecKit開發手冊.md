@@ -84,7 +84,7 @@ Windows 版 plantuml.jar 內含精簡版 Graphviz，組件圖、類別圖需要�
 按[共同需求基準](../共同需求基準.md)第 7 節做 T1～T5 五份表：先「建立副本」複製兩份官方範本，再改出三份變形版。每份都「下載 → Microsoft Excel (.xlsx)」一份，之後放進 repo 的 `tests/fixtures/guided-notes/`。
 
 ### 3.6 儲存庫（已建好）
-儲存庫：<https://github.com/asdf243/software_engineering_NCU_project>
+儲存庫：<https://github.com/Hanwen-Tao/software_engineering_NCU_project>
 
 2026-10-21 已完成：
 - 原本的 OpenSpec 午餐投票器練習備份到分支 `archive/practice-lunch-poll`，`main` 覆蓋成新的 SpecKit 專案；
@@ -94,7 +94,7 @@ Windows 版 plantuml.jar 內含精簡版 Graphviz，組件圖、類別圖需要�
 **組員第一次取得專案**（PowerShell）：
 ```powershell
 cd "C:\Users\<你的使用者名稱>\Desktop"
-git clone https://github.com/asdf243/software_engineering_NCU_project.git
+git clone https://github.com/Hanwen-Tao/software_engineering_NCU_project.git
 cd software_engineering_NCU_project
 # 確認 SpecKit 技能都在
 Get-ChildItem .claude\skills -Directory | Select-Object Name
