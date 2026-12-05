@@ -67,6 +67,17 @@ def load_source(src):
         agg[key + "_complete"] = len(known) == len(vals)
     if not src["tool_known"]:
         agg["tool_min"] = None
+    else:
+        # Codex 的 api＋tool 是整個回合的時間；超過 --idle 的長工具執行不算 active，
+        # 所以逐筆把 tool 限制在 active − api 之內，超出的部分另外記錄。
+        cap = over = 0.0
+        for r in rows:
+            act, api, tool = fnum(r.get("active_min")) or 0, fnum(r.get("api_min")) or 0, fnum(r.get("tool_min")) or 0
+            room = max(0.0, act - api)
+            cap += min(tool, room)
+            over += max(0.0, tool - room)
+        agg["tool_in_active"] = cap
+        agg["tool_over"] = over
     agg["total_tokens"] = sum(agg[k] or 0 for k in TOKEN_KEYS)
     agg["sonnet_cost"] = {k.replace("_tokens", ""): (agg[k] or 0) * SONNET[k.replace("_tokens", "")] / 1e6
                           for k in TOKEN_KEYS}
@@ -77,7 +88,7 @@ def load_source(src):
 def time_parts(a, tool_known):
     api = a["api_min"] or 0
     if tool_known and a["tool_min"] is not None:
-        tool = a["tool_min"]
+        tool = a.get("tool_in_active", a["tool_min"])
         return {"api": api, "tool": tool, "nonai": max(0.0, a["active_min"] - api - tool), "mixed": 0.0}
     return {"api": api, "tool": 0.0, "nonai": 0.0, "mixed": max(0.0, a["active_min"] - api)}
 
@@ -303,7 +314,7 @@ def main():
             p = time_parts(a, s["tool_known"])
             h.append('<tr><td>%s</td><td>%s<br><span class="sub">%s</span></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
                 s["flow"], esc(s["who"]), esc(s["agent"]), a["sessions"], m(a["active_min"]), m(a["api_min"]),
-                m(a["tool_min"]) if s["tool_known"] else "無法取得", m(p["nonai"]) if s["tool_known"] else "–",
+                (m(a["tool_min"]) + ('<br><span class="sub">active 內 %s</span>' % m(p["tool"]) if a.get("tool_over") else "")) if s["tool_known"] else "無法取得", m(p["nonai"]) if s["tool_known"] else "–",
                 m(p["mixed"]) if not s["tool_known"] else "–"))
         for f in FLOWS:
             a = flows[f]
@@ -383,13 +394,26 @@ def main():
         % (m(cl.get("active_min")), 100.0 * cl_parts["api"] / cl["active_min"] if cl_parts else 0, m(cl_parts["mixed"]) if cl_parts else "–",
            100.0 * cx_parts["nonai"] / cx["active_min"] if cx_parts else 0))
     if have_open:
+        oa = src_aggs[2][1]
+        op_parts = time_parts(oa, True)
+        unpriced = sum(1 for st in [oa["status"]] for x in st if x == "unavailable")
         disc.append(
             "<p><b>兩套流程比較：</b>OpenSpec 合計 %s 分鐘、%s token、%s（Sonnet 5.5 換算 %s）；SpecKit 合計 %s 分鐘、%s token、%s（換算 %s）。"
-            "SpecKit 比 OpenSpec 多出的部分，主要來自：(1) SpecKit 每個子功能都走完整的 specify→clarify→plan→tasks→analyze→implement→converge，並且要先畫圖（Diagram First），文件產物比 OpenSpec 的 proposal／design／tasks 多；"
+            "SpecKit 的 active 時間約是 OpenSpec 的 %.1f 倍，token 與換算後費用約 %.1f 倍；換算成每 active 小時，SpecKit 是 %s、OpenSpec 是 %s，代表 SpecKit 不只做得久，單位時間讀寫的內容也比較多。"
+            "差距主要來自：(1) SpecKit 每個子功能都走完整的 specify→clarify→plan→tasks→analyze→implement→converge，並且要先畫圖（Diagram First），文件產物比 OpenSpec 的 proposal／design／tasks 多；"
             "(2) SpecKit 這邊還做了兩組共用的工作（共同需求基準 v0.1～v0.7、T1～T6 測試表、會議決策單、OpenSpec 起步指南），這些用量也記在 SpecKit 的工作階段裡；"
-            "(3) SpecKit 多做了 006（判錯遞補、倒數計時，未合入 main）。</p>"
+            "(3) SpecKit 多做了 006（判錯遞補、倒數計時，未合入 main）。"
+            "若只比同一個工具（Codex），LaiTzuYung 一人用 %s 分鐘完成 OpenSpec 全部 10 個 change，和 SpecKit 全流程相比明顯精簡，符合 OpenSpec 「輕量、以變更為單位」的定位。</p>"
             % (m(op["active_min"]), mtok(op["total_tokens"]), usd(op["total_cost_usd"]), usd(op["sonnet_total"]),
-               m(sp["active_min"]), mtok(sp["total_tokens"]), usd(sp["total_cost_usd"]), usd(sp["sonnet_total"])))
+               m(sp["active_min"]), mtok(sp["total_tokens"]), usd(sp["total_cost_usd"]), usd(sp["sonnet_total"]),
+               sp["active_min"] / op["active_min"], sp["sonnet_total"] / op["sonnet_total"],
+               usd(sp["sonnet_total"] / (sp["active_min"] / 60)), usd(op["sonnet_total"] / (op["active_min"] / 60)),
+               m(oa["active_min"])))
+        disc.append(
+            "<p><b>OpenSpec 的時間組成：</b>OpenSpec 有 %.0f%% 在等 API、%.0f%% 在執行工具、非 AI 時間只占 %.0f%%，比 illdoitok 的 Codex 紀錄（%.0f%%）低，因為 OpenSpec 是一人連續操作、多數時間交給 AI 跑。"
+            "另外 Codex 的 tool_min 是以整個回合計算，超過閒置門檻的長時間工具執行（例如跑整套測試、等待伺服器）不算在 active 裡，OpenSpec 有 %s 分鐘屬於這種情況，圖 1 只畫 active 內的 %s 分鐘，原始值列在表中。</p>"
+            % (100.0 * op_parts["api"] / oa["active_min"], 100.0 * op_parts["tool"] / oa["active_min"], 100.0 * op_parts["nonai"] / oa["active_min"],
+               100.0 * cx_parts["nonai"] / cx["active_min"] if cx_parts else 0, m(oa["tool_over"]), m(op_parts["tool"])))
     else:
         disc.append('<p class="todo"><b>兩套流程比較：</b>OpenSpec 的 session log 統計尚未取得（待 LaiTzuYung 執行 session_stats.py 並放進 openspec/），取得後重新產生本報告即可補上比較。</p>')
     disc.append(
@@ -473,7 +497,7 @@ ul {{ margin: 4px 0; padding-left: 20px; }}
 
 <h2>1. 流程時間比較</h2>
 <div class="fig"><div class="figtitle">圖 1　總使用時間與組成（% 為占各自 active 的比例）</div>{fig1}</div>
-<p class="note">Claude Code 雲端工作階段的 summary 只有 API 時間，沒有工具時間，所以 active − api 以斜線灰色表示「工具執行＋非 AI（無法拆分）」；Codex 與 OpenSpec 的本機 log 可以拆成三段。</p>
+<p class="note">Claude Code 雲端工作階段的 summary 只有 API 時間，沒有工具時間，所以 active − api 以斜線灰色表示「工具執行＋非 AI（無法拆分）」；Codex 與 OpenSpec 的本機 log 可以拆成三段。Codex 的 tool_min 以整個回合計算，可能包含超過閒置門檻、未計入 active 的長時間工具執行，圖中每個工作階段的工具時間都以 active − api 為上限，原始 tool_min 列在下表。</p>
 {t_time}
 
 <h2 class="pb">2. Token 使用量比較</h2>
@@ -510,7 +534,7 @@ ul {{ margin: 4px 0; padding-left: 20px; }}
 <h3>B. SpecKit／illdoitok：Codex（本機）</h3>
 <ul><li>illdoitok 在本機執行 <code>python session_stats.py -a codex --all --format csv &gt; codex-usage.csv</code>。估值狀態為 partial（逐 response 的 token 合計與累計紀錄不一致，程式不把缺口當成零成本）。</li></ul>
 <h3>C. OpenSpec／LaiTzuYung</h3>
-<ul><li>資料檔：{open_src}。做法見 README。</li></ul>
+<ul><li>LaiTzuYung 在本機執行 session_stats.py（Codex，18 個工作階段），資料檔：{open_src}。其中 4 個是 codex-auto-review 模型的自動審查工作階段，session_stats.py 沒有它的單價，費用標為 unavailable 不計入總額（token 與時間仍計入）；其餘多數為 partial。</li></ul>
 <h3>D. 各工作階段明細</h3>
 <table><tr><th>流程</th><th>成員</th><th>session_id</th><th>日期（UTC）</th><th>active_min</th><th>api_min</th><th>tool_min</th><th>total_tokens</th><th>總費用</th></tr>{sessions}</table>
 </body></html>
