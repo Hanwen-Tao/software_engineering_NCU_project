@@ -8,7 +8,7 @@
 |---|---|
 | `session_stats.py` | 課程提供的統計程式（未修改） |
 | `codex-usage.csv`、`吳鴻銘.txt` | SpecKit／illdoitok 的 Codex 統計 |
-| `claude-cloud-usage.csv` | SpecKit／Hanwen-Tao 的 Claude Code 網頁版工作階段統計（`--idle 600`） |
+| `claude-cloud-usage.csv` | SpecKit／Hanwen-Tao 的 Claude Code 雲端工作階段統計（從 Claude 桌面版操作）（`--idle 600`） |
 | `data/claude-cloud-logs/` | 由平台工作階段紀錄轉成的 JSONL（官方累計用量＋真實時間戳），做法見報告附錄 A |
 | `openspec/` | **OpenSpec 的統計 CSV 放這裡（待補）** |
 | `problems.csv` | 報告第 4 節「問題發現階段比較」表，用 Excel 編輯即可 |

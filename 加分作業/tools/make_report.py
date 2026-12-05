@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUP = "26"
 
 SOURCES = [
-    {"flow": "SpecKit", "who": "Hanwen-Tao", "agent": "Claude Code（網頁版雲端工作階段）",
+    {"flow": "SpecKit", "who": "Hanwen-Tao", "agent": "Claude Code（雲端工作階段，從 Claude 桌面版操作）",
      "files": ["claude-cloud-usage.csv"], "tool_known": False},
     {"flow": "SpecKit", "who": "illdoitok", "agent": "Codex（本機）",
      "files": ["codex-usage.csv"], "tool_known": True},
@@ -384,7 +384,7 @@ def main():
 
     disc = []
     disc.append(
-        "<p><b>Token 量與 cache read：</b>SpecKit 一共用了 %s token，其中 cache read 占 %.1f%%。主因是我們的 SpecKit 主要在 Claude Code 網頁版的長時間工作階段裡完成：主線程一個工作階段從 10/21 開到 10/27，經過調研、constitution 與 001～005 的 specify、clarify、plan、tasks、analyze、implement、converge，上下文常維持在 20 萬～40 萬 token（1M context），每一次 API 呼叫都要重讀這段上下文，所以 cache read 遠多於其他三類。SpecKit 每個子功能還要產出 research、data-model、contracts、quickstart、checklist、三張 PlantUML 圖與圖表驗證，讀寫的文件量本來就比較大。</p>"
+        "<p><b>Token 量與 cache read：</b>SpecKit 一共用了 %s token，其中 cache read 占 %.1f%%。主因是我們的 SpecKit 主要在 Claude Code 的雲端長時間工作階段裡完成（從 Claude 桌面版操作）：主線程一個工作階段從 10/21 開到 10/27，經過調研、constitution 與 001～005 的 specify、clarify、plan、tasks、analyze、implement、converge，上下文常維持在 20 萬～40 萬 token（1M context），每一次 API 呼叫都要重讀這段上下文，所以 cache read 遠多於其他三類。SpecKit 每個子功能還要產出 research、data-model、contracts、quickstart、checklist、三張 PlantUML 圖與圖表驗證，讀寫的文件量本來就比較大。</p>"
         % (mtok(sp["total_tokens"]), 100.0 * sp["cache_read_tokens"] / sp["total_tokens"]))
     disc.append(
         "<p><b>費用差異主要來自模型單價：</b>Claude Code 部分用的是 Opus 5.5，總費用 %s 是 Claude Code 依公開定價自己累計的估值；Codex 部分用的是低價模型，%s token 只估出 %s（狀態 partial）。兩者每百萬 token 的單價相差數十倍，所以直接比美元會誇大差距。圖 3(b) 改用同一套 Sonnet 5.5 單價換算後，SpecKit 是 %s，差異才反映真正的使用量。另外 Claude Code 雲端是訂閱方案，表中金額不是實際帳單。</p>"
@@ -489,7 +489,7 @@ ul {{ margin: 4px 0; padding-left: 20px; }}
 <div class="box">
 <b>比較對象</b>
 <ul>
-<li><b>SpecKit 流程</b>：Hanwen-Tao 以 Claude Code 網頁版（雲端工作階段，Opus 5.5）完成 constitution、001～005（另做 006 未合入），illdoitok 以 Codex 完成 v0.7 對齊、審查與人工測試。</li>
+<li><b>SpecKit 流程</b>：Hanwen-Tao 以 Claude 桌面版操作 Claude Code 雲端工作階段（Opus 5.5）完成 constitution、001～005（另做 006 未合入），illdoitok 以 Codex 完成 v0.7 對齊、審查與人工測試。</li>
 <li><b>OpenSpec 流程</b>：LaiTzuYung 一人完成 10 個 change。資料檔：{open_src}。</li>
 </ul>
 資料來源與計算方式的細節見最後的「附錄」。
@@ -521,9 +521,9 @@ ul {{ margin: 4px 0; padding-left: 20px; }}
 {disc}
 
 <h2 class="pb">附錄　資料來源與計算方式</h2>
-<h3>A. SpecKit／Hanwen-Tao：Claude Code 網頁版（雲端工作階段）</h3>
+<h3>A. SpecKit／Hanwen-Tao：Claude Code 雲端工作階段（從 Claude 桌面版操作）</h3>
 <ul>
-<li>SpecKit 的開發是在 Claude Code 網頁版的雲端工作階段進行，雲端容器結束後不會在本機留下 <code>~/.claude/projects/*.jsonl</code>，所以沒辦法直接把 session_stats.py 指向本機資料夾。</li>
+<li>SpecKit 的開發是從 Claude 桌面版下指令，但 Claude Code 實際在 Anthropic 的雲端容器裡執行（不是在本機電腦上），雲端容器結束後不會在本機留下 <code>~/.claude/projects/*.jsonl</code>，所以沒辦法直接把 session_stats.py 指向本機資料夾。</li>
 <li>我們從 Claude Code 平台保存的工作階段事件紀錄，取出 4 個專題工作階段<b>最後一筆 result 紀錄</b>：Claude Code 自己累計的 totalCostUSD、API 時間（duration_api_ms）、各模型的 input／output／cache read／cache creation token，轉成 session_stats.py 認得的 summary 紀錄（totalCostUSD、totalAPIDuration、modelUsage）。</li>
 <li>活動時間用兩種真實時間戳當作活動紀錄：討論串的每一則訊息與進度更新，以及 docs/ai-logs 匯出對話紀錄裡每次回覆、工具呼叫的時間。轉換程式：<code>tools/build_cloud_logs.py</code>，轉好的檔案在 <code>data/claude-cloud-logs/</code>。</li>
 <li>再執行 <code>python session_stats.py -a claude --dir data/claude-cloud-logs --all --idle 600 --format csv &gt; claude-cloud-usage.csv</code>。這些時間戳比原始 log 稀疏（活動期間平均 17～98 秒一筆），所以閒置門檻從預設 300 秒放寬到 600 秒，下表列出不同門檻的結果。驗證：主線程 10/27 最後一回合，平台紀錄歷時 41.0 分鐘（13:25:44～14:06:46 UTC），時間軸在這段期間的最大間隔是 220 秒，整段都有計入。</li>
