@@ -1,0 +1,12 @@
+python session_stats.py -a codex
+Codex api_min is estimated from completed turn duration minus the union of recorded tool intervals; tool_min uses item and call/output timestamps. Codex cost uses per-response token usage and public Standard API-equivalent rates.
+Cost estimate is partial for 1 session(s); usage or model pricing is missing, or per-response totals do not reconcile with cumulative token records.
+agent  session_id                            first_activity_utc    last_activity_utc     wall_clock_min  active_min  input_tokens  output_tokens  cache_read  cache_creation  total_tokens  input_cost  output_cost  cache_read_cost  cache_creation_cost  api_min  tool_min    cost_usd                         cost_method  cost_per_active_min  cost_status  unpriced_models
+-----  ------------------------------------  --------------------  --------------------  --------------  ----------  ------------  -------------  ----------  --------------  ------------  ----------  -----------  ---------------  -------------------  -------  --------  ----------  ----------------------------------  -------------------  -----------  ---------------
+codex  01a1c04e-278a-75e3-bbdc-f1374d71b19b  2026-11-29T07:56:20Z  2026-11-29T09:29:19Z           92.98       61.01       5330292         454498    80082048               0      85866838   0.1039735     0.057573       0.09983232                  0.0    39.98       3.9  0.26137882  codex_api_equivalent_rate_estimate           0.00428431      partial 
+
+
+
+python session_stats.py -a codex --all --format csv > codex-usage.csv
+Codex api_min is estimated from completed turn duration minus the union of recorded tool intervals; tool_min uses item and call/output timestamps. Codex cost uses per-response token usage and public Standard API-equivalent rates.
+Cost estimate is partial for 1 session(s); usage or model pricing is missing, or per-response totals do not reconcile with cumulative token records.
