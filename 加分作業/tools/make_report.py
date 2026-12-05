@@ -417,8 +417,11 @@ def main():
     else:
         disc.append('<p class="todo"><b>兩套流程比較：</b>OpenSpec 的 session log 統計尚未取得（待 LaiTzuYung 執行 session_stats.py 並放進 openspec/），取得後重新產生本報告即可補上比較。</p>')
     disc.append(
-        "<p><b>問題發現階段：</b>SpecKit 的問題多半在 specify 與 plan 前後就被發現（寫 spec 時舉例驗算、技術驗證），因為 clarify、checklist、analyze 這幾關會逼著把規則講清楚；"
-        "兩組共同的問題（還原遇到人工修改格、沒有成功組的說明文字、只支援線上 Google 試算表）則都是在程式寫完之後、跨組對照與助教公告時才浮現，屬於「需求在兩組之間沒有對齊」，任何一套流程內部的檢查都抓不到，需要靠共同需求基準與跨組審查。</p>")
+        "<p><b>問題發現階段：</b>SpecKit 自己的問題多半在 specify 與 plan 前後就被發現（寫 spec 時舉例驗算、plan 之後的技術驗證），因為 clarify、checklist、analyze 這幾關會逼著把規則講清楚；"
+        "OpenSpec 自己的三個問題（還原空白格沒清空、改版時 Socket 連線被移除、匯入錯誤沒顯示）則都是程式寫完後的人工測試或錄 Demo 時才發現，屬於實作細節與畫面串接，規格階段比較難預先寫到。"
+        "兩組共同的三個問題，SpecKit 都是在程式寫完之後、跨組對照與助教公告時才發現，需要回頭修改；OpenSpec 則在 explore／propose 寫規格時就預先避開了。"
+        "這不全是流程本身的差異：OpenSpec 組 11/17 才開始，當時助教已公告必須直接讀寫線上試算表，共同需求基準也已經寫好 Q12，還能直接參考 SpecKit 005 的程式。"
+        "可見「需求在兩組之間沒有對齊」這類問題，靠任何一套流程內部的檢查都很難抓到，需要共同需求基準與跨組審查；而後開始的一方能直接受益於先行者踩過的坑。</p>")
 
     session_rows = []
     for s, a in src_aggs:
@@ -514,7 +517,7 @@ ul {{ margin: 4px 0; padding-left: 20px; }}
 {t_cost}
 
 <h2 class="pb">4. 問題發現階段比較</h2>
-<p>前三列是兩套流程都遇到的問題；其餘是各自遇到的問題。</p>
+<p>前三列是兩套流程都會碰到的問題（OpenSpec 欄位說明它在哪個階段處理或預先避開）；其餘是各自遇到的問題，「—」表示另一組沒有遇到。</p>
 {t_prob}
 
 <h2>5. 討論</h2>
